@@ -723,7 +723,7 @@ $('hero').onclick = e => {
 };
 $('btnPick').onclick = () => openPick(false);
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v32';
+const APP_VERSION = '2026.11.28 · v33';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -1001,7 +1001,8 @@ let hiddenAt = 0;
 function maybeFlash() {
   if (!booted) return;
   rollDay();
-  if (!S.daily.chosen && current !== 'confirm' && current !== 'loading') { if (!session) openPick(true); return; }
+  // abre sempre na tela inicial; a escolha de música só abre sozinha se a biblioteca estiver vazia
+  if (!Object.keys(S.songs).length && current === 'home') { if (!session) openPick(true); return; }
   if (!S.settings.unlock || session || !S.songs[S.activeSongId]) return;
   if (!$('exam').classList.contains('hidden') || window.Tour?.running) return; // fazendo prova / vendo o tour
   if (['pick', 'confirm', 'loading', 'settings', 'social', 'chat', 'login', 'profile'].includes(current)) return;
