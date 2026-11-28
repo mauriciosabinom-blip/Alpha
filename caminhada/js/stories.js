@@ -20,9 +20,9 @@ const STORY_DATA = (() => {
   const C = {
     adao: o => P({ sprite: 'adao', male: true, skin: '#d9a27c', hair: '#4a2c1a', robe: '#8fbf5a', sleeve: '#d9a27c', sash: '#5f8f35', ...o }),
     eva: o => P({ sprite: 'eva', lashes: true, skin: '#e3b48e', hair: '#6a3a1e', hairStyle: 'long', robe: '#b9d771', sleeve: '#e3b48e', sash: '#e88fa0', ...o }),
-    noe: o => P({ skin: '#d2996f', hair: '#ece8e0', beard: '#f3efe8', longBeard: true, hairStyle: 'wrap', wrap: '#c9a66b', robe: '#8a6a4a', sash: '#b8432f', ...o }),
-    filho: o => P({ skin: '#c98f63', hair: '#3a2418', beard: '#3a2418', robe: '#5f86b8', sash: '#d9a22a', ...o }),
-    esposa: o => P({ lashes: true, skin: '#d8a27c', hair: '#5a3a22', veil: '#b46a8a', robe: '#d9c3a0', ...o }),
+    noe: o => P({ sprite: 'noe', skin: '#d2996f', hair: '#ece8e0', beard: '#f3efe8', longBeard: true, hairStyle: 'wrap', wrap: '#c9a66b', robe: '#8a6a4a', sash: '#b8432f', ...o }),
+    filho: o => P({ sprite: 'filhos_noe', skin: '#c98f63', hair: '#3a2418', beard: '#3a2418', robe: '#5f86b8', sash: '#d9a22a', ...o }),
+    esposa: o => P({ sprite: 'esposa_noe', lashes: true, skin: '#d8a27c', hair: '#5a3a22', veil: '#b46a8a', robe: '#d9c3a0', ...o }),
     davi: o => P({ male: true, kid: true, skin: '#e3b48e', hair: '#8a3f1c', hairStyle: 'curly', robe: '#d9b26a', sash: '#7a4a28', ...o }),
     golias: o => P({ skin: '#c48a5e', hair: '#2a1a10', beard: '#2a1a10', robe: '#5d4c3a', armor: true, helmet: true, brow: 'angry', hold: 'spear', aR: 14, ...o }),
     saul: o => P({ skin: '#d2996f', hair: '#2e1d12', beard: '#2e1d12', robe: '#6a3fa0', mantle: '#d9a22a', crown: true, ...o }),
@@ -163,7 +163,7 @@ const STORY_DATA = (() => {
         scene: () => sky('#9fc7d8', '#d8e6d0') + hill(400, 20, '#8fbf6a', 12) + hill(520, 10, '#5f9a4a', 13) + grass(530, 4, '#4a8a3a') +
           `<g transform="translate(470 540) scale(1.5)">${tree(0, 0, 1, '#2e8b57')}</g>` +
           [[-26, -84], [20, -98], [2, -122]].map(([x, y]) => `<circle cx="${470 + x * 1.5}" cy="${540 + y * 1.5}" r="9" fill="#ffcf3a"/>`).join('') +
-          E('slideR', 400, pl(An.serpent(), 520, 400, 1.3, { id: 'serpente', noShadow: 1, tap: 'Ssssss...' }), 1200) +
+          E('slideR', 400, pl(P({ sprite: 'serpente' }), 590, 592, 1.35, { id: 'serpente', tap: 'Ssssss...', sw: 60 }), 1200) +
           pl(C.eva({ brow: 'worried', mouth: 'flat', aR: 26 }), 250, 580, 1.4, { id: 'eva', tap: 'Não sei não...' }),
         text: 'Um dia, a serpente, que era muito esperta e mentirosa, chegou perto de Eva e tentou enganá-la.',
         says: [['#serpente', 'Será que Deus disse mesmo isso? Pode comer, não vai acontecer nada...', 1500], ['#eva', 'Hum... será?', 5200]],

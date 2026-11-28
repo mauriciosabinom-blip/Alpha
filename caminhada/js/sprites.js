@@ -11,6 +11,18 @@ const SPRITES = {
   adao: { src: 'img/chars/adao.webp', w: 258, hh: 710, h: 168 },
   eva: { src: 'img/chars/eva.webp', w: 300, hh: 955, h: 164 },
   bebe: { src: 'img/chars/bebe.webp', w: 509, hh: 745, h: 74 },
+  serpente: { src: 'img/chars/serpente.webp', w: 644, hh: 770, h: 120 },
+  noe: { src: 'img/chars/noe.webp', w: 363, hh: 473, h: 168 },
+  esposa_noe: { src: 'img/chars/esposa_noe.webp', w: 152, hh: 479, h: 160 },
+  filhos_noe: { src: 'img/chars/filhos_noe.webp', w: 394, hh: 434, h: 166 },
+  construtores: { src: 'img/chars/construtores.webp', w: 360, hh: 446, h: 166 },
+  abraao: { src: 'img/chars/abraao.webp', w: 220, hh: 341, h: 168 },
+  sara: { src: 'img/chars/sara.webp', w: 151, hh: 341, h: 158 },
+  isaque: { src: 'img/chars/isaque.webp', w: 136, hh: 328, h: 112 },
+  jaco: { src: 'img/chars/jaco.webp', w: 174, hh: 343, h: 166 },
+  jose: { src: 'img/chars/jose.webp', w: 150, hh: 346, h: 150 },
+  josegov: { src: 'img/chars/jose_gov.webp', w: 133, hh: 351, h: 166 },
+  irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
 };
 
 (() => {

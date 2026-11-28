@@ -51,6 +51,7 @@
     const m = tok.match(/^([a-zçãéí]+)(.*)$/i), base = m[1], mods = m[2] || '';
     const sk = SKIN[Math.floor(r() * SKIN.length)], rb = ROBE[Math.floor(r() * ROBE.length)], hc = HAIR[Math.floor(r() * HAIR.length)];
     let o = null, an = null, kid = false;
+    if (typeof SPRITES !== 'undefined' && SPRITES[base] && base !== 'jesus') return { svg: P({ sprite: base }), kind: SPRITES[base].h < 130 ? 'kid' : 'adult', flip: false };
     switch (base) {
       case 'jesusmenino': kid = true; o = { sprite: 'jesus12' }; break;
       case 'jesus': o = { sprite: 'jesus', male: true, gentle: true, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: '#b8322a', sash: '#d9a22a' }; break;
@@ -118,47 +119,47 @@
       })),
     };
   }
-  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
+  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', construtores: 'Vamos subir até o céu!', abraao: 'Deus é fiel!', sara: 'Hihihi!', isaque: 'Oi!', jaco: 'Deus está aqui!', jose: 'Olha minha túnica!', josegov: 'Eu perdoo vocês!', irmaos: 'Hmpf!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
 
   const S = {};
   const add = (id, ...a) => { S[id] = build(id, ...a); };
 
   /* ================= ANTIGO TESTAMENTO ================= */
   add('babel', 'Deus resiste ao orgulho e ajuda quem é humilde.', 'Ali Deus confundiu a língua de toda a terra e espalhou as pessoas.', 'Gênesis 11:9', [
-    ['deserto', 'homem> jovem mulher', 'Depois do dilúvio, todas as pessoas falavam a mesma língua. Elas se juntaram numa planície e tiveram uma ideia.', [[0, 'Vamos construir uma torre até o céu!']]],
-    ['deserto', 'jovem^ homem', 'Queriam ficar famosas e mostrar que não precisavam de Deus. Fizeram tijolos e a torre foi subindo, cada vez mais alta.', [[1, 'Mais tijolos!']], 'i'],
-    ['deserto', 'homem! mulher! jovem!', 'Mas Deus viu o orgulho do coração deles e confundiu as línguas. De repente, ninguém entendia mais ninguém!', [[0, 'Blá-blá?'], [2, 'Glub-glub?']]],
+    ['deserto', 'construtores mulher', 'Depois do dilúvio, todas as pessoas falavam a mesma língua. Elas se juntaram numa planície e tiveram uma ideia.', [[0, 'Vamos construir uma torre até o céu!']]],
+    ['deserto', 'construtores', 'Queriam ficar famosas e mostrar que não precisavam de Deus. Fizeram tijolos e a torre foi subindo, cada vez mais alta.', [[0, 'Mais tijolos!']], 'i'],
+    ['deserto', 'construtores mulher!', 'Mas Deus viu o orgulho do coração deles e confundiu as línguas. De repente, ninguém entendia mais ninguém!', [[0, 'Blá-blá?'], [1, 'Glub-glub?']]],
     ['campo', 'homem mulher menino menina', 'A obra parou, e as famílias se espalharam pelo mundo inteiro. Aquela cidade ficou conhecida como Babel.'],
   ]);
   add('abraao', 'Confiar em Deus é seguir em frente mesmo sem ver o caminho inteiro.', 'Abraão creu em Deus, e isso foi considerado como justiça.', 'Gênesis 15:6', [
-    ['campo', 'anciao mulher', 'Abrão morava em Harã com sua esposa Sarai. Um dia, Deus falou com ele.', [[0, 'Senhor, estou ouvindo!']]],
-    ['deserto', 'anciao> mulher burro', 'Deus disse: "Saia da sua terra e vá para o lugar que eu vou mostrar. Eu vou abençoar você!" E Abrão obedeceu.'],
-    ['noite', 'anciao^', 'Numa noite, Deus levou Abrão para fora da tenda: "Olhe para o céu e conte as estrelas, se puder. Assim será a sua família!"', [[0, 'São tantas!']], 'i'],
-    ['noite', 'anciao# mulher', 'Abrão ainda não tinha filhos, mas creu na promessa. Deus mudou seu nome para Abraão: pai de muitas nações.'],
+    ['campo', 'abraao sara', 'Abrão morava em Harã com sua esposa Sarai. Um dia, Deus falou com ele.', [[0, 'Senhor, estou ouvindo!']]],
+    ['deserto', 'abraao sara burro', 'Deus disse: "Saia da sua terra e vá para o lugar que eu vou mostrar. Eu vou abençoar você!" E Abrão obedeceu.'],
+    ['noite', 'abraao', 'Numa noite, Deus levou Abrão para fora da tenda: "Olhe para o céu e conte as estrelas, se puder. Assim será a sua família!"', [[0, 'São tantas!']], 'i'],
+    ['noite', 'abraao sara', 'Abrão ainda não tinha filhos, mas creu na promessa. Deus mudou seu nome para Abraão: pai de muitas nações.'],
   ]);
   add('isaque', 'Deus sempre cumpre suas promessas, no tempo certo dele.', 'Existe alguma coisa difícil demais para o Senhor?', 'Gênesis 18:14', [
-    ['deserto', 'anciao mulher!', 'Abraão e Sara já estavam bem velhinhos. Três visitantes disseram: "No ano que vem, Sara terá um filho!" Sara riu baixinho.', [[1, 'Eu? Nessa idade?']]],
-    ['casa', 'anciao* mulher*_', 'E aconteceu! Nasceu um menino, e eles o chamaram de Isaque, que quer dizer "riso". A casa se encheu de alegria.', [[1, 'Deus me fez sorrir!']]],
-    ['campo', 'anciao menino ovelha', 'Isaque cresceu, e Abraão aprendeu a confiar em Deus em tudo, até nos momentos mais difíceis.', [[1, 'Pai, eu te amo!']]],
-    ['monte', 'anciao^ menino*', 'Deus provou que Ele mesmo cuida e providencia. Abraão chamou aquele lugar de "O Senhor proverá".'],
+    ['deserto', 'abraao sara', 'Abraão e Sara já estavam bem velhinhos. Três visitantes disseram: "No ano que vem, Sara terá um filho!" Sara riu baixinho.', [[1, 'Eu? Nessa idade?']]],
+    ['casa', 'abraao sara isaque', 'E aconteceu! Nasceu um menino, e eles o chamaram de Isaque, que quer dizer "riso". A casa se encheu de alegria.', [[1, 'Deus me fez sorrir!']]],
+    ['campo', 'abraao isaque ovelha', 'Isaque cresceu, e Abraão aprendeu a confiar em Deus em tudo, até nos momentos mais difíceis.', [[1, 'Pai, eu te amo!']]],
+    ['monte', 'abraao isaque', 'Deus provou que Ele mesmo cuida e providencia. Abraão chamou aquele lugar de "O Senhor proverá".'],
   ]);
   add('jaco', 'Deus está com você em todo lugar, até quando você nem percebe.', 'Estou com você e vou cuidar de você aonde quer que você vá.', 'Gênesis 28:15', [
-    ['deserto', 'jovem~', 'Jacó precisou fugir de casa e viajar sozinho para longe. Quando a noite chegou, ele dormiu no chão, com uma pedra de travesseiro.'],
+    ['deserto', 'jaco', 'Jacó precisou fugir de casa e viajar sozinho para longe. Quando a noite chegou, ele dormiu no chão, com uma pedra de travesseiro.'],
     ['noite', 'anjo anjo', 'Então Jacó sonhou: uma escada ia da terra até o céu, e anjos subiam e desciam por ela.', [], 'i'],
-    ['noite', 'jovem!', 'No alto estava o Senhor, que disse: "Eu estou com você e vou cuidar de você aonde você for!"', [[0, 'Deus estava aqui e eu não sabia!']]],
-    ['deserto', 'jovem#', 'De manhã, Jacó chamou aquele lugar de Betel, que quer dizer "Casa de Deus", e seguiu viagem cheio de esperança.'],
+    ['noite', 'jaco', 'No alto estava o Senhor, que disse: "Eu estou com você e vou cuidar de você aonde você for!"', [[0, 'Deus estava aqui e eu não sabia!']]],
+    ['deserto', 'jaco', 'De manhã, Jacó chamou aquele lugar de Betel, que quer dizer "Casa de Deus", e seguiu viagem cheio de esperança.'],
   ]);
   add('jose-tunica', 'A inveja machuca, mas Deus continua cuidando de quem é fiel.', 'Onde há inveja, há confusão e todo tipo de maldade.', 'Tiago 3:16', [
-    ['campo', 'anciao jovem*', 'Jacó tinha doze filhos, mas amava muito José. Por isso deu a ele uma túnica linda, de muitas cores.', [[1, 'Obrigado, pai!']], 'i'],
-    ['campo', 'jovem> homem& homem&', 'José contou aos irmãos que tinha sonhado que eles se curvavam diante dele. Os irmãos ficaram com raiva e inveja.', [[1, 'Quem ele pensa que é?']]],
-    ['deserto', 'homem& jovem~ homem', 'Um dia, longe de casa, os irmãos pegaram José, tiraram sua túnica e o venderam para comerciantes que iam para o Egito.', [[1, 'Por favor, não!']]],
-    ['egito', 'jovem#', 'José foi levado para muito longe. Mas ele não estava sozinho: Deus estava com José.'],
+    ['campo', 'anciao jose', 'Jacó tinha doze filhos, mas amava muito José. Por isso deu a ele uma túnica linda, de muitas cores.', [[1, 'Obrigado, pai!']], 'i'],
+    ['campo', 'jose irmaos', 'José contou aos irmãos que tinha sonhado que eles se curvavam diante dele. Os irmãos ficaram com raiva e inveja.', [[1, 'Quem ele pensa que é?']]],
+    ['deserto', 'irmaos jose', 'Um dia, longe de casa, os irmãos pegaram José, tiraram sua túnica e o venderam para comerciantes que iam para o Egito.', [[1, 'Por favor, não!']]],
+    ['egito', 'jose', 'José foi levado para muito longe. Mas ele não estava sozinho: Deus estava com José.'],
   ]);
   add('jose-egito', 'Perdoar é mais forte do que se vingar.', 'Vocês planejaram o mal contra mim, mas Deus o transformou em bem.', 'Gênesis 50:20', [
-    ['palacio', 'farao jovem>', 'No Egito, Deus deu a José sabedoria para explicar os sonhos do faraó: viriam sete anos de fartura e sete anos de fome.', [[1, 'Guardem comida agora!']]],
-    ['egito', 'jovem* farao', 'O faraó colocou José como governador do Egito. Ele guardou muito trigo nos anos bons.', [], 'i'],
-    ['palacio', 'jovem homem~ homem~', 'Quando a fome chegou, os irmãos de José vieram comprar comida. Eles nem reconheceram o irmão!'],
-    ['palacio', 'jovem^ homem* homem*', 'José chorou e disse: "Eu sou José, o irmão de vocês! Eu perdoo vocês." E a família inteira foi salva.', [[0, 'Eu sou José!']]],
+    ['palacio', 'farao josegov', 'No Egito, Deus deu a José sabedoria para explicar os sonhos do faraó: viriam sete anos de fartura e sete anos de fome.', [[1, 'Guardem comida agora!']]],
+    ['egito', 'josegov farao', 'O faraó colocou José como governador do Egito. Ele guardou muito trigo nos anos bons.', [], 'i'],
+    ['palacio', 'josegov irmaos', 'Quando a fome chegou, os irmãos de José vieram comprar comida. Eles nem reconheceram o irmão!'],
+    ['palacio', 'josegov irmaos', 'José chorou e disse: "Eu sou José, o irmão de vocês! Eu perdoo vocês." E a família inteira foi salva.', [[0, 'Eu sou José!']]],
   ]);
   add('moises-cesto', 'Deus protege os pequenos e tem planos para cada vida.', 'Ela o chamou de Moisés, porque disse: "Eu o tirei das águas".', 'Êxodo 2:10', [
     ['egito', 'farao& soldado', 'No Egito, o faraó tinha medo do povo de Israel e deu uma ordem muito má contra os bebês meninos.'],
