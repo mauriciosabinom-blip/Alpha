@@ -739,7 +739,7 @@ function renderShelf() {
   if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2);
 }
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v36';
+const APP_VERSION = '2026.11.28 · v37';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -1101,6 +1101,16 @@ $('forgotSend').onclick = async () => {
   $('forgotErr').textContent = '';
   $('forgotMsg').textContent = '📬 Se esse e-mail estiver vinculado a uma conta, você vai receber um link para criar uma senha nova. Confira também o spam.';
 };
+// trocar a senha pelos Ajustes (a senha atual não pode ser exibida: o servidor só guarda uma versão embaralhada)
+function openNewPass(fromSettings) {
+  $('newPassInput').value = ''; $('newPassInput').type = 'password'; $('newPassEye').textContent = '👁'; $('newPassErr').textContent = '';
+  $('newPassTitle').textContent = fromSettings ? 'Trocar senha' : 'Crie uma senha nova';
+  $('newPassHint').textContent = fromSettings ? 'Por segurança, ninguém consegue ver a senha atual, nem o Refrão. Se esqueceu, é só criar uma nova aqui.' : '';
+  $('newPassCancel').classList.toggle('hidden', !fromSettings);
+  openSheet('newPassSheet');
+}
+$('btnPass').onclick = () => openNewPass(true);
+$('newPassEye').onclick = () => { const i = $('newPassInput'); i.type = i.type === 'password' ? 'text' : 'password'; $('newPassEye').textContent = i.type === 'password' ? '👁' : '🙈'; };
 $('newPassSave').onclick = async () => {
   const pass = $('newPassInput').value, err = $('newPassErr');
   if (pass.length < 6) return err.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
@@ -1111,11 +1121,11 @@ $('newPassSave').onclick = async () => {
   closeSheet('newPassSheet'); history.replaceState(null, '', location.pathname);
   const md = data.user.user_metadata || {};
   if (!booted && md.handle) { startUser({ handle: md.handle, name: md.name || md.handle, userId: data.user.id, at: Date.now() }); boot(); }
-  toast('🔑 Senha nova salva! Você já está conectado.', 4500);
+  toast(booted ? '🔑 Senha trocada! Use a nova da próxima vez que entrar.' : '🔑 Senha nova salva! Você já está conectado.', 4500);
 };
 document.querySelectorAll('[data-close-sheet]').forEach(b => b.onclick = () => closeSheet(b.dataset.closeSheet));
 if (sb) sb.auth.onAuthStateChange(ev => {
-  if (ev === 'PASSWORD_RECOVERY') { $('newPassInput').value = ''; openSheet('newPassSheet'); }
+  if (ev === 'PASSWORD_RECOVERY') openNewPass(false);
 });
 if (URL_TYPE === 'email_change') setTimeout(() => { toast('📧 E-mail confirmado e vinculado à sua conta!', 5000); history.replaceState(null, '', location.pathname); }, 1200);
 function startUser(sess) {

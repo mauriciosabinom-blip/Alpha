@@ -267,6 +267,7 @@
   <div class="glass email-box hidden" id="emailBox">
     <div class="muted small" id="emailStatus"></div>
     <button class="btn" id="btnEmail">📧 Vincular e-mail</button>
+    <button class="btn" id="btnPass">🔑 Trocar senha</button>
   </div>
   <button class="btn" id="btnProfileSet" style="width:100%;margin-top:10px">👤 Meu perfil e avatar</button>
   <a class="btn primary" id="btnPlans" href="assinar/" target="_blank" rel="noopener" style="width:100%;margin-top:10px">⭐ Planos e assinatura</a>
@@ -512,10 +513,12 @@
 <div id="newPassSheet" class="sheet-backdrop hidden">
   <div class="sheet">
     <div class="sheet-icon">🔑</div>
-    <h3>Crie uma senha nova</h3>
-    <input id="newPassInput" class="input" type="password" autocomplete="new-password" placeholder="Senha nova (mínimo 6 caracteres)">
+    <h3 id="newPassTitle">Crie uma senha nova</h3>
+    <p class="muted small" id="newPassHint"></p>
+    <div class="pass-wrap"><input id="newPassInput" class="input" type="password" autocomplete="new-password" placeholder="Senha nova (mínimo 6 caracteres)"><button type="button" class="icon-btn" id="newPassEye" aria-label="Mostrar senha">👁</button></div>
     <div id="newPassErr" class="login-err" style="margin-top:8px"></div>
     <button class="btn primary big" id="newPassSave">Salvar senha nova</button>
+    <button class="btn hidden" id="newPassCancel" data-close-sheet="newPassSheet" style="width:100%;margin-top:10px">Cancelar</button>
   </div>
 </div>
 
@@ -607,7 +610,7 @@
 <script src="vendor/supabase.js?v=18"></script>
 <script src="config.js?v=35"></script>
 <script src="moderacao.js?v=18"></script>
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 <script src="share.js?v=32"></script>
 <script src="karaoke.js?v=23"></script>
 <script src="social.js?v=35"></script>
