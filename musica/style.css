@@ -616,3 +616,13 @@ body.locked{overflow:hidden}
 .login-logo{background:#111;box-shadow:0 0 0 1px rgba(201,167,95,.35),0 16px 40px -12px rgba(0,0,0,.7)}
 .stats .icon-btn .ico{width:24px;height:24px;display:block;color:var(--text)}
 .stats .icon-btn{display:grid;place-items:center}
+
+/* ---------- Google: entrar / conectar ---------- */
+.g-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border-color:#dadce0;font-weight:600}
+.g-btn:disabled{opacity:1;background:rgba(255,255,255,.08);color:var(--text);border-color:rgba(255,255,255,.14)}
+.g-btn .g-logo{width:20px;height:20px;flex-shrink:0}
+.oauth-box{margin-top:14px;text-align:center}
+.oauth-box .g-btn{width:100%;padding:13px}
+.oauth-box p{margin:8px 0 0}
+.or-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;margin-bottom:12px}
+.or-line::before,.or-line::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}

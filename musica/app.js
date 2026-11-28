@@ -739,7 +739,7 @@ function renderShelf() {
   if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2);
 }
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v37';
+const APP_VERSION = '2026.11.28 · v38';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -1077,7 +1077,45 @@ async function renderEmailStatus() {
   $('emailStatus').innerHTML = u.new_email ? `⏳ Confirme pelo link enviado para <b>${esc(maskEmail(u.new_email))}</b>`
     : isRealEmail(u.email) ? `✅ E-mail vinculado: <b>${esc(maskEmail(u.email))}</b>` : 'Nenhum e-mail vinculado — sem ele não dá para recuperar a senha.';
   $('btnEmail').textContent = isRealEmail(u.email) ? '📧 Trocar e-mail' : '📧 Vincular e-mail';
+  const g = (u.identities || []).find(i => i.provider === 'google');
+  $('btnGoogle').classList.toggle('hidden', !OAUTH_GOOGLE);
+  $('btnGoogle').disabled = !!g;
+  $('btnGoogleTxt').textContent = g ? `Google conectado${g.identity_data?.email ? ' · ' + maskEmail(g.identity_data.email) : ''} ✓` : 'Conectar com Google';
 }
+/* ---------- Google: conectar à conta (Ajustes) e entrar com um toque (login) ----------
+ * Liga quando REFRAO_CONFIG.oauthGoogle = true (depois de configurar o Google no Supabase).
+ * O Google só entra em contas que já existem e foram conectadas antes; não cria conta nova. */
+const OAUTH_GOOGLE = !!(sb && CFG.oauthGoogle);
+const OAUTH_RET = new URLSearchParams(location.search).get('oauth'); // 'link' | 'login'
+$('btnGoogle').onclick = async () => {
+  $('btnGoogle').disabled = true;
+  const { error } = await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: APP_HOME + '?oauth=link' } });
+  if (error) { $('btnGoogle').disabled = false; toast(/manual linking/i.test(error.message) ? 'Falta ligar "Manual linking" no Supabase.' : 'Não deu certo: ' + error.message, 5000); }
+};
+$('loginGoogle').onclick = async () => {
+  $('loginGoogle').disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_HOME + '?oauth=login' } });
+  if (error) { $('loginGoogle').disabled = false; $('loginErr').textContent = 'Não deu certo: ' + error.message; }
+};
+// volta do Google depois de "Entrar com Google": acha o @usuário da conta e entra
+async function finishGoogleLogin() {
+  history.replaceState(null, '', location.pathname);
+  const { data } = await sb.auth.getSession();
+  const u = data.session?.user;
+  if (!u) return false;
+  const others = (u.identities || []).filter(i => i.provider !== 'google');
+  const { data: prof } = await sb.from('profiles').select('handle,name').eq('id', u.id).maybeSingle();
+  if (!others.length || !prof?.handle) {
+    await sb.auth.signOut().catch(() => {});
+    authMode = 'login'; renderLogin(); show('login');
+    $('loginErr').innerHTML = 'Esse Google ainda não está ligado a nenhuma conta do Refrão. Entre com seu <b>@usuário</b> e senha e depois toque em <b>Conectar com Google</b> nos Ajustes.';
+    return true;
+  }
+  startUser({ handle: prof.handle, name: prof.name || prof.handle, userId: u.id, at: Date.now() });
+  boot(); toast(`Olá, ${prof.name || prof.handle}! 👋`);
+  return true;
+}
+if (OAUTH_RET === 'link') setTimeout(() => { history.replaceState(null, '', location.pathname); toast('✅ Google conectado! Agora você pode entrar com um toque.', 5000); renderEmailStatus(); }, 1500);
 function openSheet(id) { $(id).classList.remove('hidden'); $(id).querySelectorAll('.login-err').forEach(e => e.textContent = ''); }
 const closeSheet = id => $(id).classList.add('hidden');
 $('btnEmail').onclick = () => { $('emailInput').value = ''; openSheet('emailSheet'); };
@@ -1147,6 +1185,7 @@ function renderLogin() {
   $('loginPass').autocomplete = up ? 'new-password' : 'current-password';
   $('loginErr').textContent = '';
   $('forgotLink').classList.toggle('hidden', up || !sb);
+  $('loginOauth').classList.toggle('hidden', up || !OAUTH_GOOGLE);
   updateHandle();
 }
 function updateHandle() {
@@ -1228,6 +1267,7 @@ if (!AUTH_ON) boot();
 else {
   const sess = getSession();
   if (sess?.handle) { startUser(sess); boot(); }
+  else if (OAUTH_RET === 'login' && OAUTH_GOOGLE) finishGoogleLogin().then(ok => { if (!ok) { authMode = 'login'; renderLogin(); show('login'); } });
   else { authMode = localStorage.getItem('refrao.legacyClaimed') ? 'login' : 'signup'; renderLogin(); show('login'); }
 }
 
