@@ -630,3 +630,12 @@ body.locked{overflow:hidden}
 .mute-btn.on svg{color:#C9A75F}
 .home-mute{width:26px;height:26px;margin:0 -2px}
 .home-mute svg{width:17px;height:17px}
+
+/* ---------- atalhos de e-mail (@gmail.com, @icloud.com…) ---------- */
+.mail-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mail-chips button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font:600 .82rem inherit;color:var(--text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer}
+.mail-chips button:active{transform:scale(.96)}
+.mail-chips button.on{border-color:#C9A75F;background:rgba(201,167,95,.16)}
+.mail-chips .dot{width:8px;height:8px;border-radius:50%}
+.mail-chips .dot.g{background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)}
+.mail-chips .dot.a{background:#9aa3ad}

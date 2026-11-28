@@ -739,7 +739,7 @@ function renderShelf() {
   if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2);
 }
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v39';
+const APP_VERSION = '2026.11.28 · v40';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -1118,7 +1118,25 @@ async function finishGoogleLogin() {
 if (OAUTH_RET === 'link') setTimeout(() => { history.replaceState(null, '', location.pathname); toast('✅ Google conectado! Agora você pode entrar com um toque.', 5000); renderEmailStatus(); }, 1500);
 function openSheet(id) { $(id).classList.remove('hidden'); $(id).querySelectorAll('.login-err').forEach(e => e.textContent = ''); }
 const closeSheet = id => $(id).classList.add('hidden');
-$('btnEmail').onclick = () => { $('emailInput').value = ''; openSheet('emailSheet'); };
+$('btnEmail').onclick = () => { $('emailInput').value = ''; $('emailGoogle').classList.toggle('hidden', !OAUTH_GOOGLE); renderMailChips(); openSheet('emailSheet'); setTimeout(() => $('emailInput').focus(), 250); };
+// atalhos de um toque: completa o e-mail com @gmail.com, @icloud.com…
+function renderMailChips() {
+  const v = $('emailInput').value, at = v.indexOf('@'), dom = at >= 0 ? v.slice(at + 1).toLowerCase() : '';
+  $('mailChips').querySelectorAll('[data-dom]').forEach(b => {
+    const d = b.dataset.dom;
+    b.classList.toggle('hidden', !!dom && !d.startsWith(dom));
+    b.classList.toggle('on', dom === d);
+  });
+}
+$('emailInput').addEventListener('input', renderMailChips);
+$('mailChips').onclick = e => {
+  const b = e.target.closest('[data-dom]'); if (!b) return;
+  const i = $('emailInput'), user = i.value.split('@')[0].trim();
+  i.value = user + '@' + b.dataset.dom; renderMailChips();
+  if (!user) { i.focus(); i.setSelectionRange(0, 0); $('emailErr').textContent = 'Agora digite o começo do seu e-mail, antes do @.'; }
+  else $('emailErr').textContent = '';
+};
+$('emailGoogle').onclick = () => { closeSheet('emailSheet'); $('btnGoogle').click(); };
 $('emailSave').onclick = async () => {
   const email = $('emailInput').value.trim(), err = $('emailErr');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err.textContent = 'Digite um e-mail válido.';
