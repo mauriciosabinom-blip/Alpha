@@ -639,3 +639,5 @@ body.locked{overflow:hidden}
 .mail-chips .dot{width:8px;height:8px;border-radius:50%}
 .mail-chips .dot.g{background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)}
 .mail-chips .dot.a{background:#9aa3ad}
+.legal-links{text-align:center;font-size:.78rem;color:var(--muted);margin:14px 0 0}
+.legal-links a{color:var(--muted)}
