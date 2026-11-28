@@ -172,13 +172,13 @@ const Push = (() => {
     $('notifText').textContent = install
       ? 'Assim ele vira um app de verdade na sua tela e pode te avisar quando chegar mensagem.'
       : 'Quando um amigo te mandar mensagem ou te chamar para cantar, o Refrão te avisa — mesmo com o app fechado.';
-    $('notifSteps').classList.toggle('hidden', !install);
-    $('notifYes').textContent = install ? 'Entendi' : '🔔 Ativar avisos';
-    $('notifNo').classList.toggle('hidden', install);
+    $('notifSteps').classList.add('hidden');
+    $('notifYes').textContent = install ? '📲 Mostrar como instalar' : '🔔 Ativar avisos';
+    $('notifNo').classList.remove('hidden');
     $('notifSheet').dataset.mode = install ? 'install' : 'ask';
     $('notifSheet').classList.remove('hidden');
   }
-  $('notifYes').onclick = () => { $('notifSheet').classList.add('hidden'); if ($('notifSheet').dataset.mode === 'ask') enable(); };
+  $('notifYes').onclick = () => { $('notifSheet').classList.add('hidden'); if ($('notifSheet').dataset.mode === 'ask') enable(); else install(); };
   $('notifNo').onclick = () => { $('notifSheet').classList.add('hidden'); toast('Tudo bem! Dá para ativar depois em ⚙️ Ajustes.', 3500); };
 
   /* ---------- instalar o app ----------
@@ -187,26 +187,60 @@ const Push = (() => {
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
   window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); toast('📲 Refrão instalado! Abra pelo ícone na sua tela.', 4500); });
-  const canInstall = () => !standalone() && (!!installEvt || isIOS);
-  function renderInstall() { $('installBox')?.classList.toggle('hidden', !canInstall()); }
-  async function install() {
-    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r?.outcome === 'accepted') installEvt = null; renderInstall(); return; }
-    if (isIOS) { // passo a passo do iPhone
-      $('notifIcon').textContent = '📲'; $('notifTitle').textContent = 'Instale o Refrão no seu iPhone';
-      $('notifText').textContent = 'Assim ele vira um app de verdade na sua tela e pode te avisar quando chegar mensagem.';
-      $('notifSteps').classList.remove('hidden'); $('notifYes').textContent = 'Entendi'; $('notifNo').classList.add('hidden');
-      $('notifSheet').dataset.mode = 'install'; $('notifSheet').classList.remove('hidden'); return;
-    }
-    toast(isAndroid ? 'No Chrome: toque em ⋮ (menu) → “Instalar app” ou “Adicionar à tela inicial”.' : 'No navegador, use o menu → “Instalar Refrão”.', 6000);
+  // navegador de dentro de outro app (Instagram, Facebook, TikTok…): não instala, precisa abrir no Safari/Chrome
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|Pinterest|LinkedInApp/i.test(navigator.userAgent);
+  const isIPad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const canInstall = () => !standalone() && (!!installEvt || isIOS || isAndroid);
+  const DISMISS = 'refrao.installDismiss';
+  function renderInstall() {
+    $('installBox')?.classList.toggle('hidden', !canInstall());
+    const snoozed = Date.now() - Number(localStorage.getItem(DISMISS) || 0) < 5 * 864e5; // "agora não" vale 5 dias
+    $('installBar')?.classList.toggle('hidden', !canInstall() || snoozed);
   }
+  async function install() {
+    if (installEvt) { // Android/Chrome: um toque abre a confirmação do próprio celular
+      installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null);
+      if (r?.outcome === 'accepted') installEvt = null; renderInstall(); return;
+    }
+    openGuide(inApp ? 'inapp' : isIOS ? 'ios' : 'android');
+  }
+  /* ---------- guia passo a passo ---------- */
+  let gKind = 'ios', gStep = 0;
+  function openGuide(kind) {
+    gKind = kind; gStep = 0;
+    document.querySelectorAll('#installGuide .ig-browser').forEach(b => b.textContent = isIOS ? 'Safari' : 'Chrome');
+    document.querySelectorAll('#installGuide .ig-where').forEach(b => b.textContent = isIPad ? 'no canto de cima, à direita' : 'na barra de baixo do Safari');
+    $('installGuide').classList.toggle('ipad', isIPad);
+    $('installGuide').classList.remove('hidden'); showStep();
+  }
+  function steps() { return [...document.querySelectorAll(`#installGuide .ig-step[data-g="${gKind}"]`)]; }
+  function showStep() {
+    const all = steps();
+    document.querySelectorAll('#installGuide .ig-step').forEach(s => s.classList.remove('on'));
+    all[gStep]?.classList.add('on');
+    $('igDots').innerHTML = all.length > 1 ? all.map((_, i) => `<i class="${i === gStep ? 'on' : ''}"></i>`).join('') : '';
+    $('igNext').textContent = gStep < all.length - 1 ? 'Próximo' : 'Entendi';
+    // seta piscando apontando para onde tocar no navegador (só no 1º passo do iPhone)
+    $('igArrow').classList.toggle('hidden', !(gKind === 'ios' && gStep === 0));
+  }
+  const closeGuide = () => $('installGuide').classList.add('hidden');
+  $('igNext').onclick = () => { if (gStep < steps().length - 1) { gStep++; showStep(); } else closeGuide(); };
+  $('igClose').onclick = closeGuide;
+  $('igCopy').onclick = async () => {
+    const url = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(url); toast('🔗 Link copiado! Cole no ' + (isIOS ? 'Safari' : 'Chrome') + '.', 4000); }
+    catch (e) { prompt('Copie o link:', url); }
+  };
   if ($('installBtn')) $('installBtn').onclick = install;
+  $('installBarBtn').onclick = install;
+  $('installBarX').onclick = () => { localStorage.setItem(DISMISS, String(Date.now())); renderInstall(); toast('Tudo bem! Dá para instalar depois em ⚙️ Ajustes.', 3500); };
   renderInstall();
 
   $('pushBtn').onclick = async () => (muted() ? toggleMute() : (await state()) === 'on' ? disable() : enable());
   document.querySelectorAll('[data-mute]').forEach(b => b.onclick = toggleMute);
   renderMute();
   $('pushBannerBtn').onclick = enable;
-  return { render, enable, forget, chime, state, muted, toggleMute, maybeAsk, install, isAndroid, isIOS };
+  return { render, enable, forget, chime, state, muted, toggleMute, maybeAsk, install, openGuide, isAndroid, isIOS };
 })();
 window.Push = Push;
 Push.render();

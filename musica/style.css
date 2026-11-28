@@ -641,3 +641,43 @@ body.locked{overflow:hidden}
 .mail-chips .dot.a{background:#9aa3ad}
 .legal-links{text-align:center;font-size:.78rem;color:var(--muted);margin:14px 0 0}
 .legal-links a{color:var(--muted)}
+
+/* ---------- convite para instalar (tela inicial) ---------- */
+.install-bar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 10px 10px 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(201,167,95,.35)}
+.install-bar .ib-ic{width:36px;height:36px;border-radius:10px;background:#111;display:grid;place-items:center;flex-shrink:0;box-shadow:0 0 0 1px rgba(201,167,95,.35)}
+.install-bar .ib-txt{flex:1;min-width:0;line-height:1.25}
+.install-bar .ib-txt b{font-size:.92rem}
+.install-bar .ib-txt small{display:block;color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.install-bar .ib-x{background:none;border:0;color:var(--muted);font-size:.85rem;padding:6px;cursor:pointer}
+
+/* ---------- guia de instalação ---------- */
+.ig{position:fixed;inset:0;z-index:200;background:rgba(5,4,10,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.ig-card{position:relative;width:min(400px,100%);background:#17151f;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:22px 20px 18px;box-shadow:0 30px 80px -20px #000;animation:freqIn .35s ease}
+.ig-close{position:absolute;top:10px;right:10px;background:none;border:0;color:var(--muted);font-size:1rem;padding:8px;cursor:pointer}
+.ig-step{display:none} .ig-step.on{display:block}
+.ig-num{font-size:.72rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#C9A75F}
+.ig-step h3{margin:4px 0 14px;font-size:1.25rem;line-height:1.25}
+.ig-step p{color:#d9d4cc;font-size:.92rem;margin:10px 0 0}
+.ig-step .ig-tip{color:var(--muted);font-size:.82rem}
+.ig-mock{background:#232129;border-radius:14px;padding:10px 12px;border:1px solid rgba(255,255,255,.08)}
+.ig-bar{display:flex;justify-content:space-around;align-items:center;color:#8e8e93;font-size:1.2rem}
+.ig-hl{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(10,132,255,.16);box-shadow:0 0 0 2px #0a84ff;animation:igPulse 1.4s ease-in-out infinite}
+.ig-list>div{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.07);color:#c7c7cc;font-size:.9rem}
+.ig-list>div:last-child{border-bottom:0}
+.ig-list .ig-hl-row{color:#fff;font-weight:700;border-radius:10px;background:rgba(201,167,95,.16);box-shadow:0 0 0 2px #C9A75F;animation:igPulse 1.4s ease-in-out infinite}
+.ig-top{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:#8e8e93}
+.ig-top b{color:#e8e8ea;font-size:.8rem}
+.ig-hl-txt{color:#0a84ff;font-weight:800;padding:4px 8px;border-radius:8px;box-shadow:0 0 0 2px #0a84ff;animation:igPulse 1.4s ease-in-out infinite}
+.ig-and .ig-hl-txt{color:#fff;font-size:1.2rem;padding:2px 10px}
+.ig-dots{display:flex;justify-content:center;gap:6px;margin:16px 0 12px}
+.ig-dots:empty{margin:10px 0 4px}
+.ig-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+.ig-dots i.on{background:#C9A75F;width:18px;border-radius:4px}
+.ig-arrow{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:2.4rem;color:#C9A75F;text-shadow:0 4px 14px rgba(0,0,0,.6);animation:igBounce 1s ease-in-out infinite}
+.ig.ipad .ig-arrow{bottom:auto;top:6px;left:auto;right:70px;transform:none}
+.ig.ipad .ig-arrow{animation:igBounceUp 1s ease-in-out infinite}
+.ig.ipad .ig-arrow::before{content:""}
+@keyframes igPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes igBounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
+@keyframes igBounceUp{0%,100%{transform:translateY(0) rotate(180deg)}50%{transform:translateY(-10px) rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){.ig-hl,.ig-hl-row,.ig-hl-txt,.ig-arrow{animation:none}}
