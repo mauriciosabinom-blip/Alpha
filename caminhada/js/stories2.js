@@ -52,7 +52,8 @@
     const sk = SKIN[Math.floor(r() * SKIN.length)], rb = ROBE[Math.floor(r() * ROBE.length)], hc = HAIR[Math.floor(r() * HAIR.length)];
     let o = null, an = null, kid = false;
     switch (base) {
-      case 'jesus': o = { male: true, gentle: true, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: '#b8322a', sash: '#d9a22a' }; break;
+      case 'jesusmenino': kid = true; o = { sprite: 'jesus12' }; break;
+      case 'jesus': o = { sprite: 'jesus', male: true, gentle: true, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: '#b8322a', sash: '#d9a22a' }; break;
       case 'homem': o = { male: true, skin: sk, hair: hc, beard: hc, hairStyle: r() < .5 ? 'wrap' : 'short', wrap: ['#d8c3a5', '#c9a66b', '#e3d2b0'][Math.floor(r() * 3)], robe: rb, sash: mix(rb, .35) }; break;
       case 'jovem': o = { male: true, skin: sk, hair: hc, hairStyle: r() < .5 ? 'short' : 'sidepart', robe: rb, sash: '#d9a22a' }; break;
       case 'mulher': o = { lashes: true, skin: sk, hair: hc, veil: ['#3f73c9', '#b46a8a', '#5a8f6a', '#c98a3a'][Math.floor(r() * 4)], robe: ['#efe6d6', '#d9c3a0', '#e8d0d8'][Math.floor(r() * 3)], sash: '#a0522d' }; break;
@@ -117,7 +118,7 @@
       })),
     };
   }
-  const TAPS = { jesus: 'Eu te amo!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
+  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
 
   const S = {};
   const add = (id, ...a) => { S[id] = build(id, ...a); };
@@ -282,10 +283,10 @@
     ['casa', 'mulher* homem* rei*', 'Deram presentes de ouro, incenso e mirra. Depois voltaram para casa por outro caminho, como Deus mandou.', [[1, 'Ele é o Rei dos reis!']]],
   ]);
   add('templo', 'Desde criança podemos aprender e amar as coisas de Deus.', 'Jesus crescia em sabedoria, em tamanho e em graça diante de Deus e das pessoas.', 'Lucas 2:52', [
-    ['deserto', 'homem mulher menino', 'Quando Jesus tinha 12 anos, foi com Maria e José a Jerusalém para a festa da Páscoa.'],
+    ['deserto', 'homem mulher jesusmenino', 'Quando Jesus tinha 12 anos, foi com Maria e José a Jerusalém para a festa da Páscoa.'],
     ['deserto', 'homem~ mulher~', 'Na volta, eles perceberam que Jesus não estava no grupo! Voltaram correndo para procurar.', [[1, 'Onde ele está?']]],
-    ['templo', 'anciao! menino> anciao!', 'Três dias depois, encontraram Jesus no templo, conversando com os mestres. Todos estavam admirados com suas respostas.', [], 'i'],
-    ['templo', 'mulher menino* homem', 'Jesus disse: "Eu precisava estar na casa do meu Pai." Depois voltou com eles e obedecia em tudo.', [[1, 'Eu estava na casa do meu Pai.']]],
+    ['templo', 'anciao! jesusmenino anciao!', 'Três dias depois, encontraram Jesus no templo, conversando com os mestres. Todos estavam admirados com suas respostas.', [], 'i'],
+    ['templo', 'mulher jesusmenino homem', 'Jesus disse: "Eu precisava estar na casa do meu Pai." Depois voltou com eles e obedecia em tudo.', [[1, 'Eu estava na casa do meu Pai.']]],
   ]);
   add('batismo', 'Jesus é o Filho amado de Deus.', 'Este é o meu Filho amado, em quem me alegro.', 'Mateus 3:17', [
     ['rio', 'profeta> homem mulher', 'No rio Jordão, João Batista dizia ao povo: "Mudem de vida e voltem para Deus!"', [[0, 'Preparem o caminho do Senhor!']]],

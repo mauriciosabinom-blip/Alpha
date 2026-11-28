@@ -18,8 +18,8 @@ const STORY_DATA = (() => {
 
   /* ---------- elenco ---------- */
   const C = {
-    adao: o => P({ male: true, skin: '#d9a27c', hair: '#4a2c1a', robe: '#8fbf5a', sleeve: '#d9a27c', sash: '#5f8f35', ...o }),
-    eva: o => P({ lashes: true, skin: '#e3b48e', hair: '#6a3a1e', hairStyle: 'long', robe: '#b9d771', sleeve: '#e3b48e', sash: '#e88fa0', ...o }),
+    adao: o => P({ sprite: 'adao', male: true, skin: '#d9a27c', hair: '#4a2c1a', robe: '#8fbf5a', sleeve: '#d9a27c', sash: '#5f8f35', ...o }),
+    eva: o => P({ sprite: 'eva', lashes: true, skin: '#e3b48e', hair: '#6a3a1e', hairStyle: 'long', robe: '#b9d771', sleeve: '#e3b48e', sash: '#e88fa0', ...o }),
     noe: o => P({ skin: '#d2996f', hair: '#ece8e0', beard: '#f3efe8', longBeard: true, hairStyle: 'wrap', wrap: '#c9a66b', robe: '#8a6a4a', sash: '#b8432f', ...o }),
     filho: o => P({ skin: '#c98f63', hair: '#3a2418', beard: '#3a2418', robe: '#5f86b8', sash: '#d9a22a', ...o }),
     esposa: o => P({ lashes: true, skin: '#d8a27c', hair: '#5a3a22', veil: '#b46a8a', robe: '#d9c3a0', ...o }),
@@ -362,7 +362,7 @@ const STORY_DATA = (() => {
           `<g transform="translate(0 0)">${glow(370, 470, 160, '#ffd98a', .55, 'pulse')}</g>` +
           pl(An.ox(), 150, 540, .95, { tap: 'Muuu!', sw: 36 }) + pl(An.donkey(), 590, 540, .95, { flip: 1, tap: 'Ióóó!', sw: 32 }) +
           pl(C.maria({ sit: true, eyes: 'happy', aL: 40, aR: 40 }), 270, 532, 1.15, { id: 'maria', tap: 'Meu filhinho...' }) +
-          `<g data-tap="Jesus nasceu!">${manger(370, 532, 1.25)}</g>` +
+          `<g data-tap="Jesus nasceu!">${pl(P({ sprite: 'bebe' }), 370, 546, 1.25, { noShadow: 1 })}</g>` +
           pl(C.jose({ hold: 'staff', eyes: 'happy' }), 470, 536, 1.2, { id: 'jose', tap: 'Obrigado, Deus!' }),
         text: 'Ali, num estábulo simples, nasceu Jesus, o Filho de Deus. Maria o enrolou em panos e o deitou numa manjedoura, onde os animais comiam.',
         says: [['#maria', 'Jesus...', 2200]],
@@ -380,7 +380,7 @@ const STORY_DATA = (() => {
       },
       {
         scene: () => night(15) + bigStar(360, 70, 18) + `<rect x="0" y="500" width="720" height="100" fill="#4a3a3a"/>` + stable(360, 530, 1.25) + glow(370, 470, 170, '#ffd98a', .6, 'pulse') +
-          pl(C.maria({ sit: true, eyes: 'happy' }), 300, 532, 1.1, { tap: 'Ele é o Salvador.' }) + `<g data-tap="Jesus!">${manger(380, 532, 1.2)}</g>` + pl(C.jose({ hold: 'staff' }), 470, 536, 1.15, { tap: 'Bem-vindos!' }) +
+          pl(C.maria({ sit: true, eyes: 'happy' }), 300, 532, 1.1, { tap: 'Ele é o Salvador.' }) + `<g data-tap="Jesus!">${pl(P({ sprite: 'bebe' }), 380, 546, 1.2, { noShadow: 1 })}</g>` + pl(C.jose({ hold: 'staff' }), 470, 536, 1.15, { tap: 'Bem-vindos!' }) +
           pl(C.pastor({ sit: true, eyes: 'happy', hold: '' }), 150, 560, 1.1, { tap: 'Tudo como o anjo disse!' }) + pl(C.pastor({ sit: true, robe: '#8a5a3a', wrap: '#c9b48a', hold: '' }), 590, 560, 1.1, { tap: 'Vou contar para todo mundo!' }) +
           pl(An.sheep(), 70, 590, .8, { tap: 'Mééé!', sw: 22 }) + pl(An.sheep(), 670, 592, .75, { flip: 1, tap: 'Mé!', sw: 22 }),
         text: 'Os pastores correram até Belém e encontraram o bebê, do jeitinho que o anjo tinha falado. Depois saíram contando para todo mundo e louvando a Deus!',

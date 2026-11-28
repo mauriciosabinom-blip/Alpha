@@ -35,7 +35,7 @@ const AVATAR = (() => {
   const isAdult = x => x.g === 'jesus';
 
   function opts(x = get(), extra = {}) {
-    if (x.g === 'jesus') return { male: true, gentle: true, aL: 38, aR: 38, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: x.mantle || OPT.mantle[0], sash: '#d9a22a', crown: !!x.acc.crown, hold: x.acc.staff ? 'staff' : '', ...extra };
+    if (x.g === 'jesus') return { sprite: 'jesus', male: true, gentle: true, aL: 38, aR: 38, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: x.mantle || OPT.mantle[0], sash: '#d9a22a', crown: !!x.acc.crown, hold: x.acc.staff ? 'staff' : '', ...extra };
     const acc = x.acc || {};
     return { kid: true, male: x.g === 'menino', lashes: x.g === 'menina', skin: x.skin, hair: x.hairC, hairStyle: acc.wrap ? 'wrap' : x.hair, wrap: x.detail, iris: x.eyes, eyeShape: x.eyeShape, freckles: !!x.freckles,
       robe: x.robe, outfit: x.outfit, detail: x.detail, sash: x.outfit === 'manto' ? x.detail : x.detail, accent: x.detail,
@@ -44,21 +44,21 @@ const AVATAR = (() => {
   const person = (x, extra) => ART.person(opts(x, extra));
   const VB = { head: ['-38 -150 76 76', '-38 -180 76 76'], body: ['-62 -152 124 164', '-80 -190 160 200'] };
   const vb = (x, kind) => VB[kind][isAdult(x) ? 1 : 0];
-  const head = (x = get()) => `<svg viewBox="${vb(x, 'head')}" aria-hidden="true">${ART.DEFS}<g filter="url(#toon)">${ART.person(opts(x, { hold: '', bag: null }))}</g></svg>`;
-  const mapScale = (x = get()) => isAdult(x) ? .36 : .44;
+  const head = (x = get()) => isAdult(x) ? `<img class="facethumb" src="${ART.spriteHead('jesus')}" alt="">` : `<svg viewBox="${vb(x, 'head')}" aria-hidden="true">${ART.DEFS}<g filter="url(#toon)">${ART.person(opts(x, { hold: '', bag: null }))}</g></svg>`;
+  const mapScale = (x = get()) => isAdult(x) ? .4 : .44;
 
   /* ---------- criador ---------- */
   let tab = 'eu', draft = null, onDone = null;
   const TABS = [['eu', 'Eu'], ['rosto', 'Rosto'], ['cabelo', 'Cabelo'], ['roupa', 'Roupa'], ['enfeites', 'Enfeites']];
   const sw = (key, c, on) => `<button class="sw${on ? ' on' : ''}" data-k="${key}" data-v="${c}" style="--c:${c}" aria-label="${key} ${c}" aria-pressed="${on}"></button>`;
-  const thumb = (key, v, label, x, on, kind = 'head') => `<button class="th ${kind}${on ? ' on' : ''}" data-k="${key}" data-v="${v}" aria-pressed="${on}"><svg viewBox="${vb(x, kind)}" aria-hidden="true">${ART.DEFS}<g filter="url(#toon)">${ART.person(opts(x, kind === 'head' ? { hold: '', bag: null } : {}))}</g></svg><span>${label}</span></button>`;
+  const thumb = (key, v, label, x, on, kind = 'head') => isAdult(x) && kind === 'head' ? `<button class="th ${kind}${on ? ' on' : ''}" data-k="${key}" data-v="${v}" aria-pressed="${on}"><img class="facethumb" src="${ART.spriteHead('jesus')}" alt="" style="width:${key === 'g' ? 88 : 72}px;height:${key === 'g' ? 88 : 72}px;border-radius:14px"><span>${label}</span></button>` : `<button class="th ${kind}${on ? ' on' : ''}" data-k="${key}" data-v="${v}" aria-pressed="${on}"><svg viewBox="${vb(x, kind)}" aria-hidden="true">${ART.DEFS}<g filter="url(#toon)">${ART.person(opts(x, kind === 'head' ? { hold: '', bag: null } : {}))}</g></svg><span>${label}</span></button>`;
 
   function panel() {
     const d = draft, J = d.g === 'jesus'; let h = '';
     if (tab === 'eu') {
       h += `<h3>Quem vai caminhar?</h3><div class="ths three">${OPT.g.map(([v, l]) => thumb('g', v, l, v === 'jesus' ? { ...d, g: v } : { ...d, g: v, hair: v === d.g ? d.hair : (v === 'menino' ? 'short' : 'long'), outfit: v === d.g ? d.outfit : (v === 'menino' ? 'tunica' : 'longa') }, d.g === v)).join('')}</div>`;
       if (!J) h += `<h3>Cor da pele</h3><div class="sws">${OPT.skin.map(c => sw('skin', c, d.skin === c)).join('')}</div>`;
-      else h += `<p class="cr-note">Jesus caminha com você por toda a Bíblia! Você pode escolher a cor do manto e colocar a coroa de Rei.</p>`;
+      else h += `<p class="cr-note">Jesus caminha com você por toda a Bíblia! Ele já vem prontinho: é só escrever o seu nome e começar.</p>`;
     }
     if (tab === 'rosto') {
       if (J) h += `<p class="cr-note">O rosto de Jesus já vem pronto. Experimente o manto e a coroa nas outras abas.</p>`;
@@ -76,14 +76,15 @@ const AVATAR = (() => {
       }
     }
     if (tab === 'roupa') {
-      if (J) h += `<h3>Cor do manto</h3><div class="sws">${OPT.mantle.map(c => sw('mantle', c, d.mantle === c)).join('')}</div>`;
+      if (J) h += `<p class="cr-note">A roupa de Jesus já vem pronta.</p>`;
       else {
         h += `<h3>Tipo de roupa</h3><div class="ths">${OPT.outfit.map(([v, l]) => thumb('outfit', v, l, { ...d, outfit: v }, d.outfit === v, 'body')).join('')}</div>`;
         h += `<h3>Cor da roupa</h3><div class="sws">${OPT.robe.map(c => sw('robe', c, d.robe === c)).join('')}</div>`;
         h += `<h3>Cor da faixa e dos detalhes</h3><div class="sws">${OPT.detail.map(c => sw('detail', c, d.detail === c)).join('')}</div>`;
       }
     }
-    if (tab === 'enfeites') {
+    if (tab === 'enfeites' && J) h += `<p class="cr-note">Jesus não precisa de enfeites: Ele já é o Rei!</p>`;
+    else if (tab === 'enfeites') {
       const list = J ? OPT.accJesus : OPT.acc;
       h += `<h3>Toque para colocar ou tirar</h3><div class="ths">${list.map(([v, l]) => thumb('acc', v, l, { ...d, acc: { [v]: 1 } }, !!d.acc[v], v === 'staff' || v === 'bag' || v === 'scarf' ? 'body' : 'head')).join('')}</div>`;
     }

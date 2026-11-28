@@ -114,6 +114,8 @@ const PLAYER = (() => {
     const b = document.createElement('div');
     b.className = 'bubble' + (o.voice ? ' voice' : '');
     b.textContent = text;
+    const face = !o.voice && target.closest && (target.querySelector('[data-face]') || target.closest('[data-face]'));
+    if (face) { const im = document.createElement('img'); im.className = 'face'; im.src = face.getAttribute('data-face'); im.alt = ''; b.prepend(im); }
     host.appendChild(b);
     const bw = b.offsetWidth, bh = b.offsetHeight;
     let cx = tr.left + tr.width / 2 - sr.left, top = tr.top - sr.top - 12;
