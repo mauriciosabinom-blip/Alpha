@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16233f">
+<meta name="description" content="Histórias bíblicas animadas para crianças, do começo ao fim da Bíblia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caminhada">
+<title>A Grande Caminhada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon-192.png" class="logo" alt="" width="40" height="40">
+      <div><h1>A Grande Caminhada</h1><p>Histórias da Bíblia, do começo ao fim</p></div>
+    </div>
+    <button id="install" class="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,3 L12,15 M7,10 L12,15 L17,10 M5,20 L19,20" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Instalar</span></button>
+    <button id="me" class="me" aria-label="Meu peregrino: mudar visual">
+      <span class="me-face" id="me-face"></span>
+      <span class="prog"><span><b id="prog-n">0</b> de <b id="prog-t">53</b></span><span class="pbar"><i id="prog-bar"></i></span></span>
+    </button>
+  </header>
+  <nav class="timeline" aria-label="Linha do tempo da Bíblia"><div id="eras" class="eras"></div></nav>
+  <div id="ibanner" class="ibanner" hidden>
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <div><b>Instale A Grande Caminhada</b><span>Vira um app na sua tela e funciona sem internet</span></div>
+    <button id="ib-go" class="ib-go">Instalar</button>
+    <button id="ib-x" class="ib-x" aria-label="Fechar aviso"><svg viewBox="0 0 24 24"><path d="M6,6 L18,18 M18,6 L6,18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <main id="map-scroll" class="map-scroll"><div id="map" class="map"></div></main>
+  <button id="here" class="here" aria-label="Ir até onde eu estou"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12,2 L12,6 M12,18 L12,22 M2,12 L6,12 M18,12 L22,12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Onde estou</span></button>
+</div>
+
+<div id="sheet-wrap" class="sheet-wrap" hidden>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <button id="sh-close" class="sh-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6,6 L18,18 M18,6 L6,18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <div class="sh-icon"></div>
+    <p class="sh-era"></p>
+    <h2 class="sh-title" id="sh-title"></h2>
+    <p class="sh-ref"></p>
+    <p class="sh-sum"></p>
+    <p class="sh-note">A versão animada desta história está sendo desenhada. Enquanto isso, que tal contar com suas palavras?</p>
+    <button id="sh-play" class="btn primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8,5 L19,12 L8,19Z" fill="currentColor"/></svg><span>Assistir história</span></button>
+    <button id="sh-told" class="btn soft">Já contei esta história</button>
+  </section>
+</div>
+
+<div id="install-wrap" class="sheet-wrap" hidden>
+  <section class="sheet ins" role="dialog" aria-modal="true" aria-labelledby="ins-title">
+    <button id="ins-close" class="sh-x" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6,6 L18,18 M18,6 L6,18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <img src="icons/icon-192.png" alt="" class="ins-icon" width="88" height="88">
+    <h2 id="ins-title" class="sh-title">Instale no seu celular</h2>
+    <p id="ins-time" class="ins-time"></p>
+    <p class="sh-sum">Fica com ícone na tela, abre em tela cheia e funciona mesmo sem internet.</p>
+    <ol id="ins-steps" class="ins-steps"></ol>
+    <button id="ins-copy" class="btn soft" hidden>Copiar link da Caminhada</button>
+    <button id="ins-ok" class="btn primary">Entendi</button>
+  </section>
+</div>
+
+<section id="creator" class="creator" hidden aria-label="Criar meu peregrino">
+  <div class="cr-in">
+    <div class="cr-left">
+      <header class="cr-head"><h2>Crie seu peregrino</h2><p id="cr-sub"></p></header>
+      <div class="cr-stage">
+        <p id="cr-hello" class="cr-hello"></p>
+        <svg id="cr-svg" viewBox="-90 -150 180 162" role="img" aria-label="Seu peregrino"></svg>
+        <button id="cr-rand" class="cr-rand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/><circle cx="8" cy="8" r="1.8" fill="#fff"/><circle cx="16" cy="16" r="1.8" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#fff"/></svg>Surpresa!</button>
+      </div>
+      <label class="cr-name"><span>Seu nome</span><input id="cr-name" maxlength="16" autocomplete="off" placeholder="Como você se chama?"></label>
+    </div>
+    <div class="cr-right">
+      <div id="cr-tabs" class="cr-tabs" role="tablist"></div>
+      <div id="cr-panel" class="cr-panel"></div>
+      <div class="cr-btns"><button id="cr-cancel" class="btn soft">Cancelar</button><button id="cr-done" class="btn primary">Pronto! Vamos caminhar</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="player" class="player" hidden aria-label="História animada">
+  <header class="pl-top">
+    <button id="pl-close" class="ibtn" aria-label="Voltar ao mapa"><svg viewBox="0 0 24 24"><path d="M15,5 L8,12 L15,19" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="pl-head"><h2 id="pl-title"></h2><p id="pl-ref"></p></div>
+    <div id="pl-dots" class="dots" aria-hidden="true"></div>
+    <button id="pl-auto" class="ibtn" aria-label="Avançar sozinho" title="Avançar sozinho"><svg viewBox="0 0 24 24"><path d="M5,6 L12,12 L5,18Z M13,6 L20,12 L13,18Z" fill="currentColor"/></svg></button>
+    <button id="pl-sound" class="ibtn" aria-label="Narração e sons" title="Narração e sons"><svg viewBox="0 0 24 24"><path d="M4,9 L8,9 L13,5 L13,19 L8,15 L4,15Z" fill="currentColor"/><path class="w" d="M16,9 Q18,12 16,15 M18.5,6.5 Q22,12 18.5,17.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="x" d="M16,9 L21,15 M21,9 L16,15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </header>
+  <div class="pl-body">
+    <div class="pl-stage-wrap">
+      <div id="pl-stage" class="pl-stage">
+        <div id="pl-label" class="pl-label" hidden></div>
+        <div id="pl-bubbles" class="pl-bubbles"></div>
+        <div id="pl-flash" class="pl-flash"></div>
+        <div id="pl-hint" class="pl-hint" hidden>Toque nos personagens!</div>
+      </div>
+    </div>
+    <div class="pl-caption">
+      <button id="pl-prev" class="nbtn" aria-label="Quadro anterior"><svg viewBox="0 0 24 24"><path d="M15,5 L8,12 L15,19" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <p id="pl-cap" aria-live="polite"></p>
+      <button id="pl-next" class="nbtn next" aria-label="Próximo quadro"><svg viewBox="0 0 24 24"><path d="M9,5 L16,12 L9,19" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+  <div id="pl-end" class="pl-end" hidden>
+    <div class="confetti" aria-hidden="true"></div>
+    <div class="end-card">
+      <div class="end-icon"></div>
+      <p class="end-kicker">Você terminou!</p>
+      <h2 class="end-title"></h2>
+      <p class="end-lesson"></p>
+      <blockquote><p class="end-verse"></p><cite class="end-ref"></cite></blockquote>
+      <div class="end-talk-box"><h3>Para conversar em família</h3><ol class="end-talk"></ol></div>
+      <div class="end-btns"><button id="pl-again" class="btn soft">Ver de novo</button><button id="pl-continue" class="btn primary"><span>Continuar a caminhada</span></button></div>
+    </div>
+  </div>
+</section>
+
+<script src="js/art.js"></script>
+<script src="js/char.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/stories.js"></script>
+<script src="js/stories2.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
+<script src="js/install.js"></script>
+</body>
+</html>
