@@ -610,3 +610,9 @@ body.locked{overflow:hidden}
 .hero.swap-in{animation:swapIn .45s cubic-bezier(.2,1.2,.4,1)}
 @keyframes swapIn{from{opacity:.2;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.hero.swap-in{animation:none}}
+
+/* ---------- marca nova (barras douradas) e ícones de traço da barra de cima ---------- */
+.brand .logo{background:#111;box-shadow:0 0 0 1px rgba(201,167,95,.35),0 4px 14px rgba(0,0,0,.45)}
+.login-logo{background:#111;box-shadow:0 0 0 1px rgba(201,167,95,.35),0 16px 40px -12px rgba(0,0,0,.7)}
+.stats .icon-btn .ico{width:24px;height:24px;display:block;color:var(--text)}
+.stats .icon-btn{display:grid;place-items:center}
