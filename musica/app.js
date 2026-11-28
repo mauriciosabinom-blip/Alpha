@@ -206,6 +206,7 @@ function renderHome() {
   $('goalSub').textContent = d >= g ? 'Meta batida! Pode continuar se quiser 💪' : `Faltam ${g - d} frases hoje`;
   const song = S.songs[S.activeSongId];
   applyTheme(song); window.Profile?.syncNowPlaying();
+  renderShelf();
   const hero = $('hero');
   if (!song) {
     const demo = { title: 'Refrão', artist: 'music' };
@@ -721,9 +722,24 @@ $('hero').onclick = e => {
   else if (song.mode === 'lyric') toast(`📖 Decorar a letra: a música inteira, verso a verso${song.lyricPos == null ? '' : ', de onde você parou'}`);
   else toast('🔀 Frases em ordem aleatória');
 };
-$('btnPick').onclick = () => openPick(false);
+// prateleira de músicas (topo da tela inicial): um toque troca a música
+$('shelf').onclick = e => {
+  const b = e.target.closest('[data-shelf]'); if (!b || session) return;
+  if (b.dataset.shelf === 'new') return openPick(false);
+  if (b.dataset.shelf === S.activeSongId) return;
+  S.activeSongId = b.dataset.shelf; touch(S.songs[b.dataset.shelf]); save(); renderHome();
+  $('hero').classList.remove('swap-in'); void $('hero').offsetWidth; $('hero').classList.add('swap-in');
+};
+function renderShelf() {
+  const songs = Object.values(S.songs).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  const box = $('shelf');
+  box.innerHTML = `<button class="shelf-it shelf-new" data-shelf="new" aria-label="Buscar nova música"><span class="cv">＋</span><span class="nm">Nova</span></button>` +
+    songs.map(s => `<button class="shelf-it${s.id === S.activeSongId ? ' on' : ''}" data-shelf="${esc(s.id)}" aria-label="${esc(s.title)}"><span class="cv" style="${bgStyle(s)}"></span><span class="nm">${esc(s.title)}</span></button>`).join('');
+  const on = box.querySelector('.on');
+  if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2);
+}
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v33';
+const APP_VERSION = '2026.11.28 · v34';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

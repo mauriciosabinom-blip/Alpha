@@ -9,11 +9,12 @@ const Tour = (() => {
   const DEMO = `<div class="coach-demo"><div class="coach-card">I want it that way<small>Eu quero assim</small></div><div class="coach-hand">👆</div></div>`;
   const STEPS = [
     { html: `<div class="tour-big">👋</div><h3>Bem-vindo ao Refrão!</h3><p>Você vai aprender inglês com as músicas que gosta, frase por frase. Em 30 segundos te mostro como tudo funciona.</p>`, btn: 'Bora ver' },
+    { el: '#shelf', html: `<h3>🎶 Suas músicas</h3><p>Aqui ficam as músicas que você estuda. <b>Toque numa capa</b> para trocar na hora, ou em <b>＋ Nova</b> para buscar outra.</p>` },
     { el: '#hero .vinyl-wrap', html: `<h3>🎵 Sua música</h3><p>Essa é a música que você está estudando. A barra colorida mostra quanto você já aprendeu dela.</p>` },
     { el: '#hero .seg', html: `<h3>Como as frases aparecem</h3><p><b>🎵 Na ordem</b>: segue a música do começo ao fim.<br><b>📖 Decorar letra</b>: a letra inteira, verso a verso, para cantar de cor.<br><b>🔀 Aleatória</b>: mistura e repete mais as que você erra.</p>` },
     { el: '#btnStudy', html: `<h3>▶ Estudar agora</h3><p>Abre os cartões: a frase em inglês com a tradução embaixo. A cada vez que você acerta, <b>mais palavras da tradução somem</b> — até você entender só pelo inglês.</p>` },
     { html: `${DEMO}<h3>Arraste para responder</h3><p><b class="g">→ Arraste para a direita</b> se entendeu a frase.<br><b class="r">← Arraste para a esquerda</b> se ainda não pegou — ela volta logo.<br>Também dá para usar os botões ✓ e ✗, tocar numa palavra para ver o significado e em 🔊 para ouvir.</p>` },
-    { el: '.actions .row', html: `<h3>📜 Letra · 🎤 Karaokê · 🎵 Trocar</h3><p>Veja a <b>letra completa</b> traduzida, cante no <b>karaokê</b> e ganhe uma nota de pronúncia, ou <b>troque de música</b> quando quiser.</p>` },
+    { el: '.actions .row', html: `<h3>📜 Letra · 🎤 Karaokê</h3><p>Veja a <b>letra completa</b> traduzida e cante no <b>karaokê</b> para ganhar uma nota de pronúncia.</p>` },
     { el: '#btnExam', html: `<h3>📝 Modo prova</h3><p>Hora de se testar: a frase aparece <b>só em inglês</b>. Você escreve ou <b>fala</b> a tradução, e o Refrão diz se você <b>acertou</b>, se <b>faz sentido</b> ou se errou.</p>` },
     { el: '#home .panel', html: `<h3>🎯 Meta do dia</h3><p>Quantas frases você treinou hoje. Estude todo dia para manter o <b>🔥 foguinho</b> de dias seguidos lá em cima.</p>` },
     { el: '#btnSocial', html: `<h3>💬 Amigos</h3><p>Adicione amigos pelo @, converse e cante <b>dueto no karaokê</b>.</p>` },

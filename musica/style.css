@@ -594,3 +594,19 @@ body.locked{overflow:hidden}
 @keyframes freqShine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @keyframes freqPulse{0%,100%{box-shadow:0 0 0 2px var(--bg),0 0 0 2px color-mix(in srgb,var(--accent2) 0%,transparent)}50%{box-shadow:0 0 0 2px var(--bg),0 0 0 6px color-mix(in srgb,var(--accent2) 45%,transparent)}}
 @media (prefers-reduced-motion:reduce){.freq-card,.freq-card::after,.freq-face{animation:none}}
+
+/* ---------- prateleira de músicas (topo da tela inicial) ---------- */
+.shelf{display:flex;gap:12px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;margin:0 -18px 6px;padding:6px 18px 4px;-webkit-overflow-scrolling:touch}
+.shelf::-webkit-scrollbar{display:none}
+.shelf-it{flex:0 0 auto;width:66px;background:none;border:0;padding:0;color:var(--muted);font:600 .68rem/1.2 inherit;cursor:pointer;text-align:center}
+.shelf-it .cv{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 6px;border-radius:18px;background-size:cover;background-position:center;
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(255,255,255,.14);transition:transform .2s,box-shadow .25s}
+.shelf-it .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shelf-it:active .cv{transform:scale(.92)}
+.shelf-it.on{color:var(--text);font-weight:800}
+.shelf-it.on .cv{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--accent2),0 8px 20px -6px color-mix(in srgb,var(--accent2) 70%,transparent)}
+.shelf-new .cv{font-size:1.5rem;font-weight:300;color:var(--text);background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.32);box-shadow:none}
+.shelf-new:active .cv{background:rgba(255,255,255,.12)}
+.hero.swap-in{animation:swapIn .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes swapIn{from{opacity:.2;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero.swap-in{animation:none}}
