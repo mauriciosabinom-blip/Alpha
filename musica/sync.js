@@ -13,7 +13,8 @@ const Sync = (() => {
     const hasLocal = local && Object.keys(local.songs || {}).length;
     if (!hasLocal && !(local?.resetAt > (cloud.resetAt || 0))) {
       // aparelho ainda sem músicas: fica com a conta, mas sem perder os dias estudados aqui
-      return { ...defaults(), ...cloud, days: [...new Set([...(cloud.days || []), ...(local?.days || [])])].sort().slice(-800) };
+      const fresh = { ...defaults(), ...cloud, days: [...new Set([...(cloud.days || []), ...(local?.days || [])])].sort().slice(-800) };
+      return typeof cleanSongs === 'function' ? cleanSongs(fresh) : fresh;
     }
     const newer = (cloud.updatedAt || 0) > (local.updatedAt || 0) ? cloud : local;
     const out = { ...defaults(), ...newer, settings: { ...defaults().settings, ...newer.settings } };
@@ -39,6 +40,9 @@ const Sync = (() => {
     out.streak = (sa.last || '') >= (sb2.last || '') ? sa : sb2;
     const [da, dc] = [local.daily || {}, cloud.daily || {}];
     out.daily = da.date === dc.date ? { ...da, done: Math.max(da.done || 0, dc.done || 0), chosen: da.chosen || dc.chosen } : ((da.date || '') > (dc.date || '') ? da : dc);
+    // nada de músicas repetidas, mesmo que cada aparelho tenha adicionado a sua cópia
+    if (typeof cleanSongs === 'function') cleanSongs(out);
+    if (!out.songs[out.activeSongId]) out.activeSongId = Object.keys(out.songs)[0] || null;
     return out;
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

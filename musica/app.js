@@ -34,7 +34,7 @@ let S = defaults();   // carregado no boot(), depois do login
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && s.songs) return Object.assign(defaults(), s, { settings: Object.assign(defaults().settings, s.settings) });
+    if (s && s.songs) return cleanSongs(Object.assign(defaults(), s, { settings: Object.assign(defaults().settings, s.settings) }));
   } catch (e) {}
   return defaults();
 }
@@ -48,6 +48,53 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const today = (d = new Date()) => d.toLocaleDateString('sv-SE'); // AAAA-MM-DD local
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]/g, '').replace(/\s+/g, ' ').trim();
+const deacc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+// "CeCe Winans - Goodness of God (Official Video)" e "Goodness of God" viram a mesma música
+function cleanTitle(title, artist) {
+  let t = deacc(title).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s(feat\.?|ft\.?|featuring)\s.*$/i, ' ');
+  const a = norm(deacc(artist).split(/,|&| feat| ft\.| x /i)[0] || '');
+  const parts = t.split(/\s[-–—|]\s/);
+  if (parts.length > 1 && a && norm(parts[0]).includes(a)) t = parts.slice(1).join(' ');
+  return norm(t.replace(/\b(official|video|audio|lyrics?|clipe|oficial)\b/gi, ' '));
+}
+const mainArtist = a => norm(deacc(a).split(/,|&| feat| ft\.| x /i)[0] || '');
+const songKey = s => cleanTitle(s.title, s.artist) + '|' + mainArtist(s.artist);
+const findSameSong = (state, item) => { const k = songKey(item); return Object.values(state.songs || {}).find(s => songKey(s) === k); };
+// limpeza da biblioteca: junta músicas repetidas (fica uma só, com o maior progresso de cada frase)
+// e refaz a busca do vídeo escolhido pela regra antiga (podia pegar versão aleatória)
+const YT_RULE = 2;
+function cleanSongs(state) {
+  if (!state || !state.songs) return state;
+  const all = Object.values(state.songs), keys = new Set(all.map(songKey));
+  if (keys.size === all.length && !all.some(s => s.yt && s.yt.auto && (s.yt.rule || 0) < YT_RULE)) return state;
+  state.songs = JSON.parse(JSON.stringify(state.songs)); // não mexe nos objetos originais (nuvem/aparelho)
+  if (state.karaoke) state.karaoke = state.karaoke.map(k => ({ ...k }));
+  const prog = s => (s.phrases || []).reduce((a, p) => a + (p.seen ? (p.level || 0) + 1 : 0), 0);
+  const groups = new Map();
+  for (const s of Object.values(state.songs)) { const k = songKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  const remap = {};
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => prog(b) - prog(a) || (a.addedAt || 0) - (b.addedAt || 0) || String(a.id).localeCompare(String(b.id)));
+    const keep = list[0];
+    for (const dup of list.slice(1)) {
+      const byText = new Map((keep.phrases || []).map(p => [norm(p.en), p]));
+      for (const p of dup.phrases || []) {
+        const k = byText.get(norm(p.en));
+        if (k && p.seen && (!k.seen || (p.level || 0) > (k.level || 0))) Object.assign(k, { level: p.level, seen: true, due: p.due, ivl: p.ivl, right: Math.max(k.right || 0, p.right || 0), wrong: Math.max(k.wrong || 0, p.wrong || 0), last: Math.max(k.last || 0, p.last || 0) });
+      }
+      if (!keep.yt && dup.yt) keep.yt = dup.yt;
+      if (!keep.cover && dup.cover) keep.cover = dup.cover;
+      remap[dup.id] = keep.id; delete state.songs[dup.id];
+    }
+  }
+  if (remap[state.activeSongId]) state.activeSongId = remap[state.activeSongId];
+  (state.karaoke || []).forEach(k => { if (remap[k.songId]) k.songId = remap[k.songId]; });
+  for (const s of Object.values(state.songs)) {
+    if (s.yt && s.yt.auto && (s.yt.rule || 0) < YT_RULE) { s.ytOld = s.yt.id; delete s.yt; }
+  }
+  return state;
+}
 function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -267,12 +314,12 @@ async function search(q) {
     const data = await r.json();
     const seen = new Set();
     searchResults = data.filter(x => x.plainLyrics && !x.instrumental).filter(x => {
-      const k = norm(x.trackName + '|' + x.artistName); if (seen.has(k)) return false; seen.add(k); return true;
+      const k = songKey({ title: x.trackName, artist: x.artistName }); if (seen.has(k)) return false; seen.add(k); return true;
     }).slice(0, 12);
     if (!searchResults.length) { $('searchStatus').textContent = 'Não achei a letra 😕 Tente outro nome, ou cole a letra manualmente lá embaixo.'; return; }
     $('searchStatus').textContent = 'Toque na música certa:';
     $('results').innerHTML = searchResults.map((x, i) => `<button class="result glass" data-res="${i}" style="animation-delay:${i * 40}ms">
-      <div class="thumb" data-art="${i}" style="${bgStyle({ title: x.trackName, artist: x.artistName })}"></div><div style="flex:1;min-width:0"><b>${esc(x.trackName)}</b>
+      <div class="thumb" data-art="${i}" style="${bgStyle({ title: x.trackName, artist: x.artistName })}"></div><div style="flex:1;min-width:0"><b>${esc(x.trackName)}${findSameSong(S, { title: x.trackName, artist: x.artistName }) ? ' · <span class="muted">já na sua biblioteca</span>' : ''}</b>
       <span class="muted small">${esc(x.artistName)}${x.albumName ? ' · ' + esc(x.albumName) : ''}${x.duration ? ' · ' + fmtDur(x.duration) : ''}</span></div></button>`).join('');
     // capas reais chegam aos poucos
     searchResults.slice(0, 6).forEach(async (x, i) => {
@@ -290,7 +337,7 @@ async function openConfirm(item) {
   $('confirmTitle').textContent = item.title;
   $('confirmArtist').textContent = item.artist + (item.album ? ' · ' + item.album : '');
   $('confirmPreview').textContent = cleanLines(item.lyrics).slice(0, 5).join('\n');
-  $('confirmListen').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(item.title + ' ' + item.artist);
+  $('confirmListen').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(item.artist + ' ' + item.title + ' official');
   $('confirmCover').style.cssText = bgStyle(item);
   applyTheme(item);
   show('confirm');
@@ -404,6 +451,8 @@ async function translateAll(phrases, onProgress) {
 }
 
 async function adoptSong(item) {
+  const same = findSameSong(S, item);
+  if (same) { openExisting(same); return; }
   const phrases = buildPhrases(item.lyrics);
   if (phrases.length < 2) { toast('Essa letra está vazia ou curta demais.'); return; }
   show('loading'); $('loadingText').textContent = `Preparando ${phrases.length} frases…`; $('loadingBar').style.width = '0';
@@ -739,7 +788,7 @@ function renderShelf() {
   if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2);
 }
 $('btnLyrics').onclick = () => { renderLyrics(); show('lyrics'); };
-const APP_VERSION = '2026.11.28 · v41';
+const APP_VERSION = '2026.11.28 · v42';
 function renderStreakBox() {
   backfillDays();
   const set = new Set(S.days || []), names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -763,8 +812,16 @@ $('searchForm').onsubmit = e => { e.preventDefault(); $('searchInput').blur(); s
 $('results').onclick = e => {
   const b = e.target.closest('[data-res]'); if (!b) return;
   const x = searchResults[+b.dataset.res];
+  const same = findSameSong(S, { title: x.trackName, artist: x.artistName });
+  if (same) return openExisting(same);
   openConfirm({ title: x.trackName, artist: x.artistName, album: x.albumName, lyrics: x.plainLyrics, synced: x.syncedLyrics || '', duration: x.duration || 0, cover: x.cover || null });
 };
+// música que já está na biblioteca: não cria outra, só volta para ela (com o progresso)
+function openExisting(song) {
+  pending = null;
+  S.activeSongId = song.id; S.daily.chosen = true; touch(song); save(); show('home');
+  toast(`Você já tem essa música 🎵 Continuando: ${song.title}`, 3500);
+}
 $('library').onclick = e => {
   const b = e.target.closest('[data-lib]'); if (!b) return;
   S.activeSongId = b.dataset.lib; S.daily.chosen = true; touch(); save(); show('home');
@@ -890,57 +947,89 @@ async function fetchJSON(url, ms = 7000) {
   try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
+const isoDur = d => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const ytText = t => (t || '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 async function searchVideos(song) {
-  const q = encodeURIComponent(`${song.title} ${song.artist}`);
+  const artist = mainArtist(song.artist) || song.artist, title = cleanTitle(song.title, song.artist) || song.title;
+  const q = encodeURIComponent(`${artist} ${title}`);
+  let out = [];
   // API oficial do YouTube (se a cota do dia acabar, não insiste até amanhã)
   const offKey = 'refrao.ytKeyOff';
   if (CFG.youtubeKey && localStorage.getItem(offKey) !== today()) {
     try {
-      const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(`${song.title} ${song.artist} audio`)}&key=${CFG.youtubeKey}`);
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15&q=${q}&key=${CFG.youtubeKey}`);
       const j = await r.json();
       if (r.status === 403 && /quota/i.test(JSON.stringify(j.error || ''))) localStorage.setItem(offKey, today());
-      const out = (j.items || []).map(i => ({ id: i.id?.videoId, title: (i.snippet?.title || '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"'), channel: i.snippet?.channelTitle || '' })).filter(x => x.id);
-      if (out.length) return out;
+      out = (j.items || []).map(i => ({ id: i.id?.videoId, title: ytText(i.snippet?.title), channel: ytText(i.snippet?.channelTitle) })).filter(x => x.id);
+      // duração de cada vídeo (custa 1 unidade): a versão original tem a mesma duração da faixa do álbum
+      if (out.length) {
+        const d = await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${out.map(x => x.id).join(',')}&key=${CFG.youtubeKey}`)).json();
+        const dur = Object.fromEntries((d.items || []).map(i => [i.id, isoDur(i.contentDetails?.duration)]));
+        out.forEach(x => { x.dur = dur[x.id] || 0; });
+      }
+      if (out.some(c => isOfficial(c, song))) return out;
     } catch (e) {}
   }
+  // sem chave/cota, ou nada oficial: YouTube Music (faixas "- Topic" = gravação original) e depois busca comum
   const tries = [
     ...PIPED.map(b => async () => (await fetchJSON(`${b}/search?q=${q}&filter=music_songs`)).items
-      .map(x => ({ id: (x.url?.match(/v=([\w-]{11})/) || [])[1], title: x.title || '', channel: (x.uploaderName || '') + ' - Topic', dur: x.duration }))),
+      .map(x => ({ id: (x.url?.match(/v=([\w-]{11})/) || [])[1], title: x.title || '', channel: (x.uploaderName || '').replace(/ - Topic$/, '') + ' - Topic', dur: x.duration }))),
     ...INVID.map(b => async () => (await fetchJSON(`${b}/api/v1/search?q=${q}&type=video`))
       .map(x => ({ id: x.videoId, title: x.title || '', channel: x.author || '', dur: x.lengthSeconds })))
   ];
-  for (const t of tries) { try { const out = (await t()).filter(x => x.id); if (out.length) return out; } catch (e) {} }
-  return [];
+  for (const t of tries) {
+    try { const more = (await t()).filter(x => x.id); if (more.length) { out = out.concat(more); if (out.some(c => isOfficial(c, song))) break; } } catch (e) {}
+  }
+  return out;
 }
+const compact = s => norm(deacc(s)).replace(/[^a-z0-9]/g, '');
+// canal do próprio artista: "CeCe Winans", "CeCeWinansVEVO", "CeCe Winans - Topic", "CeCe Winans Official"
+function isOfficial(c, song) {
+  const ch = compact(c.channel), ar = compact(mainArtist(song.artist));
+  if (!ar || !ch) return false;
+  const base = ch.replace(/topic$|vevo$|official$|oficial$|music$|tv$/g, '');
+  return ch === ar || base === ar || (ar.length >= 5 && (base.includes(ar) || (base.length >= 5 && ar.includes(base))));
+}
+const BAD_VERSION = /\b(cover|covers|karaoke|karaok[eê]|remix|8d|sped ?up|slowed|reverb|nightcore|instrumental|reaction|react|tutorial|aula|piano|acoustic|ac[uú]stic[oa]|guitar|violao|drum|bass|cifra|legendad[oa]|traducao|tradu[cç][aã]o|traduzid[oa]|letra|lyrics?|vers[aã]o|version|edit|mashup|medley|parody|par[oó]dia|ao vivo|live|en vivo|concert|show|tiktok|shorts|1 hour|10 hours|loop)\b/;
 function scoreVideo(c, song) {
-  const t = norm(c.title), ch = norm(c.channel), st = norm(song.title), ar = norm(song.artist);
+  const t = norm(deacc(c.title)), st = cleanTitle(song.title, song.artist), raw = norm(deacc(song.title));
+  const official = isOfficial(c, song);
   let s = 0;
-  if (/ topic$/.test(ch)) s += 4;
-  if (t.includes(st)) s += 3;
-  if (ch.includes(ar) || t.includes(ar)) s += 1;
-  if (/official audio|\baudio\b/.test(t)) s += 2;
-  if (/lyric/.test(t)) s += 1;
-  if (/\b(live|ao vivo|cover|karaoke|remix|8d|sped up|slowed|instrumental|reaction|tutorial|piano|acoustic)\b/.test(t) && !/\b(live|remix|acoustic)\b/.test(st)) s -= 6;
-  if (song.duration && c.dur && Math.abs(c.dur - song.duration) > 8) s -= 3;
+  if (official) s += 10;
+  if (/ - topic$/i.test(c.channel) && official) s += 3;       // faixa do álbum, gravação original
+  if (/vevo$/i.test(compact(c.channel))) s += 2;
+  if (st && t.includes(st)) s += 3; else s -= 4;               // tem que ser a mesma música
+  if (/\bofficial (music )?(video|audio)\b|\bvideo oficial\b|\bclipe oficial\b/.test(t)) s += 2;
+  // palavras que indicam outra versão (só vale se a própria música não tiver isso no nome)
+  const bad = (t.match(BAD_VERSION) || [])[0];
+  if (bad && !raw.includes(bad)) s -= official ? 4 : 8;
+  if (!official) s -= 6;
+  if (song.duration && c.dur) { const d = Math.abs(c.dur - song.duration); if (d <= 4) s += 4; else if (d > 15) s -= 5; }
   return s;
 }
 async function autoFindVideo(song) {
   if (song.yt || ytTried.has(song.id) || ytSearching.has(song.id)) return;
   ytSearching.add(song.id);
   try {
-    const found = (await searchVideos(song)).map(c => ({ ...c, s: scoreVideo(c, song) })).filter(c => c.s > 0).sort((a, b) => b.s - a.s);
-    const ids = [...new Set(found.map(c => c.id))];
+    const found = (await searchVideos(song)).map(c => ({ ...c, s: scoreVideo(c, song), off: isOfficial(c, song) })).sort((a, b) => b.s - a.s);
+    // só aceita a versão original: canal oficial do artista, ou (sem canal oficial) a mesma duração da faixa e sem sinal de cover/ao vivo
+    const ok = found.filter(c => c.off ? c.s > 0 : (c.s > 0 && song.duration && c.dur && Math.abs(c.dur - song.duration) <= 4));
+    const ids = [...new Set(ok.map(c => c.id))];
     if (ids.length) {
-      song.yt = { id: ids[0], offset: 0, auto: true, alts: ids.slice(1, 5) }; save();
+      song.yt = { id: ids[0], offset: 0, auto: true, rule: YT_RULE, alts: ids.slice(1, 4) }; delete song.ytOld; touch(song); save();
       await ensureTimes(song, true);
       if (session?.cur?.[0] === song) { prepPlayer(song); $('btnSing').classList.toggle('ready', !!session.cur[1].times?.length); }
+    } else if (song.ytOld) {
+      // não achou nada melhor agora (sem conexão/cota): mantém o vídeo antigo até a próxima tentativa
+      song.yt = { id: song.ytOld, offset: 0, auto: true, rule: YT_RULE - 1 }; save();
+      if (session?.cur?.[0] === song) prepPlayer(song);
     }
   } finally { ytSearching.delete(song.id); ytTried.add(song.id); }
 }
 let ytSheetSong = null;
 function openYtSheet(song) {
   ytSheetSong = song;
-  $('ytSearch').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${song.title} ${song.artist} official audio`);
+  $('ytSearch').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${mainArtist(song.artist) || song.artist} ${cleanTitle(song.title, song.artist) || song.title} official`);
   $('ytInput').value = song.yt ? 'https://youtu.be/' + song.yt.id : '';
   $('ytErr').textContent = '';
   $('ytSheet').classList.remove('hidden');
