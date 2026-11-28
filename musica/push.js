@@ -205,13 +205,27 @@ const Push = (() => {
     openGuide(inApp ? 'inapp' : isIOS ? 'ios' : 'android');
   }
   /* ---------- guia passo a passo ---------- */
-  let gKind = 'ios', gStep = 0;
+  let gKind = 'ios', gStep = 0, seqTimer = 0;
+  // Safari 26 (iOS 26): endereço embaixo e "Compartilhar" dentro do menu ⋯ do canto de baixo à direita.
+  // Safari 18 ou antes: botão Compartilhar no meio da barra de baixo. (O iOS 26 congela o "iPhone OS 18_x" no navegador; a versão do Safari é que conta.)
+  const safariVer = Number((navigator.userAgent.match(/Version\/(\d+)/) || [])[1] || 0);
+  const newSafari = isIOS && (safariVer >= 26 || !/Version\//.test(navigator.userAgent));
   function openGuide(kind) {
     gKind = kind; gStep = 0;
     document.querySelectorAll('#installGuide .ig-browser').forEach(b => b.textContent = isIOS ? 'Safari' : 'Chrome');
-    document.querySelectorAll('#installGuide .ig-where').forEach(b => b.textContent = isIPad ? 'no canto de cima, à direita' : 'na barra de baixo do Safari');
-    $('installGuide').classList.toggle('ipad', isIPad);
-    $('installGuide').classList.remove('hidden'); showStep();
+    // mostra só os passos do Safari deste aparelho
+    document.querySelectorAll('#igSeq li[data-v]').forEach(li => li.classList.toggle('hidden', (li.dataset.v === 'new') !== (newSafari && !isIPad)));
+    if (isIPad) document.querySelectorAll('#igSeq .ig-where2').forEach(e => e.textContent = 'no canto de cima, à direita');
+    const g = $('installGuide');
+    g.classList.toggle('ipad', isIPad); g.classList.toggle('new-safari', newSafari && !isIPad); g.classList.toggle('top', kind === 'ios');
+    g.classList.remove('hidden'); showStep();
+    // "vídeo" em repetição: destaca um passo de cada vez e a seta acompanha o 1º passo
+    clearInterval(seqTimer);
+    if (kind === 'ios') {
+      const items = () => [...document.querySelectorAll('#igSeq li:not(.hidden)')];
+      let i = 0; const tick = () => { items().forEach((li, j) => li.classList.toggle('cur', j === i)); $('igArrow').classList.toggle('hidden', i !== 0); i = (i + 1) % items().length; };
+      tick(); seqTimer = setInterval(tick, 2200);
+    }
   }
   function steps() { return [...document.querySelectorAll(`#installGuide .ig-step[data-g="${gKind}"]`)]; }
   function showStep() {
@@ -221,9 +235,9 @@ const Push = (() => {
     $('igDots').innerHTML = all.length > 1 ? all.map((_, i) => `<i class="${i === gStep ? 'on' : ''}"></i>`).join('') : '';
     $('igNext').textContent = gStep < all.length - 1 ? 'Próximo' : 'Entendi';
     // seta piscando apontando para onde tocar no navegador (só no 1º passo do iPhone)
-    $('igArrow').classList.toggle('hidden', !(gKind === 'ios' && gStep === 0));
+    if (gKind !== 'ios') $('igArrow').classList.add('hidden');
   }
-  const closeGuide = () => $('installGuide').classList.add('hidden');
+  const closeGuide = () => { clearInterval(seqTimer); $('installGuide').classList.add('hidden'); };
   $('igNext').onclick = () => { if (gStep < steps().length - 1) { gStep++; showStep(); } else closeGuide(); };
   $('igClose').onclick = closeGuide;
   $('igCopy').onclick = async () => {

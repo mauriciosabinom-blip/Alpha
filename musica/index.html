@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
 <div id="bgArt"></div><div id="bgShade"></div>
@@ -563,21 +563,16 @@
   <div class="ig-card">
     <button class="ig-close" id="igClose" aria-label="Fechar">✕</button>
     <div class="ig-step" data-g="ios" data-s="0">
-      <div class="ig-num">Passo 1 de 3</div><h3>Toque em <b>Compartilhar</b></h3>
-      <div class="ig-mock ig-bar"><span>‹</span><span>›</span><span class="ig-hl"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg></span><span>▢</span><span>⧉</span></div>
-      <p>É o quadradinho com a seta para cima, <b class="ig-where">na barra de baixo do Safari</b>.</p>
-      <p class="ig-tip">Não está vendo? Toque em <b>⋯</b> no canto de baixo e depois em <b>Compartilhar</b>.</p>
-    </div>
-    <div class="ig-step" data-g="ios" data-s="1">
-      <div class="ig-num">Passo 2 de 3</div><h3>Toque em <b>Adicionar à Tela de Início</b></h3>
-      <div class="ig-mock ig-list"><div><span>Copiar</span><span>⧉</span></div><div><span>Adicionar aos Favoritos</span><span>☆</span></div><div class="ig-hl-row"><span>Adicionar à Tela de Início</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#e8e8ea" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><div><span>Buscar na Página</span><span>⌕</span></div></div>
-      <p>Se não aparecer de cara, <b>role a lista para baixo</b>.</p>
-    </div>
-    <div class="ig-step" data-g="ios" data-s="2">
-      <div class="ig-num">Passo 3 de 3</div><h3>Toque em <b>Adicionar</b></h3>
-      <div class="ig-mock ig-top"><span>Cancelar</span><b>Adicionar à Tela de Início</b><span class="ig-hl-txt">Adicionar</span></div>
-      <p>Fica no <b>canto de cima, à direita</b>. Pronto: o Refrão aparece na sua tela como um app. 🎧</p>
-      <p class="ig-tip">Abra pelo ícone novo e entre na sua conta: seu progresso vem junto.</p>
+      <div class="ig-num">Instalar no iPhone · leva 10 segundos</div>
+      <h3>Siga os passos com o Safari</h3>
+      <ol class="ig-seq" id="igSeq">
+        <li data-v="new"><span class="ig-k">⋯</span><div>Toque nos <b>três pontinhos ⋯</b><small class="ig-where">no canto de baixo, à direita</small></div></li>
+        <li data-v="old"><span class="ig-k"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg></span><div>Toque em <b>Compartilhar</b><small class="ig-where2">na barra de baixo do Safari</small></div></li>
+        <li data-v="new"><span class="ig-k"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg></span><div>Toque em <b>Compartilhar</b><small>no menu que abriu</small></div></li>
+        <li><span class="ig-k"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div>Toque em <b>Adicionar à Tela de Início</b><small>se não aparecer, role a lista ou toque em “Mais”</small></div></li>
+        <li><span class="ig-k ig-k-txt">Adicionar</span><div>Toque em <b>Adicionar</b><small>no canto de cima, à direita</small></div></li>
+      </ol>
+      <p class="ig-tip">Este guia fica aqui em cima enquanto você faz. Depois, abra o Refrão pelo ícone novo 🎧 e entre na sua conta.</p>
     </div>
     <div class="ig-step" data-g="android" data-s="0">
       <div class="ig-num">Instalar no Android</div><h3>Toque nos <b>três pontinhos ⋮</b></h3>
@@ -673,7 +668,7 @@
 <script src="karaoke.js?v=23"></script>
 <script src="social.js?v=35"></script>
 <script src="duet.js?v=20"></script>
-<script src="push.js?v=26"></script>
+<script src="push.js?v=27"></script>
 <script src="sync.js?v=31"></script>
 <script src="chatplus.js?v=23"></script>
 <script src="profile.js?v=24"></script>
