@@ -5,7 +5,7 @@
 window.REFRAO_CONFIG = {
   // Entrar/conectar com Google: mude para true depois de ligar o Google no Supabase
   // (Authentication → Sign In / Providers → Google) e ativar "Manual linking".
-  oauthGoogle: false,
+  oauthGoogle: true,
   supabaseUrl: 'https://khpterapkxaispzorsav.supabase.co',
   supabaseKey: 'sb_publishable_3AjjP7ROnX0df4hzGZufDA_M52XUs6H',
   // Chave da "YouTube Data API v3" (Google Cloud, projeto refrao-515811).
