@@ -52,7 +52,7 @@
     const sk = SKIN[Math.floor(r() * SKIN.length)], rb = ROBE[Math.floor(r() * ROBE.length)], hc = HAIR[Math.floor(r() * HAIR.length)];
     let o = null, an = null, kid = false;
     switch (base) {
-      case 'jesus': o = { male: true, skin: '#d9a27c', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: '#b8322a', sash: '#d9a22a' }; break;
+      case 'jesus': o = { male: true, gentle: true, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: '#b8322a', sash: '#d9a22a' }; break;
       case 'homem': o = { male: true, skin: sk, hair: hc, beard: hc, hairStyle: r() < .5 ? 'wrap' : 'short', wrap: ['#d8c3a5', '#c9a66b', '#e3d2b0'][Math.floor(r() * 3)], robe: rb, sash: mix(rb, .35) }; break;
       case 'jovem': o = { male: true, skin: sk, hair: hc, hairStyle: r() < .5 ? 'short' : 'sidepart', robe: rb, sash: '#d9a22a' }; break;
       case 'mulher': o = { lashes: true, skin: sk, hair: hc, veil: ['#3f73c9', '#b46a8a', '#5a8f6a', '#c98a3a'][Math.floor(r() * 4)], robe: ['#efe6d6', '#d9c3a0', '#e8d0d8'][Math.floor(r() * 3)], sash: '#a0522d' }; break;

@@ -35,7 +35,7 @@ const AVATAR = (() => {
   const isAdult = x => x.g === 'jesus';
 
   function opts(x = get(), extra = {}) {
-    if (x.g === 'jesus') return { male: true, skin: '#d9a27c', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: x.mantle || OPT.mantle[0], sash: '#d9a22a', crown: !!x.acc.crown, hold: x.acc.staff ? 'staff' : '', ...extra };
+    if (x.g === 'jesus') return { male: true, gentle: true, aL: 38, aR: 38, skin: '#e0ab84', hair: '#4a2c1a', hairStyle: 'wavy', beard: '#4a2c1a', iris: '#5a3420', robe: '#f7f3ea', outfit: 'manto', detail: x.mantle || OPT.mantle[0], sash: '#d9a22a', crown: !!x.acc.crown, hold: x.acc.staff ? 'staff' : '', ...extra };
     const acc = x.acc || {};
     return { kid: true, male: x.g === 'menino', lashes: x.g === 'menina', skin: x.skin, hair: x.hairC, hairStyle: acc.wrap ? 'wrap' : x.hair, wrap: x.detail, iris: x.eyes, eyeShape: x.eyeShape, freckles: !!x.freckles,
       robe: x.robe, outfit: x.outfit, detail: x.detail, sash: x.outfit === 'manto' ? x.detail : x.detail, accent: x.detail,

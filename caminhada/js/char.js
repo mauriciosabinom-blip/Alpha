@@ -114,13 +114,13 @@
       default: // 'none', 'wrap', 'veil', capacete: só a franja curta por baixo
         bangs = fringe([[.6, -.38], [.2, -.45], [-.2, -.4], [-.6, -.45]], -.62);
     }
-    const sh = bangs && st !== 'buzz' ? shine() : '';
+    const sh = bangs && st !== 'buzz' && st !== 'wavy' ? shine() : '';
     return { back, bangs, front, shine: sh, hd };
   }
 
   /* ---------------- OLHOS ---------------- */
   function eyesSVG(o, hr, hy, male, k) {
-    const mode = o.eyes || 'open', shape = o.eyeShape || (male && !k ? 'almond' : 'round');
+    const mode = o.eyes || 'open', shape = o.eyeShape || (male && !k && !o.gentle ? 'almond' : 'round');
     const ew = hr * (shape === 'almond' ? .29 : .27), eh = shape === 'almond' ? hr * .17 : hr * .3, ey = hy + hr * .24, ir = o.iris || '#6b3e1f';
     const lid = '#1d130e';
     if (mode === 'closed' || shape === 'smile' && mode === 'open' && false) return [-1, 1].map(sd => { const ex = sd * hr * .42; return `<path d="M${f(ex - ew)},${f(ey)} Q${f(ex)},${f(ey + eh * .9)} ${f(ex + ew)},${f(ey)}" stroke="${lid}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; }).join('');
@@ -142,6 +142,7 @@
         if (o.lashes) s += `<path d="M${f(ex + sd * ew * .95)},${f(ey - eh * .55)} L${f(ex + sd * ew * 1.45)},${f(ey - eh * 1.05)} L${f(ex + sd * ew * 1.12)},${f(ey - eh * .1)}Z" fill="${lid}"/>`;
         s += `<path d="M${f(ex + sd * ew * .2)},${f(ey + eh * 1.08)} Q${f(ex + sd * ew * .75)},${f(ey + eh * .98)} ${f(ex + sd * ew * .98)},${f(ey + eh * .45)}" stroke="${lid}" stroke-width="1.1" fill="none" opacity=".55" stroke-linecap="round"/>`;
       }
+      if (o.gentle) s += `<path d="M${f(ex - ew * 1.35)},${f(ey + eh * 1.5)} Q${f(ex)},${f(ey + eh * .05)} ${f(ex + ew * 1.35)},${f(ey + eh * 1.5)}Z" fill="${o.skin || '#e0ab84'}"/><path d="M${f(ex - ew * .9)},${f(ey + eh * .95)} Q${f(ex)},${f(ey + eh * .3)} ${f(ex + ew * .9)},${f(ey + eh * .95)}" stroke="${mix(o.skin || '#e0ab84', -.35)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
       return s;
     };
     return `<g class="blink" style="animation-delay:${(Math.random() * 4).toFixed(2)}s;transform-origin:0px ${f(ey)}px">${one(-1)}${one(1)}</g>`;
@@ -151,7 +152,8 @@
   function person(o = {}) {
     const k = !!o.kid, male = o.male ?? (!!o.beard && !k);
     const S = k ? 1.02 : .96;
-    const hr = k ? 21 : 21;
+    const gentle = !!o.gentle;
+    const hr = gentle ? 23.5 : 21;
     const sh = k ? -80 : male ? -124 : -118;
     const hy = sh - (k ? 8 : 11) - hr * 1.15;
     const skin = o.skin || '#d9a27c', sk2 = mix(skin, -.16), sk3 = mix(skin, -.3);
@@ -287,15 +289,15 @@
     const bc = o.beard === true ? hair : o.beard;
     if (bc) {
       const Lb = o.longBeard ? hr * 1.1 : 0;
-      head += `<path d="M${f(-hr * .99)},${f(hy + hr * .05)} L${f(-hr * .94)},${f(hy + hr * .58)} L${f(-hr * .58)},${f(hy + hr * 1.05 + Lb * .5)} Q${f(-hr * .3)},${f(hy + hr * 1.5 + Lb)} 0,${f(hy + hr * 1.55 + Lb)} Q${f(hr * .3)},${f(hy + hr * 1.5 + Lb)} ${f(hr * .58)},${f(hy + hr * 1.05 + Lb * .5)} L${f(hr * .94)},${f(hy + hr * .58)} L${f(hr * .99)},${f(hy + hr * .05)} L${f(hr * .8)},${f(hy + hr * .35)} Q${f(hr * .5)},${f(hy + hr * .62)} ${f(hr * .3)},${f(hy + hr * .62)} Q0,${f(hy + hr * .55)} ${f(-hr * .3)},${f(hy + hr * .62)} Q${f(-hr * .5)},${f(hy + hr * .62)} ${f(-hr * .8)},${f(hy + hr * .35)}Z" fill="${bc}"/>
-        <path d="M${f(hr * .2)},${f(hy + hr * .9)} Q${f(hr * .45)},${f(hy + hr * 1.2 + Lb * .8)} ${f(hr * .05)},${f(hy + hr * 1.5 + Lb)} Q${f(hr * .7)},${f(hy + hr * 1.2 + Lb * .6)} ${f(hr * .85)},${f(hy + hr * .55)}Z" fill="${mix(bc, -.22)}"/>
+      head += `<path d="M${f(-hr * .99)},${f(hy + hr * .05)} L${f(-hr * .94)},${f(hy + hr * .58)} L${f(-hr * .58)},${f(hy + hr * 1.05 + Lb * .5)} Q${f(-hr * .3)},${f(hy + hr * (gentle ? 1.3 : 1.5) + Lb)} 0,${f(hy + hr * (gentle ? 1.34 : 1.55) + Lb)} Q${f(hr * .3)},${f(hy + hr * (gentle ? 1.3 : 1.5) + Lb)} ${f(hr * .58)},${f(hy + hr * 1.05 + Lb * .5)} L${f(hr * .94)},${f(hy + hr * .58)} L${f(hr * .99)},${f(hy + hr * .05)} L${f(hr * .8)},${f(hy + hr * .35)} Q${f(hr * .5)},${f(hy + hr * .62)} ${f(hr * .3)},${f(hy + hr * .62)} Q0,${f(hy + hr * .55)} ${f(-hr * .3)},${f(hy + hr * .62)} Q${f(-hr * .5)},${f(hy + hr * .62)} ${f(-hr * .8)},${f(hy + hr * .35)}Z" fill="${bc}"/>
+        <path d="M${f(hr * .2)},${f(hy + hr * .9)} Q${f(hr * .45)},${f(hy + hr * 1.2 + Lb * .8)} ${f(hr * .05)},${f(hy + hr * (gentle ? 1.3 : 1.5) + Lb)} Q${f(hr * .7)},${f(hy + hr * 1.2 + Lb * .6)} ${f(hr * .85)},${f(hy + hr * .55)}Z" fill="${mix(bc, -.22)}"/>
         <path d="M${f(-hr * .45)},${f(hy + hr * .7)} Q${f(-hr * .2)},${f(hy + hr * .52)} 0,${f(hy + hr * .62)} Q${f(hr * .2)},${f(hy + hr * .52)} ${f(hr * .45)},${f(hy + hr * .7)} Q${f(hr * .2)},${f(hy + hr * .72)} 0,${f(hy + hr * .68)} Q${f(-hr * .2)},${f(hy + hr * .72)} ${f(-hr * .45)},${f(hy + hr * .7)}Z" fill="${mix(bc, -.12)}"/>`;
       if (o.longBeard) head += `<path d="M${f(-hr * .2)},${f(hy + hr * 1.3)} q2,${f(hr * .6)} -2,${f(hr * 1.1)} M${f(hr * .15)},${f(hy + hr * 1.2)} q-2,${f(hr * .6)} 2,${f(hr * 1.2)}" stroke="${mix(bc, -.2)}" stroke-width="1.4" fill="none"/>`;
     }
     // olhos, nariz, boca
     head += eyesSVG(o, hr, hy, male, k);
     head += `<path d="M${f(hr * .04)},${f(hy + hr * .42)} L${f(-hr * .07)},${f(hy + hr * .58)} L${f(hr * .06)},${f(hy + hr * .6)}" stroke="${sk3}" stroke-width="${male && !k ? 1.6 : 1.2}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if (!male || k) head += [-1, 1].map(sd => `<ellipse cx="${f(sd * hr * .56)}" cy="${f(hy + hr * .62)}" rx="${f(hr * .18)}" ry="${f(hr * .09)}" fill="#ff7a6a" opacity="${male ? .18 : .32}"/>${male ? '' : `<path d="M${f(sd * hr * .56 - 3)},${f(hy + hr * .66)} l1.6,-3 M${f(sd * hr * .56)},${f(hy + hr * .66)} l1.6,-3 M${f(sd * hr * .56 + 3)},${f(hy + hr * .66)} l1.6,-3" stroke="#ff7a6a" stroke-width="1" opacity=".55"/>`}`).join('');
+    if (!male || k || gentle) head += [-1, 1].map(sd => `<ellipse cx="${f(sd * hr * .56)}" cy="${f(hy + hr * .62)}" rx="${f(hr * .18)}" ry="${f(hr * .09)}" fill="#ff7a6a" opacity="${gentle ? .28 : male ? .18 : .32}"/>${male ? '' : `<path d="M${f(sd * hr * .56 - 3)},${f(hy + hr * .66)} l1.6,-3 M${f(sd * hr * .56)},${f(hy + hr * .66)} l1.6,-3 M${f(sd * hr * .56 + 3)},${f(hy + hr * .66)} l1.6,-3" stroke="#ff7a6a" stroke-width="1" opacity=".55"/>`}`).join('');
     if (o.freckles) head += [[-.62, .45], [-.5, .52], [-.68, .55], [.62, .45], [.5, .52], [.68, .55]].map(([x, y]) => `<circle cx="${f(hr * x)}" cy="${f(hy + hr * y)}" r=".9" fill="${sk3}"/>`).join('');
     const my = hy + hr * .8, mc = '#6e2a20', mw = hr * (male && !k ? .26 : .22);
     const mouths = {
@@ -306,7 +308,7 @@
       sad: `<path d="M${f(-mw)},${f(my + 2)} Q0,${f(my - 2.5)} ${f(mw)},${f(my + 2)}" stroke="${mc}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
       flat: `<path d="M${f(-mw * .8)},${f(my + .5)} L${f(mw * .8)},${f(my + .5)}" stroke="${mc}" stroke-width="1.8" stroke-linecap="round"/>`,
     };
-    head += mouths[o.mouth || 'smile'];
+    head += gentle && !o.mouth ? `<path d="M${f(-mw * 1.5)},${f(my - 2.5)} Q0,${f(my + 11)} ${f(mw * 1.5)},${f(my - 2.5)} Q0,${f(my + 1)} ${f(-mw * 1.5)},${f(my - 2.5)}Z" fill="#8e3a2e"/><path d="M${f(-mw * 1.3)},${f(my - 1.6)} Q0,${f(my + 1.2)} ${f(mw * 1.3)},${f(my - 1.6)} L${f(mw * 1.1)},${f(my + 1.6)} Q0,${f(my + 3.4)} ${f(-mw * 1.1)},${f(my + 1.6)}Z" fill="#fff"/><path d="M${f(-mw * .7)},${f(my + 6)} Q0,${f(my + 4)} ${f(mw * .7)},${f(my + 6)} Q0,${f(my + 8.5)} ${f(-mw * .7)},${f(my + 6)}Z" fill="#e56b5d"/>` : mouths[o.mouth || 'smile'];
     // cabelo da frente
     if (hp.bangs && !['wrap', 'helmet'].includes(style) && !o.helmet) head += `<path d="${hp.bangs}" fill="${hair}"/>${hp.shine}`;
     head += hp.front;
@@ -320,11 +322,12 @@
     if (o.flower) { let fl = ''; for (let i = 0; i < 5; i++) fl += `<ellipse cx="0" cy="-4.5" rx="3.2" ry="4.6" fill="${o.flower}" transform="rotate(${i * 72})"/>`; head += `<g transform="translate(${f(hr * .78)} ${f(hy - hr * .72)})">${fl}<circle r="2.8" fill="#ffd54a"/></g>`; }
     if (o.glasses) head += `<g fill="none" stroke="${o.glasses}" stroke-width="2"><circle cx="${f(-hr * .44)}" cy="${f(hy + hr * .22)}" r="${f(hr * .36)}"/><circle cx="${f(hr * .44)}" cy="${f(hy + hr * .22)}" r="${f(hr * .36)}"/><path d="M${f(-hr * .08)},${f(hy + hr * .18)} Q0,${f(hy + hr * .1)} ${f(hr * .08)},${f(hy + hr * .18)}"/></g>`;
     // sobrancelhas por cima de tudo (estilo anime)
-    const bcol = mix(o.browC || hair, -.1), by = hy - hr * (male && !k ? .22 : .3);
+    const bcol = mix(o.browC || hair, -.1), by = hy - hr * (gentle ? .34 : male && !k ? .22 : .3);
     const browPath = (sd) => {
       const ex = sd * hr * .42, iw = sd * hr * .14, ow = sd * hr * .72;
+      if (o.gentle) return `<path d="M${f(iw)},${f(by - 1)} Q${f(ex)},${f(by - hr * .26)} ${f(ow + sd * 1)},${f(by + 1.5)}" stroke="${bcol}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
       if (male && !k) {
-        const t = hr * .085, inY = o.brow === 'angry' ? by + 3 : o.brow === 'worried' ? by - 4 : by, outY = o.brow === 'worried' ? by + 1 : by - 2;
+        const t = hr * .085, inY = o.brow === 'angry' ? by + 3 : o.brow === 'worried' ? by - 4 : by - 1.5, outY = o.brow === 'worried' ? by + 1 : by + .5;
         return `<path d="M${f(iw)},${f(inY)} Q${f(ex)},${f(Math.min(inY, outY) - 3)} ${f(ow)},${f(outY)} L${f(ow)},${f(outY + t * .6)} Q${f(ex)},${f(Math.min(inY, outY) - 3 + t * 1.6)} ${f(iw)},${f(inY + t * 1.7)}Z" fill="${bcol}"/>`;
       }
       const inY = o.brow === 'angry' ? by + 3 : o.brow === 'worried' ? by - 3 : by - 1, outY = o.brow === 'worried' ? by + 1 : by;
