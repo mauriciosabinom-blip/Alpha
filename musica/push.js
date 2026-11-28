@@ -39,12 +39,16 @@ const Push = (() => {
       : 'Este navegador não recebe notificações. No Android, use o Chrome (ou o app instalado).',
     nologin: ''
   };
+  const BELL = '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+  const icon = m => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BELL}${m ? '<path d="M3 3l18 18"/>' : ''}</svg>`;
+  // sininhos discretos (tela inicial e tela de amigos): mesmo estado nos dois
   function renderMute() {
-    const b = $('btnMute'); if (!b) return;
     const m = muted();
-    b.textContent = m ? '🔕' : '🔔';
-    b.classList.toggle('on', m);
-    b.title = b.ariaLabel = m ? 'Notificações silenciadas — toque para reativar' : 'Silenciar notificações';
+    document.querySelectorAll('[data-mute]').forEach(b => {
+      b.innerHTML = icon(m);
+      b.classList.toggle('on', m);
+      b.title = b.ariaLabel = m ? 'Notificações silenciadas — toque para reativar' : 'Silenciar notificações';
+    });
   }
   async function toggleMute() {
     if (!muted()) {
@@ -199,7 +203,8 @@ const Push = (() => {
   renderInstall();
 
   $('pushBtn').onclick = async () => (muted() ? toggleMute() : (await state()) === 'on' ? disable() : enable());
-  if ($('btnMute')) $('btnMute').onclick = toggleMute;
+  document.querySelectorAll('[data-mute]').forEach(b => b.onclick = toggleMute);
+  renderMute();
   $('pushBannerBtn').onclick = enable;
   return { render, enable, forget, chime, state, muted, toggleMute, maybeAsk, install, isAndroid, isIOS };
 })();

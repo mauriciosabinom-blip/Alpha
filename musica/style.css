@@ -626,3 +626,7 @@ body.locked{overflow:hidden}
 .oauth-box p{margin:8px 0 0}
 .or-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;margin-bottom:12px}
 .or-line::before,.or-line::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.mute-btn svg{width:16px;height:16px;color:var(--text);display:block}
+.mute-btn.on svg{color:#C9A75F}
+.home-mute{width:26px;height:26px;margin:0 -2px}
+.home-mute svg{width:17px;height:17px}
