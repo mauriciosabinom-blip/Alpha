@@ -46,9 +46,22 @@
   const SKIN = ['#d9a27c', '#c98f63', '#e3b48e', '#b97d57', '#d2996f'];
   const ROBE = ['#5f86b8', '#a0703f', '#7a6a52', '#8a4a3a', '#5a7a3a', '#6a5a8a', '#b8862f', '#4a6a7a'];
   const HAIR = ['#2a1a10', '#3a2418', '#4a2e1c', '#5a3a22'];
-  function cast(tok, k, seed) {
+  /* personagens ilustrados: papel genérico → personagem certo de cada história */
+  const ALIAS = { pescador: 'pedro', anjo: 'gabriel', jovem: 'joao', moca: 'mulher', anciao: 'pastor', profeta: 'elias', rainha: 'ester', herodes: 'saul' };
+  const STORY_ALIAS = {
+    sarca: { jovem: 'moises', pastor: 'moises' }, pragas: { profeta: 'moises' }, mar: { profeta: 'moises' }, mana: { profeta: 'moises' }, mandamentos: { profeta: 'moises' },
+    jerico: { jovem: 'homem' }, gideao: { jovem: 'homem' }, sansao: { jovem: 'sansao', moca: 'mulher' }, rute: { moca: 'rute' }, samuel: { menino: 'samuel' },
+    jonas: { profeta: 'jonas' }, daniel: { profeta: 'daniel' }, fornalha: { jovem: 'daniel' }, ester: { moca: 'ester', rainha: 'ester', anciao: 'mago' },
+    magos: { homem: 'mago', jovem: 'mago', mulher: 'maria' }, batismo: { profeta: 'batista' }, zaqueu: { jovem: 'zaqueu' },
+    paulo: { jovem: 'paulo' }, prisao: { jovem: 'paulo' }, naufragio: { jovem: 'paulo' }, templo: { mulher: 'maria', homem: 'josepai' },
+  };
+  const VARIANTS = { pescador: ['joao', 'homem', 'paulo'], homem: ['josepai', 'pastor', 'jonas'], mulher: ['rute', 'maria'], jovem: ['paulo', 'homem'], moca: ['rute'], menino: ['samuel'] };
+  function cast(tok, k, seed, sid, occ = 1) {
     const r = rng(seed);
-    const m = tok.match(/^([a-zçãéí]+)(.*)$/i), base = m[1], mods = m[2] || '';
+    const m = tok.match(/^([a-zçãéí]+)(.*)$/i), raw = m[1], mods = m[2] || '';
+    const vr = occ > 1 && VARIANTS[raw] ? VARIANTS[raw][(occ - 2) % VARIANTS[raw].length] : null;
+    const al = vr || (STORY_ALIAS[sid] || {})[raw] || ALIAS[raw];
+    const base = (typeof SPRITES !== 'undefined' && al && SPRITES[al]) ? al : raw;
     const sk = SKIN[Math.floor(r() * SKIN.length)], rb = ROBE[Math.floor(r() * ROBE.length)], hc = HAIR[Math.floor(r() * HAIR.length)];
     let o = null, an = null, kid = false;
     if (typeof SPRITES !== 'undefined' && SPRITES[base] && base !== 'jesus') return { svg: P({ sprite: base }), kind: SPRITES[base].h < 130 ? 'kid' : 'adult', flip: false };
@@ -95,7 +108,7 @@
 
   const DEFAULT_TALK = ['O que você mais gostou nesta história?', 'O que esta história ensina sobre Deus?'];
   function build(id, lesson, verse, ref, panels, talk) {
-    const ground = { barco: 520, tempestade: 0, praia: 540 };
+    const ground = { barco: 560, tempestade: 560, praia: 545, mar: 560 };
     return {
       lesson, verse: { t: verse, ref }, talk: talk || DEFAULT_TALK,
       panels: panels.map(([scene, castStr, text, says = [], flags = ''], pi) => ({
@@ -105,8 +118,11 @@
           if (flags.includes('i')) s += E('grow', 200, glow(360, 190, 150, '#fff3b0', .7) + `<g data-tap="✨"><g transform="translate(250 80) scale(2.2)">${ICONS(id)}</g></g>`, 900);
           const toks = castStr ? castStr.split(' ').filter(Boolean) : [];
           const n = toks.length, gy = ground[scene] ?? 548, sp = Math.min(170, 600 / Math.max(n, 1)), x0 = 360 - sp * (n - 1) / 2;
+          const seen = {};
           toks.forEach((t, i) => {
-            const c = cast(t, i, seed + i * 13), x = x0 + i * sp;
+            const bn = t.replace(/[^a-zçãéí]/gi, ''); seen[bn] = (seen[bn] || 0) + 1;
+            const c = cast(t, i, seed + i * 13, id, seen[bn]), x = x0 + i * sp;
+            if (seen[bn] > 1 && c.kind === 'animal') c.flip = !c.flip;
             const sc = c.kind === 'kid' ? 1.45 : c.kind === 'adult' ? 1.32 : c.kind === 'float' ? 1.6 : 1.05;
             const y = c.kind === 'float' ? 300 : gy + (i % 2) * 6;
             const shown = pl(c.svg, x, y, sc, { id: `c${i}`, flip: c.flip, tap: TAPS[t.replace(/[^a-zçãéí]/gi, '')] || 'Olá!', noShadow: c.kind === 'float', sw: c.kind === 'animal' ? 36 : 34 });
@@ -114,12 +130,12 @@
           });
           return s;
         },
-        text, dim: ['noite', 'cidadeNoite', 'cova', 'prisao', 'tempestade'].includes(scene),
+        text, dim: ['noite', 'cidadeNoite', 'cova', 'prisao', 'tempestade', 'pastores', 'estabulo'].includes(scene),
         says: says.map(([i, t], k) => [`#c${i}`, t, 1300 + k * 3200]),
       })),
     };
   }
-  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', miria: 'Esse é meu irmãozinho!', princesa: 'Que bebê lindo!', cestinho: 'Gu-gu!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', construtores: 'Vamos subir até o céu!', abraao: 'Deus é fiel!', sara: 'Hihihi!', isaque: 'Oi!', jaco: 'Deus está aqui!', jose: 'Olha minha túnica!', josegov: 'Eu perdoo vocês!', irmaos: 'Hmpf!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
+  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', herodes: 'Hmm...', miria: 'Esse é meu irmãozinho!', princesa: 'Que bebê lindo!', cestinho: 'Gu-gu!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', construtores: 'Vamos subir até o céu!', abraao: 'Deus é fiel!', sara: 'Hihihi!', isaque: 'Oi!', jaco: 'Deus está aqui!', jose: 'Olha minha túnica!', josegov: 'Eu perdoo vocês!', irmaos: 'Hmpf!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
 
   const S = {};
   const add = (id, ...a) => { S[id] = build(id, ...a); };
@@ -328,7 +344,7 @@
     ['cidade', 'profeta', 'Deus falou com o profeta Jonas: "Vá à grande cidade de Nínive e avise que eles precisam parar de fazer o mal."'],
     ['praia', 'profeta~', 'Mas Jonas não quis ir! Ele foi até o porto e entrou num navio que ia para o lado contrário.', [[0, 'Não vou para Nínive!']]],
     ['tempestade', '', 'No meio do mar, veio uma tempestade terrível! As ondas jogavam o navio de um lado para o outro.'],
-    ['barco', 'profeta~ homem!', 'Os marinheiros estavam desesperados. Jonas confessou: "É por minha causa. Joguem-me no mar, e a tempestade vai parar."', [[0, 'É por minha causa...']]],
+    ['tempestade', 'profeta~ homem!', 'Os marinheiros estavam desesperados. Jonas confessou: "É por minha causa. Joguem-me no mar, e a tempestade vai parar."', [[0, 'É por minha causa...']]],
     ['mar', 'peixe', 'Eles jogaram Jonas no mar, e tudo ficou calmo. Então Deus mandou um peixe enorme que engoliu Jonas!', [], 'i'],
     ['mar', 'profeta#', 'Durante três dias e três noites, lá dentro do peixe, Jonas orou e pediu perdão a Deus.', [[0, 'Senhor, me perdoa!']]],
     ['praia', 'profeta*', 'Deus mandou o peixe colocar Jonas na praia. E deu uma segunda chance: "Agora vá a Nínive!" E dessa vez Jonas foi.'],
@@ -379,7 +395,7 @@
     ['noite', 'homem! rei! jovem!', 'Bem longe, no Oriente, uns sábios que estudavam as estrelas viram uma estrela diferente, muito brilhante.', [[0, 'Que estrela é essa?']], 'i'],
     ['casa', 'homem rei jovem>', 'Eles entenderam: "Nasceu um rei muito especial! Vamos levar presentes e adorá-lo!"', [[2, 'Vamos seguir a estrela!']]],
     ['deserto', 'homem rei jovem', 'Viajaram muitos e muitos dias, atravessando desertos e montanhas, sempre seguindo a estrela.'],
-    ['palacio', 'rei& homem jovem', 'Chegaram a Jerusalém e perguntaram ao rei Herodes onde estava o rei que tinha nascido. Herodes ficou com ciúme, mas fingiu que queria adorar também.', [[0, 'Avisem-me quando o acharem...']]],
+    ['palacio', 'herodes& homem jovem', 'Chegaram a Jerusalém e perguntaram ao rei Herodes onde estava o rei que tinha nascido. Herodes ficou com ciúme, mas fingiu que queria adorar também.', [[0, 'Avisem-me quando o acharem...']]],
     ['noite', 'homem* rei* jovem*', 'Os sábios saíram, e a estrela apareceu de novo na frente deles! Que alegria!'],
     ['casa', 'mulher_ homem# rei# jovem#', 'A estrela parou em cima da casa onde estava o menino Jesus com Maria. Eles se ajoelharam e o adoraram.'],
     ['casa', 'mulher* homem* rei*', 'Deram presentes: ouro, para um Rei; incenso, para Deus; e mirra, um perfume precioso.', [[1, 'Ele é o Rei dos reis!']]],
@@ -426,9 +442,9 @@
     ['praia', 'jesus> homem mulher', 'Jesus passou o dia inteiro ensinando a multidão perto do mar. Quando chegou a noite, disse: "Vamos para o outro lado do lago."'],
     ['barco', 'jesus_ pescador pescador', 'Eles entraram no barco. Jesus estava tão cansado que deitou num travesseiro e dormiu.'],
     ['tempestade', '', 'De repente, veio uma tempestade terrível! O vento uivava, e as ondas entravam no barco.'],
-    ['barco', 'pescador~ pescador!', 'Os discípulos ficaram apavorados. Eles eram pescadores, mas nunca tinham visto uma tempestade assim!', [[0, 'Vamos afundar!']]],
-    ['barco', 'pescador~ jesus_', 'Correram e acordaram Jesus: "Mestre, não se importa que vamos morrer?"', [[0, 'Mestre, acorda!']]],
-    ['barco', 'pescador! jesus^ pescador!', 'Jesus se levantou, olhou para o vento e para o mar e disse: "Silêncio! Acalme-se!"', [[1, 'Acalme-se!']], 'i'],
+    ['tempestade', 'pescador~ pescador!', 'Os discípulos ficaram apavorados. Eles eram pescadores, mas nunca tinham visto uma tempestade assim!', [[0, 'Vamos afundar!']]],
+    ['tempestade', 'pescador~ jesus_', 'Correram e acordaram Jesus: "Mestre, não se importa que vamos morrer?"', [[0, 'Mestre, acorda!']]],
+    ['tempestade', 'pescador! jesus^ pescador!', 'Jesus se levantou, olhou para o vento e para o mar e disse: "Silêncio! Acalme-se!"', [[1, 'Acalme-se!']], 'i'],
     ['barco', 'pescador! jesus pescador!', 'Na mesma hora, o vento parou e o mar ficou liso como um espelho.'],
     ['barco', 'jesus pescador~ pescador!', 'Jesus perguntou: "Por que tiveram tanto medo? Ainda não confiam em mim?" E eles diziam: "Até o vento e o mar obedecem a Ele!"'],
   ], ['Por que Jesus conseguia dormir na tempestade?', 'O que você faz quando sente medo?']);

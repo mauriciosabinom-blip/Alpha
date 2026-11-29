@@ -24,13 +24,14 @@ const STORY_DATA = (() => {
     filho: o => P({ sprite: 'filhos_noe', skin: '#c98f63', hair: '#3a2418', beard: '#3a2418', robe: '#5f86b8', sash: '#d9a22a', ...o }),
     esposa: o => P({ sprite: 'esposa_noe', lashes: true, skin: '#d8a27c', hair: '#5a3a22', veil: '#b46a8a', robe: '#d9c3a0', ...o }),
     davi: o => P({ male: true, kid: true, skin: '#e3b48e', hair: '#8a3f1c', hairStyle: 'curly', robe: '#d9b26a', sash: '#7a4a28', ...o }),
-    golias: o => P({ skin: '#c48a5e', hair: '#2a1a10', beard: '#2a1a10', robe: '#5d4c3a', armor: true, helmet: true, brow: 'angry', hold: 'spear', aR: 14, ...o }),
-    saul: o => P({ skin: '#d2996f', hair: '#2e1d12', beard: '#2e1d12', robe: '#6a3fa0', mantle: '#d9a22a', crown: true, ...o }),
+    golias: o => P({ sprite: 'golias', skin: '#c48a5e', hair: '#2a1a10', beard: '#2a1a10', robe: '#5d4c3a', armor: true, helmet: true, brow: 'angry', hold: 'spear', aR: 14, ...o }),
+    saul: o => P({ sprite: 'saul', skin: '#d2996f', hair: '#2e1d12', beard: '#2e1d12', robe: '#6a3fa0', mantle: '#d9a22a', crown: true, ...o }),
     soldado: o => P({ skin: '#d2996f', hair: '#2e1d12', beard: '#3a2418', robe: '#8a4a3a', helmet: true, hold: 'spear', aR: 10, ...o }),
-    maria: o => P({ lashes: true, skin: '#e3b48e', hair: '#3a2418', veil: '#3f73c9', robe: '#efe6d6', sash: '#3f73c9', ...o }),
-    jose: o => P({ skin: '#d2996f', hair: '#5a3a22', beard: '#5a3a22', hairStyle: 'wrap', wrap: '#d8c3a5', band: '#8a5a34', robe: '#a0703f', sash: '#5a7a3a', ...o }),
-    anjo: o => P({ male: true, skin: '#f0c8a6', hair: '#e8c46a', hairStyle: 'short', robe: '#ffffff', sleeve: '#f3f6ff', sash: '#f2c14e', wings: true, glow: '#fff3b0', ...o }),
-    pastor: o => P({ skin: '#c98f63', hair: '#3a2418', beard: '#4a2e1c', hairStyle: 'wrap', wrap: '#e3d2b0', robe: '#7a6a52', sash: '#a0522d', hold: 'staff', ...o }),
+    mariaV: o => P({ lashes: true, skin: '#e3b48e', hair: '#3a2418', veil: '#3f73c9', robe: '#efe6d6', sash: '#3f73c9', ...o }),
+    maria: o => P({ sprite: 'maria', lashes: true, skin: '#e3b48e', hair: '#3a2418', veil: '#3f73c9', robe: '#efe6d6', sash: '#3f73c9', ...o }),
+    jose: o => P({ sprite: 'josepai', skin: '#d2996f', hair: '#5a3a22', beard: '#5a3a22', hairStyle: 'wrap', wrap: '#d8c3a5', band: '#8a5a34', robe: '#a0703f', sash: '#5a7a3a', ...o }),
+    anjo: o => P({ sprite: 'gabriel', male: true, skin: '#f0c8a6', hair: '#e8c46a', hairStyle: 'short', robe: '#ffffff', sleeve: '#f3f6ff', sash: '#f2c14e', wings: true, glow: '#fff3b0', ...o }),
+    pastor: o => P({ sprite: 'pastor', skin: '#c98f63', hair: '#3a2418', beard: '#4a2e1c', hairStyle: 'wrap', wrap: '#e3d2b0', robe: '#7a6a52', sash: '#a0522d', hold: 'staff', ...o }),
   };
   const day = (seed = 1) => sky('#7cc8f5', '#bfe6fb', '#e8f7ff') + drift(cloud(140, 90, .9), 46, seed * 3) + drift(cloud(560, 130, .7), 60, seed * 7);
   const night = (seed = 2) => sky('#0e1838', '#1f2d5c', '#34407a') + stars(48, seed, 0, 330);
@@ -53,7 +54,7 @@ const STORY_DATA = (() => {
       {
         label: 'Dia 1',
         scene: () => sky('#05081a', '#0b1230', '#101a3e') + water(380, '#152450', '#070d22') +
-          E('fade', 900, sky('#ffe9a8', '#bfe6fb', '#8fd3ff'), 1800) + E('fade', 1100, water(380, '#5fc0ef', '#2a7fc4'), 1800) +
+          E('fade', 700, ART.bgImage('criacao') || sky('#ffe9a8', '#bfe6fb', '#8fd3ff'), 2000) +
           E('burst', 300, glow(360, 200, 360, '#fff6c2', .95) + rays(360, -30, '#fff3c0', 9, 620, 110), 1600) + anchor('voz', 360, 70),
         text: 'Então Deus disse: "Haja luz!" E a luz apareceu, brilhante e bonita. Deus chamou a luz de "dia" e a escuridão de "noite".',
         says: [['#voz', 'Haja luz!', 300, 0, 'voice']],
@@ -255,14 +256,14 @@ const STORY_DATA = (() => {
   /* =========================================================
      4. DAVI E GOLIAS
      ========================================================= */
-  const valley = (s = 30) => day(s) + hill(360, 30, '#c9b77e', s, '#b29d62') + `<path d="M0,600 L0,420 C120,400 220,460 360,470 C500,480 600,420 720,410 L720,600Z" fill="#a9b56a"/>` + grass(560, s, '#7a8f3e', 18);
+  const valley = (s = 30) => ART.bgImage('vale') || day(s) + hill(360, 30, '#c9b77e', s, '#b29d62') + `<path d="M0,600 L0,420 C120,400 220,460 360,470 C500,480 600,420 720,410 L720,600Z" fill="#a9b56a"/>` + grass(560, s, '#7a8f3e', 18);
   const davi = {
     lesson: 'Com Deus, a coragem não depende do tamanho.',
     verse: { t: 'Eu vou contra você em nome do Senhor.', ref: '1 Samuel 17:45' },
     talk: ['Qual é um "gigante" (um medo) que você tem?', 'Como Deus pode te ajudar a ter coragem?'],
     panels: [
       {
-        scene: () => day(8) + hill(400, 30, '#b9df86', 31) + hill(480, 18, '#8fc86a', 32, '#74b058') + grass(500, 10, '#5f9a4a', 30) + tree(620, 470, .8, '#5f9a4a') +
+        scene: () => (ART.bgImage('campo') || day(8) + hill(400, 30, '#b9df86', 31) + hill(480, 18, '#8fc86a', 32, '#74b058') + grass(500, 10, '#5f9a4a', 30) + tree(620, 470, .8, '#5f9a4a')) +
           pl(C.davi({ hold: 'staff', mouth: 'open' }), 300, 540, 1.5, { id: 'davi', tap: 'Eu amo cantar para Deus!' }) + notes(350, 300) +
           pl(An.sheep(), 120, 520, .95, { tap: 'Mééé!', sw: 24 }) + pl(An.sheep(), 470, 560, 1.1, { flip: 1, tap: 'Mééé!', sw: 24 }) + pl(An.sheep(), 580, 530, .85, { flip: 1, tap: 'Mé!', sw: 22 }) + pl(An.sheep(), 200, 580, 1, { tap: 'Méééé!', sw: 24 }),
         text: 'Davi era o filho mais novo de Jessé. Ele cuidava das ovelhas do pai, protegia o rebanho e cantava louvores a Deus nos campos.',
@@ -308,7 +309,7 @@ const STORY_DATA = (() => {
         },
       },
       {
-        scene: () => day(10) + sun(600, 120, 44) + hill(420, 26, '#b9cf86', 36) + grass(500, 11, '#7a8f3e', 24) + `<path d="M0,600 L0,500 C200,480 520,510 720,490 L720,600Z" fill="#a9b56a"/>` +
+        scene: () => (ART.bgImage('vale') || day(10) + sun(600, 120, 44) + hill(420, 26, '#b9cf86', 36) + grass(500, 11, '#7a8f3e', 24) + `<path d="M0,600 L0,500 C200,480 520,510 720,490 L720,600Z" fill="#a9b56a"/>`) +
           [[80, 520, '#8a4a3a'], [580, 520, '#6a5a8a'], [660, 540, '#4a6a5a'], [150, 540, '#8a6a3a']].map(([x, y, c], i) => pl(C.soldado({ robe: c, aL: 125, aR: 125, hold: '', mouth: 'grin', cls: 'cheer' }), x, y, .9, { tap: 'Viva!' })).join('') +
           pl(C.davi({ aL: 125, aR: 125, mouth: 'grin', cls: 'cheer' }), 360, 560, 1.6, { id: 'davi', tap: 'Deus me ajudou!' }),
         text: 'Os soldados de Israel gritaram de alegria! Todos viram que Deus estava com Davi. Anos depois, aquele menino pastor se tornou rei.',
@@ -321,7 +322,7 @@ const STORY_DATA = (() => {
   /* =========================================================
      5. O NASCIMENTO DE JESUS
      ========================================================= */
-  const marySeated = o => `${An.donkey()}<g transform="translate(-4 -40) scale(.8)">${C.maria({ sit: true, ...o })}</g>`;
+  const marySeated = o => `${An.donkey()}<g transform="translate(-4 -40) scale(.8)">${C.mariaV({ sit: true, ...o })}</g>`;
   const nascimento = {
     lesson: 'Jesus é o maior presente que Deus deu ao mundo.',
     verse: { t: 'Hoje nasceu para vocês o Salvador, que é Cristo, o Senhor.', ref: 'Lucas 2:11' },
@@ -358,7 +359,7 @@ const STORY_DATA = (() => {
         says: [['#jose', 'Tem lugar para nós?', 900], ['#dono', 'Desculpem, está tudo cheio!', 3000], ['#dono', 'Mas tem um estábulo ali atrás...', 6000]],
       },
       {
-        scene: () => night(13) + bigStar(360, 70, 18) + `<rect x="0" y="500" width="720" height="100" fill="#4a3a3a"/>` + stable(360, 530, 1.25) +
+        scene: () => (ART.bgImage('estabulo') || night(13) + bigStar(360, 70, 18) + `<rect x="0" y="500" width="720" height="100" fill="#4a3a3a"/>` + stable(360, 530, 1.25)) +
           `<g transform="translate(0 0)">${glow(370, 470, 160, '#ffd98a', .55, 'pulse')}</g>` +
           pl(An.ox(), 150, 540, .95, { tap: 'Muuu!', sw: 36 }) + pl(An.donkey(), 590, 540, .95, { flip: 1, tap: 'Ióóó!', sw: 32 }) +
           pl(C.maria({ sit: true, eyes: 'happy', aL: 40, aR: 40 }), 270, 532, 1.15, { id: 'maria', tap: 'Meu filhinho...' }) +
@@ -369,7 +370,7 @@ const STORY_DATA = (() => {
         run: a => a.sfx('shine', 400),
       },
       {
-        scene: () => night(14) + hill(430, 22, '#2f3f5a', 37, '#253248') + `<rect x="0" y="500" width="720" height="100" fill="#26324a"/>` +
+        scene: () => (ART.bgImage('pastores') || night(14) + hill(430, 22, '#2f3f5a', 37, '#253248') + `<rect x="0" y="500" width="720" height="100" fill="#26324a"/>`) +
           [[110, 150], [600, 130], [230, 90], [500, 210], [650, 260]].map(([x, y], i) => E('pop', 2400 + i * 260, pl(C.anjo({ glowR: 50, aL: 140, aR: 140 }), x, y, .32, { noShadow: 1 }))).join('') +
           E('drop', 300, `<g class="hover">${pl(C.anjo({ aL: 120, aR: 120, mouth: 'open' }), 360, 330, 1.15, { id: 'anjo', noShadow: 1, tap: 'Uma grande alegria!' })}</g>`, 1400) +
           pl(C.pastor({ mouth: 'o', aL: 40 }), 130, 560, 1.15, { tap: 'Uau!' }) + pl(C.pastor({ mouth: 'o', robe: '#8a5a3a', wrap: '#c9b48a', hold: '', aL: 120, aR: 120 }), 560, 560, 1.15, { tap: 'Vamos até Belém!' }) +
@@ -379,7 +380,7 @@ const STORY_DATA = (() => {
         run: a => { a.sfx('shine', 300); a.sfx('choir', 4800); },
       },
       {
-        scene: () => night(15) + bigStar(360, 70, 18) + `<rect x="0" y="500" width="720" height="100" fill="#4a3a3a"/>` + stable(360, 530, 1.25) + glow(370, 470, 170, '#ffd98a', .6, 'pulse') +
+        scene: () => (ART.bgImage('estabulo') || night(15) + bigStar(360, 70, 18) + `<rect x="0" y="500" width="720" height="100" fill="#4a3a3a"/>` + stable(360, 530, 1.25)) + glow(370, 470, 170, '#ffd98a', .6, 'pulse') +
           pl(C.maria({ sit: true, eyes: 'happy' }), 300, 532, 1.1, { tap: 'Ele é o Salvador.' }) + `<g data-tap="Jesus!">${pl(P({ sprite: 'bebe' }), 380, 546, 1.2, { noShadow: 1 })}</g>` + pl(C.jose({ hold: 'staff' }), 470, 536, 1.15, { id: 'jose', tap: 'Bem-vindos!' }) +
           pl(C.pastor({ sit: true, eyes: 'happy', hold: '' }), 150, 560, 1.1, { tap: 'Tudo como o anjo disse!' }) + pl(C.pastor({ sit: true, robe: '#8a5a3a', wrap: '#c9b48a', hold: '' }), 590, 560, 1.1, { tap: 'Vou contar para todo mundo!' }) +
           pl(An.sheep(), 70, 590, .8, { tap: 'Mééé!', sw: 22 }) + pl(An.sheep(), 670, 592, .75, { flip: 1, tap: 'Mé!', sw: 22 }),

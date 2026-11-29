@@ -27,6 +27,33 @@ const SPRITES = {
   miria: { src: 'img/chars/miria.webp', w: 363, hh: 900, h: 118 },
   princesa: { src: 'img/chars/princesa.webp', w: 423, hh: 900, h: 162 },
   irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
+  /* --- novos (Gemini, 29/11) --- */
+  moises: { src: 'img/chars/moises.webp', w: 328, hh: 680, h: 170 },
+  homem: { src: 'img/chars/homem.webp', w: 310, hh: 710, h: 166 },
+  rei: { src: 'img/chars/rei.webp', w: 287, hh: 709, h: 168 },
+  maria: { src: 'img/chars/maria.webp', w: 286, hh: 699, h: 156 },
+  josepai: { src: 'img/chars/josepai.webp', w: 345, hh: 701, h: 166 },
+  saul: { src: 'img/chars/saul.webp', w: 443, hh: 687, h: 174 },
+  rute: { src: 'img/chars/rute.webp', w: 371, hh: 699, h: 156 },
+  elias: { src: 'img/chars/elias.webp', w: 392, hh: 709, h: 170 },
+  gabriel: { src: 'img/chars/gabriel.webp', w: 657, hh: 700, h: 176 },
+  golias: { src: 'img/chars/golias.webp', w: 450, hh: 690, h: 205 },
+  daniel: { src: 'img/chars/daniel.webp', w: 282, hh: 691, h: 166 },
+  sansao: { src: 'img/chars/sansao.webp', w: 371, hh: 700, h: 172 },
+  mago: { src: 'img/chars/mago.webp', w: 309, hh: 708, h: 164 },
+  zaqueu: { src: 'img/chars/zaqueu.webp', w: 315, hh: 691, h: 120 },
+  joao: { src: 'img/chars/joao.webp', w: 276, hh: 712, h: 164 },
+  pastor: { src: 'img/chars/pastor.webp', w: 437, hh: 703, h: 164 },
+  menino: { src: 'img/chars/menino.webp', w: 296, hh: 712, h: 108 },
+  mulher: { src: 'img/chars/mulher.webp', w: 230, hh: 709, h: 156 },
+  jonas: { src: 'img/chars/jonas.webp', w: 237, hh: 699, h: 164 },
+  soldado: { src: 'img/chars/soldado.webp', w: 367, hh: 713, h: 170 },
+  paulo: { src: 'img/chars/paulo.webp', w: 321, hh: 693, h: 166 },
+  pedro: { src: 'img/chars/pedro.webp', w: 426, hh: 707, h: 170 },
+  samuel: { src: 'img/chars/samuel.webp', w: 260, hh: 703, h: 112 },
+  ester: { src: 'img/chars/ester.webp', w: 356, hh: 701, h: 158 },
+  batista: { src: 'img/chars/batista.webp', w: 331, hh: 701, h: 168 },
+  menina: { src: 'img/chars/menina.webp', w: 258, hh: 693, h: 104 },
 };
 
 (() => {
@@ -44,5 +71,5 @@ const SPRITES = {
 })();
 
 /* cenários ilustrados (fundos) */
-const BGS = { jardim: 'img/bg/jardim.webp', campo: 'img/bg/campo.webp' };
+const BGS = { arca: 'img/bg/arca.webp', arcoiris: 'img/bg/arcoiris.webp', barco: 'img/bg/barco.webp', campo: 'img/bg/campo.webp', casa: 'img/bg/casa.webp', ceu: 'img/bg/ceu.webp', cidade: 'img/bg/cidade.webp', cidadeNoite: 'img/bg/cidadeNoite.webp', cova: 'img/bg/cova.webp', criacao: 'img/bg/criacao.webp', deserto: 'img/bg/deserto.webp', egito: 'img/bg/egito.webp', estabulo: 'img/bg/estabulo.webp', fogo: 'img/bg/fogo.webp', jardim: 'img/bg/jardim.webp', mar: 'img/bg/mar.webp', monte: 'img/bg/monte.webp', muralha: 'img/bg/muralha.webp', noite: 'img/bg/noite.webp', palacio: 'img/bg/palacio.webp', pastores: 'img/bg/pastores.webp', praia: 'img/bg/praia.webp', prisao: 'img/bg/prisao.webp', rio: 'img/bg/rio.webp', tempestade: 'img/bg/tempestade.webp', templo: 'img/bg/templo.webp', trigal: 'img/bg/trigal.webp', vale: 'img/bg/vale.webp' };
 ART.bgImage = key => BGS[key] ? `<image href="${BGS[key]}" x="-52" y="-8" width="824" height="616" preserveAspectRatio="xMidYMid slice"/><rect width="720" height="600" fill="url(#bgfade)" opacity="0"/>` : null;
