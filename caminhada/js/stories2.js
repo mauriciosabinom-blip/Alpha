@@ -119,7 +119,7 @@
       })),
     };
   }
-  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', construtores: 'Vamos subir até o céu!', abraao: 'Deus é fiel!', sara: 'Hihihi!', isaque: 'Oi!', jaco: 'Deus está aqui!', jose: 'Olha minha túnica!', josegov: 'Eu perdoo vocês!', irmaos: 'Hmpf!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
+  const TAPS = { jesus: 'Eu te amo!', jesusmenino: 'Preciso estar na casa do meu Pai!', homem: 'Shalom!', jovem: 'Olá!', mulher: 'Shalom!', moca: 'Oi!', menino: 'Oi!', menina: 'Oi!', anciao: 'Deus é fiel!', profeta: 'Ouçam a Palavra!', rei: 'Eu sou o rei!', rainha: 'Olá!', farao: 'Eu mando aqui!', miria: 'Esse é meu irmãozinho!', princesa: 'Que bebê lindo!', cestinho: 'Gu-gu!', soldado: 'Alto lá!', anjo: 'Não tenha medo!', pastor: 'Minhas ovelhas!', pescador: 'Bora pescar!', construtores: 'Vamos subir até o céu!', abraao: 'Deus é fiel!', sara: 'Hihihi!', isaque: 'Oi!', jaco: 'Deus está aqui!', jose: 'Olha minha túnica!', josegov: 'Eu perdoo vocês!', irmaos: 'Hmpf!', ovelha: 'Mééé!', leao: 'Roar!', burro: 'Ióóó!', boi: 'Muuu!', pomba: 'Pruu!', peixe: 'Blub!', elefante: 'Fuuun!' };
 
   const S = {};
   const add = (id, ...a) => { S[id] = build(id, ...a); };
@@ -163,9 +163,9 @@
   ]);
   add('moises-cesto', 'Deus protege os pequenos e tem planos para cada vida.', 'Ela o chamou de Moisés, porque disse: "Eu o tirei das águas".', 'Êxodo 2:10', [
     ['egito', 'farao& soldado', 'No Egito, o faraó tinha medo do povo de Israel e deu uma ordem muito má contra os bebês meninos.'],
-    ['casa', 'mulher# menina', 'Uma mãe escondeu seu bebê por três meses. Depois fez um cesto bem vedado e o colocou no rio Nilo, entre os juncos.'],
-    ['rio', 'menina!', 'A irmã dele, Miriã, ficou olhando de longe para ver o que ia acontecer com o irmãozinho.', [[0, 'Deus, cuida dele!']], 'i'],
-    ['rio', 'rainha* menina>', 'A princesa do Egito encontrou o cesto e teve compaixão. Ela adotou o bebê e o chamou de Moisés.', [[1, 'Conheço alguém para cuidar dele!']]],
+    ['casa', 'mulher miria cestinho', 'Uma mãe escondeu seu bebê por três meses. Depois fez um cesto bem vedado e o colocou no rio Nilo, entre os juncos.'],
+    ['rio', 'miria cestinho', 'A irmã dele, Miriã, ficou olhando de longe para ver o que ia acontecer com o irmãozinho.', [[0, 'Deus, cuida dele!']]],
+    ['rio', 'princesa cestinho miria', 'A princesa do Egito encontrou o cesto e teve compaixão. Ela adotou o bebê e o chamou de Moisés.', [[2, 'Conheço alguém para cuidar dele!']]],
   ]);
   add('sarca', 'Quando Deus chama, Ele também capacita.', 'Eu serei com você.', 'Êxodo 3:12', [
     ['deserto', 'pastor ovelha ovelha', 'Moisés cresceu e foi morar no deserto, onde cuidava das ovelhas do sogro.'],

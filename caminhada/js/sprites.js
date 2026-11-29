@@ -22,6 +22,10 @@ const SPRITES = {
   jaco: { src: 'img/chars/jaco.webp', w: 174, hh: 343, h: 166 },
   jose: { src: 'img/chars/jose.webp', w: 150, hh: 346, h: 150 },
   josegov: { src: 'img/chars/jose_gov.webp', w: 133, hh: 351, h: 166 },
+  farao: { src: 'img/chars/farao.webp', w: 434, hh: 900, h: 168 },
+  cestinho: { src: 'img/chars/cestinho.webp', w: 620, hh: 535, h: 70 },
+  miria: { src: 'img/chars/miria.webp', w: 363, hh: 900, h: 118 },
+  princesa: { src: 'img/chars/princesa.webp', w: 423, hh: 900, h: 162 },
   irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
 };
 
