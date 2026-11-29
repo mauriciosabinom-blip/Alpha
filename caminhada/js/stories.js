@@ -23,7 +23,8 @@ const STORY_DATA = (() => {
     noe: o => P({ sprite: 'noe', skin: '#d2996f', hair: '#ece8e0', beard: '#f3efe8', longBeard: true, hairStyle: 'wrap', wrap: '#c9a66b', robe: '#8a6a4a', sash: '#b8432f', ...o }),
     filho: o => P({ sprite: 'filhos_noe', skin: '#c98f63', hair: '#3a2418', beard: '#3a2418', robe: '#5f86b8', sash: '#d9a22a', ...o }),
     esposa: o => P({ sprite: 'esposa_noe', lashes: true, skin: '#d8a27c', hair: '#5a3a22', veil: '#b46a8a', robe: '#d9c3a0', ...o }),
-    davi: o => P({ male: true, kid: true, skin: '#e3b48e', hair: '#8a3f1c', hairStyle: 'curly', robe: '#d9b26a', sash: '#7a4a28', ...o }),
+    daviV: o => P({ male: true, kid: true, skin: '#e3b48e', hair: '#8a3f1c', hairStyle: 'curly', robe: '#d9b26a', sash: '#7a4a28', ...o }),
+    davi: o => P({ sprite: 'davi', male: true, kid: true, skin: '#e3b48e', hair: '#8a3f1c', hairStyle: 'curly', robe: '#d9b26a', sash: '#7a4a28', ...o }),
     golias: o => P({ sprite: 'golias', skin: '#c48a5e', hair: '#2a1a10', beard: '#2a1a10', robe: '#5d4c3a', armor: true, helmet: true, brow: 'angry', hold: 'spear', aR: 14, ...o }),
     saul: o => P({ sprite: 'saul', skin: '#d2996f', hair: '#2e1d12', beard: '#2e1d12', robe: '#6a3fa0', mantle: '#d9a22a', crown: true, ...o }),
     soldado: o => P({ skin: '#d2996f', hair: '#2e1d12', beard: '#3a2418', robe: '#8a4a3a', helmet: true, hold: 'spear', aR: 10, ...o }),
@@ -281,12 +282,12 @@ const STORY_DATA = (() => {
       {
         scene: () => `<rect width="720" height="600" fill="#e9d2a6"/><path d="M0,0 L360,-40 L720,0 L720,600 L0,600Z" fill="#dcc08e"/>` + [100, 240, 380, 520, 660].map(x => `<path d="M${x},0 L${x - 30},600" stroke="#c9aa76" stroke-width="3" opacity=".6"/>`).join('') +
           `<rect x="0" y="520" width="720" height="80" fill="#b8925a"/>` + pl(C.saul({ aR: 60, mouth: 'flat', brow: 'worried' }), 180, 560, 1.4, { id: 'saul', tap: 'Que menino corajoso!' }) +
-          `<g class="wobble" style="transform-origin:470px 560px">${pl(C.davi({ armor: true, helmet: true, mouth: 'o', brow: 'worried', aL: 30, aR: 30 }), 470, 560, 1.55, { id: 'davi', tap: 'Não consigo nem andar!' })}</g>`,
+          `<g class="wobble" style="transform-origin:470px 560px">${pl(C.daviV({ armor: true, helmet: true, mouth: 'o', brow: 'worried', aL: 30, aR: 30 }), 470, 560, 1.55, { id: 'davi', tap: 'Não consigo nem andar!' })}</g>`,
         text: 'Davi disse ao rei Saul: "Eu vou lutar! Deus me livrou do leão e do urso, e vai me livrar desse gigante também." Saul emprestou sua armadura, mas era grande demais!',
         says: [['#saul', 'Você é só um menino...', 900], ['#davi', 'Isso é pesado demais! Vou como estou.', 4200]],
       },
       {
-        scene: () => day(9) + hill(380, 20, '#b9cf86', 34) + `<path d="M0,470 C200,440 420,520 720,470 L720,540 C420,590 200,520 0,540Z" fill="#6cc0e8"/><path d="M60,494 q20,-6 40,0 M380,520 q20,-6 40,0 M600,500 q20,-6 40,0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".65"/>` +
+        scene: () => (ART.bgImage('rio') || day(9) + hill(380, 20, '#b9cf86', 34) + `<path d="M0,470 C200,440 420,520 720,470 L720,540 C420,590 200,520 0,540Z" fill="#6cc0e8"/><path d="M60,494 q20,-6 40,0 M380,520 q20,-6 40,0 M600,500 q20,-6 40,0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".65"/>`) +
           ground(540, '#a9b56a') + rock(90, 500, 1.2) + rock(640, 510, 1) +
           pl(C.davi({ aR: 40, mouth: 'smile' }), 250, 580, 1.5, { id: 'davi', tap: 'Cinco pedrinhas lisas!' }) +
           [[360, 548], [395, 556], [430, 546], [462, 558], [496, 550]].map(([x, y], i) => E('pop', 500 + i * 450, `<g data-tap="${i + 1}!">${stone(x, y, 11)}</g>`)).join(''),
@@ -303,7 +304,7 @@ const STORY_DATA = (() => {
         says: [['#davi', 'Você vem com espada e lança, mas eu venho em nome do Senhor!', 700]],
         run: a => {
           a.at(4300, () => a.q('#davi .person')?.classList.add('slinging'));
-          a.at(5600, () => { a.q('#davi .person')?.classList.remove('slinging'); a.sfx('whoosh'); const h = a.pt('#davi .armR', .5, 0), g = a.pt('#golias .person', .5, .17); a.anim('#pedra', [{ opacity: 1, transform: `translate(${h.x}px,${h.y}px)` }, { opacity: 1, transform: `translate(${(h.x + g.x) / 2}px,${Math.min(h.y, g.y) - 90}px)`, offset: .5 }, { opacity: 1, transform: `translate(${g.x}px,${g.y}px)` }], { duration: 650, easing: 'linear', fill: 'forwards' }); });
+          a.at(5600, () => { a.q('#davi .person')?.classList.remove('slinging'); a.sfx('whoosh'); const h = a.q('#davi .armR') ? a.pt('#davi .armR', .5, 0) : a.pt('#davi .person', .88, .84), g = a.pt('#golias .person', .5, .17); a.anim('#pedra', [{ opacity: 1, transform: `translate(${h.x}px,${h.y}px)` }, { opacity: 1, transform: `translate(${(h.x + g.x) / 2}px,${Math.min(h.y, g.y) - 90}px)`, offset: .5 }, { opacity: 1, transform: `translate(${g.x}px,${g.y}px)` }], { duration: 650, easing: 'linear', fill: 'forwards' }); });
           a.at(6250, () => { a.flash('#fff'); a.sfx('boom'); a.q('#pedra').style.display = 'none'; a.anim('#golias', [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-6deg)', offset: .2 }, { transform: 'rotate(84deg)' }], { duration: 1100, easing: 'cubic-bezier(.55,0,.9,.4)', fill: 'forwards' }); });
           a.at(7300, () => a.shake());
         },

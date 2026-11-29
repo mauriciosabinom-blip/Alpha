@@ -28,6 +28,7 @@ const SPRITES = {
   princesa: { src: 'img/chars/princesa.webp', w: 423, hh: 900, h: 162 },
   irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
   /* --- novos (Gemini, 29/11) --- */
+  davi: { src: 'img/chars/davi.webp', w: 287, hh: 703, h: 132 },
   moises: { src: 'img/chars/moises.webp', w: 328, hh: 680, h: 170 },
   homem: { src: 'img/chars/homem.webp', w: 310, hh: 710, h: 166 },
   rei: { src: 'img/chars/rei.webp', w: 287, hh: 709, h: 168 },

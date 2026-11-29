@@ -318,3 +318,8 @@ body.creating #app, body.creating .here { visibility: hidden; }
 @keyframes camUp { from { transform: scale(1.1) translateY(10px); } to { transform: scale(1.04) translateY(0); } }
 .dim .sprite image { filter: brightness(.82) saturate(.9) drop-shadow(0 0 6px rgba(255,220,150,.25)); }
 .sprite image { filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
+/* sprites: giro da funda e comemoração */
+.sprite.slinging .breathe { animation: spWind .32s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes spWind { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) translateY(-3px) } }
+.sprite.cheer .breathe { animation: spCheer .6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes spCheer { 0%,100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-14px) scale(1.02,.98) } }
