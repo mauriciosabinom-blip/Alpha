@@ -52,7 +52,7 @@
     cruz: { soldado: 'soldado' },
     sarca: { jovem: 'moises', pastor: 'moises' }, pragas: { profeta: 'moises' }, mar: { profeta: 'moises' }, mana: { profeta: 'moises' }, mandamentos: { profeta: 'moises' },
     jerico: { jovem: 'josepai' }, gideao: { jovem: 'josepai' }, sansao: { jovem: 'sansao', moca: 'mulher' }, rute: { moca: 'rute' }, samuel: { menino: 'samuel' },
-    jonas: { profeta: 'jonas' }, daniel: { profeta: 'daniel' }, fornalha: { jovem: 'daniel' }, ester: { moca: 'ester', rainha: 'ester', anciao: 'mago' },
+    jonas: { profeta: 'jonas', peixe: 'peixegrande' }, daniel: { profeta: 'daniel' }, fornalha: { jovem: 'daniel' }, ester: { moca: 'ester', rainha: 'ester', anciao: 'mago' },
     magos: { homem: 'mago', jovem: 'mago', mulher: 'maria' }, batismo: { profeta: 'batista' }, zaqueu: { jovem: 'zaqueu' },
     paulo: { jovem: 'paulo', soldado: 'soldado' }, prisao: { jovem: 'paulo', soldado: 'soldado' }, naufragio: { jovem: 'paulo', soldado: 'soldado' }, templo: { mulher: 'maria', homem: 'josepai' },
   };

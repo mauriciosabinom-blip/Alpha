@@ -29,6 +29,11 @@ const SPRITES = {
   irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
   /* --- novos (Gemini, 29/11) --- */
   arvore: { src: 'img/chars/arvore.webp', w: 491, hh: 720, h: 250 },
+  peixe: { src: 'img/chars/peixe.webp', w: 843, hh: 653, h: 46 },
+  coelho: { src: 'img/chars/coelho.webp', w: 464, hh: 720, h: 60 },
+  pomba: { src: 'img/chars/pomba.webp', w: 792, hh: 651, h: 50 },
+  passaro: { src: 'img/chars/passaro.webp', w: 900, hh: 617, h: 40 },
+  peixegrande: { src: 'img/chars/peixegrande.webp', w: 900, hh: 468, h: 120 },
   ovelha: { src: 'img/chars/ovelha.webp', w: 707, hh: 696, h: 72 },
   leao: { src: 'img/chars/leao.webp', w: 866, hh: 720, h: 80 },
   elefante: { src: 'img/chars/elefante.webp', w: 797, hh: 698, h: 88 },
@@ -79,6 +84,19 @@ const SPRITES = {
   ART.person = o => (o && o.sprite && SPRITES[o.sprite]) ? sprite(o) : vector(o);
   /* animais ilustrados no lugar dos desenhos (mesma altura aproximada, olhando para a direita) */
   const ANIM = { sheep: 'ovelha', lion: 'leao', elephant: 'elefante', giraffe: 'girafa', donkey: 'burro', ox: 'boi' };
+  ANIM.rabbit = 'coelho';
+  /* peixes e aves: centralizados como os desenhos; peixe muda de cor conforme a cor pedida */
+  const hueOf = c => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c || ''); if (!m) return 0; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(h * 60 + 360) % 360; };
+  const centered = (n, dy, extra = '') => `<g class="sprite animal"${extra}><g transform="translate(0 ${dy})">${img(SPRITES[n], 'sp-main')}</g></g>`;
+  [['fish', 'peixe'], ['dove', 'pomba'], ['bird', 'passaro']].forEach(([k, n]) => {
+    const orig = ART.A[k];
+    ART.A[k] = (a, ...rest) => {
+      if (!SPRITES[n] || (a && a.vector)) return orig(a, ...rest);
+      const h = SPRITES[n].h;
+      if (k === 'fish') { const rot = (hueOf(a || '#ff8a3d') - 22 + 360) % 360; return centered(n, h / 2 - 2, rot > 8 ? ` style="filter:hue-rotate(${rot}deg)"` : ''); }
+      return centered(n, h / 2 - (k === 'dove' ? 9 : 6));
+    };
+  });
   Object.entries(ANIM).forEach(([k, n]) => { const orig = ART.A[k]; ART.A[k] = (o = {}) => SPRITES[n] && !o.vector ? `<g class="sprite animal"><g class="breathe">${img(SPRITES[n], 'sp-main')}</g></g>` : orig(o); });
   ART.spriteHead = id => { const s = SPRITES[id]; return s && s.faceThumb; };
 })();
