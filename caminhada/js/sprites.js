@@ -28,6 +28,15 @@ const SPRITES = {
   princesa: { src: 'img/chars/princesa.webp', w: 423, hh: 900, h: 162 },
   irmaos: { src: 'img/chars/irmaos.webp', w: 330, hh: 307, h: 160 },
   /* --- novos (Gemini, 29/11) --- */
+  arvore: { src: 'img/chars/arvore.webp', w: 491, hh: 720, h: 250 },
+  ovelha: { src: 'img/chars/ovelha.webp', w: 707, hh: 696, h: 72 },
+  leao: { src: 'img/chars/leao.webp', w: 866, hh: 720, h: 80 },
+  elefante: { src: 'img/chars/elefante.webp', w: 797, hh: 698, h: 88 },
+  girafa: { src: 'img/chars/girafa.webp', w: 504, hh: 720, h: 168 },
+  burro: { src: 'img/chars/burro.webp', w: 636, hh: 720, h: 92 },
+  boi: { src: 'img/chars/boi.webp', w: 830, hh: 700, h: 84 },
+  soldadoisrael: { src: 'img/chars/soldadoisrael.webp', w: 403, hh: 720, h: 168 },
+  davi_armadura: { src: 'img/chars/davi_armadura.webp', w: 514, hh: 720, h: 128 },
   davi: { src: 'img/chars/davi.webp', w: 287, hh: 703, h: 132 },
   moises: { src: 'img/chars/moises.webp', w: 328, hh: 680, h: 170 },
   homem: { src: 'img/chars/homem.webp', w: 310, hh: 710, h: 166 },
@@ -68,9 +77,12 @@ const SPRITES = {
     return `<g class="person sprite${s.side ? ' has-side' : ''} ${o.cls || ''}"${s.face ? ` data-face="${s.face}"` : ''}><g class="breathe">${inner}</g></g>`;
   }
   ART.person = o => (o && o.sprite && SPRITES[o.sprite]) ? sprite(o) : vector(o);
+  /* animais ilustrados no lugar dos desenhos (mesma altura aproximada, olhando para a direita) */
+  const ANIM = { sheep: 'ovelha', lion: 'leao', elephant: 'elefante', giraffe: 'girafa', donkey: 'burro', ox: 'boi' };
+  Object.entries(ANIM).forEach(([k, n]) => { const orig = ART.A[k]; ART.A[k] = (o = {}) => SPRITES[n] && !o.vector ? `<g class="sprite animal"><g class="breathe">${img(SPRITES[n], 'sp-main')}</g></g>` : orig(o); });
   ART.spriteHead = id => { const s = SPRITES[id]; return s && s.faceThumb; };
 })();
 
 /* cenários ilustrados (fundos) */
-const BGS = { arca: 'img/bg/arca.webp', arcoiris: 'img/bg/arcoiris.webp', barco: 'img/bg/barco.webp', campo: 'img/bg/campo.webp', casa: 'img/bg/casa.webp', ceu: 'img/bg/ceu.webp', cidade: 'img/bg/cidade.webp', cidadeNoite: 'img/bg/cidadeNoite.webp', cova: 'img/bg/cova.webp', criacao: 'img/bg/criacao.webp', deserto: 'img/bg/deserto.webp', egito: 'img/bg/egito.webp', estabulo: 'img/bg/estabulo.webp', fogo: 'img/bg/fogo.webp', jardim: 'img/bg/jardim.webp', mar: 'img/bg/mar.webp', monte: 'img/bg/monte.webp', muralha: 'img/bg/muralha.webp', noite: 'img/bg/noite.webp', palacio: 'img/bg/palacio.webp', pastores: 'img/bg/pastores.webp', praia: 'img/bg/praia.webp', prisao: 'img/bg/prisao.webp', rio: 'img/bg/rio.webp', tempestade: 'img/bg/tempestade.webp', templo: 'img/bg/templo.webp', trigal: 'img/bg/trigal.webp', vale: 'img/bg/vale.webp' };
+const BGS = { trevas: 'img/bg/trevas.webp', terra: 'img/bg/terra.webp', diaenoite: 'img/bg/diaenoite.webp', descanso: 'img/bg/descanso.webp', arcapronta: 'img/bg/arcapronta.webp', diluvio: 'img/bg/diluvio.webp', arcacalma: 'img/bg/arcacalma.webp', tenda: 'img/bg/tenda.webp', arca: 'img/bg/arca.webp', arcoiris: 'img/bg/arcoiris.webp', barco: 'img/bg/barco.webp', campo: 'img/bg/campo.webp', casa: 'img/bg/casa.webp', ceu: 'img/bg/ceu.webp', cidade: 'img/bg/cidade.webp', cidadeNoite: 'img/bg/cidadeNoite.webp', cova: 'img/bg/cova.webp', criacao: 'img/bg/criacao.webp', deserto: 'img/bg/deserto.webp', egito: 'img/bg/egito.webp', estabulo: 'img/bg/estabulo.webp', fogo: 'img/bg/fogo.webp', jardim: 'img/bg/jardim.webp', mar: 'img/bg/mar.webp', monte: 'img/bg/monte.webp', muralha: 'img/bg/muralha.webp', noite: 'img/bg/noite.webp', palacio: 'img/bg/palacio.webp', pastores: 'img/bg/pastores.webp', praia: 'img/bg/praia.webp', prisao: 'img/bg/prisao.webp', rio: 'img/bg/rio.webp', tempestade: 'img/bg/tempestade.webp', templo: 'img/bg/templo.webp', trigal: 'img/bg/trigal.webp', vale: 'img/bg/vale.webp' };
 ART.bgImage = key => BGS[key] ? `<image href="${BGS[key]}" x="-52" y="-8" width="824" height="616" preserveAspectRatio="xMidYMid slice"/><rect width="720" height="600" fill="url(#bgfade)" opacity="0"/>` : null;

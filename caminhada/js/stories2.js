@@ -47,13 +47,14 @@
   const ROBE = ['#5f86b8', '#a0703f', '#7a6a52', '#8a4a3a', '#5a7a3a', '#6a5a8a', '#b8862f', '#4a6a7a'];
   const HAIR = ['#2a1a10', '#3a2418', '#4a2e1c', '#5a3a22'];
   /* personagens ilustrados: papel genérico → personagem certo de cada história */
-  const ALIAS = { pescador: 'pedro', anjo: 'gabriel', jovem: 'joao', moca: 'mulher', anciao: 'pastor', profeta: 'elias', rainha: 'ester', herodes: 'saul' };
+  const ALIAS = { pescador: 'pedro', anjo: 'gabriel', jovem: 'joao', moca: 'mulher', anciao: 'pastor', profeta: 'elias', rainha: 'ester', herodes: 'saul', soldado: 'soldadoisrael' };
   const STORY_ALIAS = {
+    cruz: { soldado: 'soldado' },
     sarca: { jovem: 'moises', pastor: 'moises' }, pragas: { profeta: 'moises' }, mar: { profeta: 'moises' }, mana: { profeta: 'moises' }, mandamentos: { profeta: 'moises' },
-    jerico: { jovem: 'homem' }, gideao: { jovem: 'homem' }, sansao: { jovem: 'sansao', moca: 'mulher' }, rute: { moca: 'rute' }, samuel: { menino: 'samuel' },
+    jerico: { jovem: 'josepai' }, gideao: { jovem: 'josepai' }, sansao: { jovem: 'sansao', moca: 'mulher' }, rute: { moca: 'rute' }, samuel: { menino: 'samuel' },
     jonas: { profeta: 'jonas' }, daniel: { profeta: 'daniel' }, fornalha: { jovem: 'daniel' }, ester: { moca: 'ester', rainha: 'ester', anciao: 'mago' },
     magos: { homem: 'mago', jovem: 'mago', mulher: 'maria' }, batismo: { profeta: 'batista' }, zaqueu: { jovem: 'zaqueu' },
-    paulo: { jovem: 'paulo' }, prisao: { jovem: 'paulo' }, naufragio: { jovem: 'paulo' }, templo: { mulher: 'maria', homem: 'josepai' },
+    paulo: { jovem: 'paulo', soldado: 'soldado' }, prisao: { jovem: 'paulo', soldado: 'soldado' }, naufragio: { jovem: 'paulo', soldado: 'soldado' }, templo: { mulher: 'maria', homem: 'josepai' },
   };
   const VARIANTS = { pescador: ['joao', 'homem', 'paulo'], homem: ['josepai', 'pastor', 'jonas'], mulher: ['rute', 'maria'], jovem: ['paulo', 'homem'], moca: ['rute'], menino: ['samuel'] };
   function cast(tok, k, seed, sid, occ = 1) {
@@ -115,7 +116,7 @@
         scene: () => {
           const seed = id.length * 31 + pi * 7;
           let s = ART.bgImage(scene) || (SC[scene] ? SC[scene](seed % 17 + 1) : SC.campo(3));
-          if (flags.includes('i')) s += E('grow', 200, glow(360, 190, 150, '#fff3b0', .7) + `<g data-tap="✨"><g transform="translate(250 80) scale(2.2)">${ICONS(id)}</g></g>`, 900);
+          if (flags.includes('i')) s += ART.bgImage(scene) ? E('grow', 300, glow(360, 170, 170, '#fff3b0', .5, 'pulse') + `<g class="bob" style="transform-origin:360px 170px" data-tap="✨"><circle cx="360" cy="172" r="96" fill="#000" opacity=".18"/><circle cx="360" cy="166" r="96" fill="#fffaf0" stroke="#e2b54a" stroke-width="7"/><circle cx="360" cy="166" r="84" fill="none" stroke="#f3d58a" stroke-width="2"/><g transform="translate(286 92) scale(1.48)">${ICONS(id)}</g></g>` + [[240, 110], [480, 100], [470, 250], [250, 240]].map(([x, y]) => ART.sparkle(x, y, 1.2, '#fff8d8')).join(''), 900) : E('grow', 200, glow(360, 190, 150, '#fff3b0', .7) + `<g data-tap="✨"><g transform="translate(250 80) scale(2.2)">${ICONS(id)}</g></g>`, 900);
           const toks = castStr ? castStr.split(' ').filter(Boolean) : [];
           const n = toks.length, gy = ground[scene] ?? 548, sp = Math.min(170, 600 / Math.max(n, 1)), x0 = 360 - sp * (n - 1) / 2;
           const seen = {};
