@@ -64,6 +64,84 @@ async function vapidKeys() {
   return { pub: pub!, priv: priv! };
 }
 
+/* ---------- lembretes de estudo (3 por dia, chamados pelo pg_cron do banco) ----------
+ * lunch 12:15 · evening 19:40 · night 21:30 (horário de Brasília).
+ * Só vai para quem ainda NÃO estudou hoje — estudou, os próximos do dia não chegam.
+ * Quem silenciou (🔕) não tem aparelho na lista, então não recebe nada. */
+const brDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+const pick = <T,>(arr: T[], seed: number) => arr[Math.abs(seed) % arr.length];
+const cut = (s: string, n = 60) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+// deno-lint-ignore no-explicit-any
+function streakOf(days: string[]): number {
+  const set = new Set(days || []);
+  const DAY = 864e5;
+  let t = Date.now();
+  if (!set.has(brDay(new Date(t)))) t -= DAY; // hoje ainda não estudou: conta até ontem
+  let n = 0;
+  while (set.has(brDay(new Date(t)))) { n++; t -= DAY; }
+  return n;
+}
+// deno-lint-ignore no-explicit-any
+function studyMessage(slot: string, data: any, seed: number) {
+  const song = data?.songs?.[data?.activeSongId] ?? Object.values(data?.songs ?? {})[0] as any;
+  const title = song?.title ? cut(String(song.title), 40) : "";
+  const streak = streakOf(data?.days ?? []);
+  if (slot === "lunch") {
+    const bodies = title
+      ? [`5 minutinhos com “${title}” rendem mais que 1 hora de apostila.`,
+         `Que tal cantar “${title}” enquanto o café esfria? ☕`,
+         `Seu inglês está esperando no refrão de “${title}”.`]
+      : ["5 minutinhos com a música que você ama rendem mais que 1 hora de apostila.",
+         "Escolha uma música que você ama e aprenda o refrão hoje."];
+    return { title: "🎧 Pausa do almoço = pausa do inglês", body: pick(bodies, seed) };
+  }
+  if (slot === "evening") {
+    // curiosidade: uma frase da música dele (de preferência uma que ele errou)
+    const phrases = (song?.phrases ?? []).filter((p: any) => p?.en && p.en.length >= 8 && p.en.length <= 70);
+    const hard = phrases.filter((p: any) => (p.wrong || 0) > 0);
+    const ph = pick(hard.length ? hard : phrases, seed) as any;
+    if (ph?.en) return { title: "🤔 Você lembra o que isso quer dizer?", body: `“${cut(ph.en, 70)}” — toque e confira 🎶` };
+    return { title: "🎤 Hora do seu refrão", body: "Cada música que você canta vira inglês que você entende. Bora?" };
+  }
+  // night: resgate da sequência
+  if (streak >= 2) return { title: `🔥 ${streak} dias seguidos em jogo!`, body: "Sua sequência apaga à meia-noite. Um refrão de 2 minutos salva ela." };
+  if (streak === 1) return { title: "🔥 Ontem você começou. Hoje vira hábito.", body: "Um refrão rapidinho antes de dormir garante o 2º dia." };
+  return { title: "🌙 Um refrão antes de dormir", body: "2 minutos hoje, e amanhã você acorda entendendo mais uma música." };
+}
+async function studyReminders(slot: string) {
+  const sb = await db();
+  const { data: subs, error } = await sb.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth");
+  if (error) throw new Error("banco: " + error.message);
+  if (!subs?.length) return { sent: 0, users: 0 };
+  const ids = [...new Set(subs.map((s: { user_id: string }) => s.user_id))];
+  const states = new Map<string, unknown>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: rows } = await sb.from("user_state").select("user_id, data").in("user_id", ids.slice(i, i + 200));
+    for (const r of rows ?? []) states.set(r.user_id, r.data);
+  }
+  const today = brDay();
+  const seedBase = Math.floor(Date.now() / 864e5);
+  let sent = 0, skipped = 0;
+  for (const uid of ids) {
+    // deno-lint-ignore no-explicit-any
+    const data = states.get(uid as string) as any;
+    if ((data?.days ?? []).includes(today)) { skipped++; continue; } // já estudou hoje
+    const seed = seedBase + [...String(uid)].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const msg = studyMessage(slot, data, seed);
+    const payload = JSON.stringify({ ...msg, url: APP_URL, tag: "study" }); // tag única: um lembrete substitui o anterior
+    for (const s of subs.filter((x: { user_id: string }) => x.user_id === uid)) {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3 * 3600, urgency: "normal" });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) await sb.from("push_subscriptions").delete().eq("id", s.id);
+      }
+    }
+  }
+  return { sent, users: ids.length, skipped };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // diagnóstico: só mostra o TIPO de cada chave e se funcionou (nunca o valor)
@@ -80,7 +158,8 @@ Deno.serve(async (req) => {
     const secret = await getSecret("push_secret");
     if (!secret || req.headers.get("x-refrao-secret") !== secret) return json({ error: "forbidden" }, 403);
     // type: 'message' (padrão) | 'friend' (pedido de amizade) | 'friend_ok' (pedido aceito)
-    const m = await req.json() as { sender: string; receiver: string; body?: string; type?: string };
+    const m = await req.json() as { sender: string; receiver: string; body?: string; type?: string; slot?: string };
+    if (m.type === "study") { webpush.setVapidDetails(APP_URL, pub, priv); return json(await studyReminders(m.slot ?? "lunch")); }
     const sb = await db();
     const [{ data: subs }, { data: prof }] = await Promise.all([
       sb.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", m.receiver).then((r: { error: { message: string } | null }) => { if (r.error) throw new Error("banco: " + r.error.message); return r; }),

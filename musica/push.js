@@ -28,7 +28,7 @@ const Push = (() => {
     return (Notification.permission === 'granted' && await currentSub()) ? 'on' : 'off';
   }
   const TEXT = {
-    on: '✅ Ativadas — você recebe um aviso a cada mensagem nova.',
+    on: '✅ Ativadas — você recebe aviso de mensagem nova e, nos dias em que ainda não estudou, um lembrete para cantar.',
     off: 'Receba um aviso no celular quando chegar mensagem, mesmo com o app fechado.',
     denied: isAndroid
       ? '🚫 Bloqueadas. Para ativar: toque no cadeado 🔒 ao lado do endereço (ou ⋮ → Configurações do site) → Notificações → Permitir. Se instalou o app: Configurações do Android → Apps → Refrão → Notificações.'

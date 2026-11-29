@@ -702,3 +702,26 @@ drop trigger if exists friendships_push on public.friendships;
 create trigger friendships_push after insert or update of status on public.friendships
   for each row execute procedure public.notify_friendship();
 select 'avisos de amizade ativados' as resultado;
+
+-- ---------- Lembretes de estudo (3 por dia) ----------
+-- 12:15 almoço · 19:40 "você lembra?" · 21:30 resgate da sequência 🔥 (horário de Brasília = UTC-3).
+-- A função "notify" só manda para quem ainda não estudou no dia (precisa da versão nova do notify.ts).
+create extension if not exists pg_cron;
+create or replace function public.send_study_reminders(p_slot text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare s text;
+begin
+  select value into s from app_secrets where key = 'push_secret';
+  perform net.http_post(
+    url := 'https://khpterapkxaispzorsav.supabase.co/functions/v1/notify',
+    body := jsonb_build_object('type', 'study', 'slot', p_slot),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-refrao-secret', s),
+    timeout_milliseconds := 60000);
+end;
+$$;
+revoke all on function public.send_study_reminders(text) from public, anon, authenticated;
+select cron.unschedule(jobname) from cron.job where jobname in ('refrao_lembrete_almoco', 'refrao_lembrete_noite', 'refrao_lembrete_resgate');
+select cron.schedule('refrao_lembrete_almoco',  '15 15 * * *', $$select public.send_study_reminders('lunch')$$);
+select cron.schedule('refrao_lembrete_noite',   '40 22 * * *', $$select public.send_study_reminders('evening')$$);
+select cron.schedule('refrao_lembrete_resgate', '30 0 * * *',  $$select public.send_study_reminders('night')$$);
+select 'lembretes de estudo agendados' as resultado;

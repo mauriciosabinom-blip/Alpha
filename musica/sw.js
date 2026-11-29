@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir mesmo sem internet (o estudo funciona offline).
-const CACHE = 'refrao-v55';
+const CACHE = 'refrao-v56';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -23,8 +23,9 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     await self.registration.showNotification(d.title || '💬 Nova mensagem no Refrão', {
       body: d.body || '', tag: d.tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' },
-      requireInteraction: true,                 // fica na tela até a pessoa ver (onde o aparelho permitir)
-      vibrate: [300, 150, 300, 150, 600]        // vibração longa (Android; o iPhone usa a dele)
+      // mensagem de amigo fica na tela até a pessoa ver; lembrete de estudo é discreto (some sozinho)
+      requireInteraction: d.tag !== 'study',
+      vibrate: d.tag === 'study' ? [120, 80, 120] : [300, 150, 300, 150, 600] // (Android; o iPhone usa a dele)
     });
     // número no ícone do app (quando o aparelho permite)
     try { const n = (await self.registration.getNotifications()).length; if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n); } catch (err) {}
