@@ -58,9 +58,23 @@ const SOUND = (() => {
       setTimeout(fin, text.split(' ').length * 650 + 4000);
     } catch { onend && onend(); }
   }
+  /* vozes engraçadas dos bichos quando a criança toca neles (gravadas com o Gemini) */
+  const FALAS = { 'Mé!': 'me', 'Mééé!': 'meee', 'Méééé!': 'meeee', 'Zzz...': 'zzz', 'Roar!': 'roar', 'Rooooar!': 'rooooar', 'Ióóó!': 'iooo', 'Muuu!': 'muuu', 'Fuuun!': 'fuuun',
+    'Blub!': 'blub', 'Blub blub!': 'blubblub', 'Que água fresquinha!': 'aguafresquinha', 'Pula, pula!': 'pulapula', 'Eu sou o coelho!': 'eusouocoelho', 'Piu piu!': 'piupiu', 'Pruu!': 'pruu',
+    'Que cores!': 'quecores', 'Daqui eu vejo tudo!': 'daquieuvejotudo', 'Cabe a gente?': 'cabeagente', 'Girafa! Gostei do nome.': 'girafagosteidonome', 'Ssssss...': 'ssss' };
+  function fala(txt) {
+    const n = FALAS[txt]; if (!on || !n) return false;
+    try {
+      const a = new Audio(`audio/falas/${n}.mp3`), nar = audio;
+      if (nar) nar.volume = .3;
+      a.onended = a.onerror = () => { if (nar) nar.volume = 1; };
+      a.play().catch(() => { if (nar) nar.volume = 1; });
+      return true;
+    } catch { return false; }
+  }
   function stop() { try { if (audio) { audio.pause(); audio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch { } }
   function toggle() { on = !on; try { localStorage.setItem('caminhada.som', JSON.stringify(on)); } catch { } if (!on) stop(); return on; }
-  return { play, speak, stop, toggle, get on() { return on; }, unlock: ac };
+  return { play, speak, stop, toggle, fala, get on() { return on; }, unlock: ac };
 })();
 
 /* =========================================================
@@ -234,7 +248,7 @@ const PLAYER = (() => {
       if (moved) return;
       const t = e.target.closest('[data-tap]'); if (!t || !cur || !cur.contains(t)) return;
       const txt = t.dataset.tap;
-      SOUND.play('pop');
+      if (!SOUND.fala(txt)) SOUND.play('pop');
       if (!reduce) {
         if (t.classList.contains('hop')) t.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-26px)', offset: .4 }, { transform: 'translateY(0)', offset: .75 }, { transform: 'translateY(-6px)', offset: .87 }, { transform: 'translateY(0)' }], { duration: 620, easing: 'ease-out' });
         else { t.style.transformBox = 'fill-box'; t.style.transformOrigin = '50% 50%'; t.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', offset: .4 }, { transform: 'scale(.95)', offset: .7 }, { transform: 'scale(1)' }], { duration: 520 }); }

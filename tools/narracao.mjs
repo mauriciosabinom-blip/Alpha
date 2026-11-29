@@ -12,7 +12,7 @@ const MAX = +(process.env.MAX_AUDIOS || 9999);
 const SO = (process.env.SO_HISTORIAS || '').split(',').filter(Boolean);
 // MODO=historia: 1 pedido por história inteira (cabe na cota grátis, ~10 pedidos/dia) e o áudio é cortado nos silêncios
 const MODO = process.env.MODO || 'historia';
-const MODELOS = (process.env.MODELOS || 'gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts').split(',');
+const MODELOS = (process.env.MODELOS || 'gemini-3.8-flash-tts,gemini-2.5-flash-preview-tts').split(',');
 const ESTILO = process.env.ESTILO || 'Leia em português do Brasil como uma mãe carinhosa contando uma história bíblica para o filho pequeno antes de dormir. Voz doce, calma e acolhedora, com um sorriso na voz. Ritmo tranquilo, pausas naturais entre as frases, emoção verdadeira nos momentos especiais e encantamento quando algo bonito acontece. Nada robótico. Leia somente o texto abaixo, sem acrescentar nada:';
 
 // carrega as histórias do próprio app
@@ -23,17 +23,17 @@ for (const f of ['art', 'char', 'sprites', 'icons', 'data', 'stories', 'stories2
 const { STORIES, STORY_DATA } = vm.runInContext('({ STORIES, STORY_DATA })', ctx);
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));
-let modelo = 0;
+let modelo = 0, TAXA = '24000';
 class Cota extends Error { }
 
-async function falar(texto) {
+async function falar(texto, extra = '') {
   for (let tent = 0; tent < 4; tent++) {
     const m = MODELOS[modelo];
     const r = await fetch(`${BASE}/v1beta/models/${m}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `${ESTILO}\n\n${texto}` }] }],
+        contents: [{ role: 'user', parts: [{ text: `## Style:\n${ESTILO}${extra}\n\n## Transcript:\n${texto}` }] }],
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOZ } } } },
       }),
     });
@@ -45,8 +45,8 @@ async function falar(texto) {
     }
     if (!r.ok) { const t = await r.text(); console.log(`erro ${r.status}: ${t.slice(0, 300)}`); await dorme(5000); continue; }
     const j = await r.json();
-    const d = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
-    if (d) return Buffer.from(d, 'base64');
+    const inl = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+    if (inl?.data) { const m = /rate=(\d+)/.exec(inl.mimeType || ''); TAXA = m ? m[1] : '24000'; let b = Buffer.from(inl.data, 'base64'); if (b.slice(0, 4).toString() === 'RIFF') b = b.slice(44); return b; }
     console.log('resposta sem áudio, tentando de novo'); await dorme(3000);
   }
   throw new Error('não consegui gerar este áudio');
@@ -54,7 +54,7 @@ async function falar(texto) {
 
 function salvarMp3(pcm, destino) {
   fs.writeFileSync('/tmp/voz.pcm', pcm);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', '/tmp/voz.pcm',
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', '/tmp/voz.pcm',
     '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse',
     '-codec:a', 'libmp3lame', '-b:a', '64k', destino]);
 }
@@ -77,7 +77,7 @@ function silencios(wav) {
 }
 function separar(pcm, destinos) {
   fs.writeFileSync('/tmp/hist.pcm', pcm);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', '/tmp/hist.pcm', '/tmp/hist.wav']);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', '/tmp/hist.pcm', '/tmp/hist.wav']);
   const r = require_silences('/tmp/hist.wav');
   const precisa = destinos.length - 1;
   if (r.length < precisa) return false;
@@ -109,9 +109,10 @@ try {
     const itens = d.panels.map((p, i) => [`${dir}/${i + 1}.mp3`, p.text]).concat([[`${dir}/fim.mp3`, d.lesson]]);
     if (MODO === 'historia' && itens.some(([a]) => !fs.existsSync(a))) {
       if (feitos >= MAX) throw new Cota('limite desta rodada');
-      const texto = 'Leia cada parágrafo abaixo e faça uma pausa bem longa, de uns três segundos, em silêncio, entre um parágrafo e o próximo.\n\n' + itens.map(([, t]) => t).join('\n\n');
+      const texto = itens.map(([, t]) => t).join('\n\n');
+      const pausa = ' Entre um parágrafo e o próximo, faça uma pausa longa de uns três segundos em silêncio.';
       let ok = false;
-      for (let t = 0; t < 2 && !ok; t++) { ok = separar(await falar(texto), itens.map(([a]) => a)); feitos++; if (!ok) console.log(`  pausas não bateram em ${s.id}, tentando de novo`); }
+      for (let t = 0; t < 2 && !ok; t++) { ok = separar(await falar(texto, pausa), itens.map(([a]) => a)); feitos++; if (!ok) console.log(`  pausas não bateram em ${s.id}, tentando de novo`); }
       if (ok) console.log(`✓ ${s.id} (${itens.length} partes)`); else console.log(`✗ ${s.id}: não consegui separar, fica para a próxima`);
       await dorme(+(process.env.PAUSA_MS || 7000));
       continue;
