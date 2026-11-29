@@ -131,6 +131,8 @@ const PLAYER = (() => {
     b.style.setProperty('--tx', Math.min(Math.max(18, cx - left), bw - 18) + 'px');
     if (!reduce) b.animate([{ opacity: 0, transform: 'scale(.6) translateY(8px)' }, { opacity: 1, transform: 'scale(1.04)', offset: .7 }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
     bubbles.set(key, b);
+    const hop = target.querySelector && target.querySelector('.hop');
+    if (hop && !reduce) hop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px) scaleY(1.02)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-3px)' }, { transform: 'translateY(0)' }], { duration: 900, easing: 'ease-in-out' });
     if (o.dur) setTimeout(() => { if (bubbles.get(key) === b) { b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).onfinish = () => b.remove(); bubbles.delete(key); } }, o.dur);
   }
 
@@ -141,7 +143,8 @@ const PLAYER = (() => {
     const stage = $('#pl-stage');
     const el = document.createElement('div');
     el.className = 'panel';
-    el.innerHTML = `<svg viewBox="0 0 720 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${meta.title}, quadro ${i + 1}">${ART.DEFS}${p.scene()}</svg>`;
+    const cams = ['camIn', 'camL', 'camR', 'camUp'];
+    el.innerHTML = `<svg viewBox="0 0 720 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${meta.title}, quadro ${i + 1}">${ART.DEFS}<g class="cam ${cams[i % cams.length]}${p.dim ? ' dim' : ''}">${p.scene()}</g></svg>`;
     const old = cur; cur = el;
     stage.insertBefore(el, $('#pl-bubbles'));
     if (old) {

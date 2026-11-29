@@ -114,7 +114,7 @@
           });
           return s;
         },
-        text,
+        text, dim: ['noite', 'cidadeNoite', 'cova', 'prisao', 'tempestade'].includes(scene),
         says: says.map(([i, t], k) => [`#c${i}`, t, 1300 + k * 3200]),
       })),
     };
@@ -126,293 +126,464 @@
 
   /* ================= ANTIGO TESTAMENTO ================= */
   add('babel', 'Deus resiste ao orgulho e ajuda quem é humilde.', 'Ali Deus confundiu a língua de toda a terra e espalhou as pessoas.', 'Gênesis 11:9', [
-    ['deserto', 'construtores mulher', 'Depois do dilúvio, todas as pessoas falavam a mesma língua. Elas se juntaram numa planície e tiveram uma ideia.', [[0, 'Vamos construir uma torre até o céu!']]],
-    ['deserto', 'construtores', 'Queriam ficar famosas e mostrar que não precisavam de Deus. Fizeram tijolos e a torre foi subindo, cada vez mais alta.', [[0, 'Mais tijolos!']], 'i'],
-    ['deserto', 'construtores mulher!', 'Mas Deus viu o orgulho do coração deles e confundiu as línguas. De repente, ninguém entendia mais ninguém!', [[0, 'Blá-blá?'], [1, 'Glub-glub?']]],
-    ['campo', 'homem mulher menino menina', 'A obra parou, e as famílias se espalharam pelo mundo inteiro. Aquela cidade ficou conhecida como Babel.'],
-  ]);
+    ['campo', 'homem mulher menino menina', 'Depois do dilúvio, a família de Noé cresceu, cresceu... e virou um povo enorme! E todo mundo falava a mesma língua.'],
+    ['deserto', 'construtores mulher', 'Eles andaram até chegar a uma planície grande, numa terra chamada Sinar. Ali resolveram parar e morar.', [[0, 'Que lugar bom para uma cidade!']]],
+    ['deserto', 'construtores', 'Alguém teve uma ideia: "Vamos fazer tijolos e queimar no fogo!" Logo, havia tijolos para todo lado.', [[0, 'Mais tijolos, pessoal!']]],
+    ['deserto', 'construtores menino>', 'Mas o coração deles ficou cheio de orgulho. Eles disseram: "Vamos construir uma torre que chegue até o céu, para ficarmos famosos!"', [[1, 'Até o céu? Uau!']], 'i'],
+    ['deserto', 'construtores mulher', 'A torre foi subindo, subindo... Eles queriam mostrar que eram grandes e que não precisavam de Deus.'],
+    ['deserto', 'construtores! mulher!', 'Deus viu o que estavam fazendo. Então, de repente, cada um começou a falar uma língua diferente!', [[0, 'Blá-blá-blá?'], [1, 'Glub-glub?']]],
+    ['deserto', 'construtores~ menino!', 'Um pedia tijolo e o outro entregava água. Ninguém entendia mais ninguém! A obra parou.', [[1, 'O que ele disse?']]],
+    ['campo', 'homem mulher menino menina', 'As famílias se espalharam pelo mundo inteiro, cada uma com a sua língua. Aquele lugar ficou conhecido como Babel, que quer dizer "confusão".'],
+  ], ['Por que as pessoas quiseram construir a torre?', 'O que é ser humilde?']);
   add('abraao', 'Confiar em Deus é seguir em frente mesmo sem ver o caminho inteiro.', 'Abraão creu em Deus, e isso foi considerado como justiça.', 'Gênesis 15:6', [
-    ['campo', 'abraao sara', 'Abrão morava em Harã com sua esposa Sarai. Um dia, Deus falou com ele.', [[0, 'Senhor, estou ouvindo!']]],
-    ['deserto', 'abraao sara burro', 'Deus disse: "Saia da sua terra e vá para o lugar que eu vou mostrar. Eu vou abençoar você!" E Abrão obedeceu.'],
-    ['noite', 'abraao', 'Numa noite, Deus levou Abrão para fora da tenda: "Olhe para o céu e conte as estrelas, se puder. Assim será a sua família!"', [[0, 'São tantas!']], 'i'],
-    ['noite', 'abraao sara', 'Abrão ainda não tinha filhos, mas creu na promessa. Deus mudou seu nome para Abraão: pai de muitas nações.'],
-  ]);
+    ['campo', 'abraao sara', 'Há muito tempo, morava em Harã um homem chamado Abrão, com sua esposa Sarai. Eles eram ricos, mas não tinham filhos.'],
+    ['campo', 'abraao', 'Um dia, Deus falou com Abrão: "Saia da sua terra e vá para o lugar que eu vou mostrar. Vou abençoar você e, por meio de você, o mundo inteiro!"', [[0, 'Senhor, estou ouvindo!']]],
+    ['campo', 'abraao sara', 'Abrão nem sabia para onde ia! Mas confiou em Deus. Ele e Sarai arrumaram tudo: tendas, ovelhas, camelos...', [[1, 'Para onde vamos, Abrão?'], [0, 'Para onde Deus mandar!']]],
+    ['deserto', 'abraao sara burro', 'Foi uma viagem longa pelo deserto, dia após dia. O sol era quente e o caminho, difícil.'],
+    ['campo', 'abraao#', 'Quando chegaram à terra de Canaã, Deus disse: "Esta terra eu vou dar à sua família." Abrão construiu um altar e agradeceu a Deus.'],
+    ['noite', 'abraao', 'Mas Abrão ficou pensando: "Como vou ter uma família, se não tenho nem um filho?" Numa noite, Deus o chamou para fora da tenda.'],
+    ['noite', 'abraao!', 'Deus disse: "Olhe para o céu e conte as estrelas, se puder. Assim será a sua família!"', [[0, 'São tantas!']], 'i'],
+    ['noite', 'abraao sara', 'Abrão creu na promessa. E Deus mudou o nome dele para Abraão, que quer dizer "pai de muitas nações", e o de Sarai para Sara.'],
+  ], ['Você confiaria em Deus mesmo sem saber o caminho?', 'Quantas estrelas você acha que existem?']);
   add('isaque', 'Deus sempre cumpre suas promessas, no tempo certo dele.', 'Existe alguma coisa difícil demais para o Senhor?', 'Gênesis 18:14', [
-    ['deserto', 'abraao sara', 'Abraão e Sara já estavam bem velhinhos. Três visitantes disseram: "No ano que vem, Sara terá um filho!" Sara riu baixinho.', [[1, 'Eu? Nessa idade?']]],
-    ['casa', 'abraao sara isaque', 'E aconteceu! Nasceu um menino, e eles o chamaram de Isaque, que quer dizer "riso". A casa se encheu de alegria.', [[1, 'Deus me fez sorrir!']]],
-    ['campo', 'abraao isaque ovelha', 'Isaque cresceu, e Abraão aprendeu a confiar em Deus em tudo, até nos momentos mais difíceis.', [[1, 'Pai, eu te amo!']]],
-    ['monte', 'abraao isaque', 'Deus provou que Ele mesmo cuida e providencia. Abraão chamou aquele lugar de "O Senhor proverá".'],
-  ]);
+    ['deserto', 'abraao sara', 'Os anos passaram. Abraão já tinha quase cem anos, e Sara, noventa. E nada do filho prometido...'],
+    ['deserto', 'abraao anjo anjo', 'Num dia bem quente, Abraão viu três visitantes chegando. Correu para recebê-los com água, pão fresquinho e comida gostosa.', [[0, 'Fiquem, descansem aqui!']]],
+    ['deserto', 'anjo> abraao', 'Um dos visitantes era o próprio Senhor. Ele disse: "Daqui a um ano, Sara terá um filho!"'],
+    ['casa', 'sara!', 'Sara estava escutando atrás da porta da tenda e riu baixinho: "Eu, tão velhinha, vou ter um bebê?"', [[0, 'Hihihi... será?']]],
+    ['deserto', 'anjo> abraao', 'Mas Deus perguntou: "Por que Sara riu? Existe alguma coisa difícil demais para o Senhor?"', [], 'i'],
+    ['casa', 'abraao sara isaque', 'E no tempo certinho, aconteceu! Nasceu um menino, e eles o chamaram de Isaque, que quer dizer "riso".', [[1, 'Deus me fez sorrir!']]],
+    ['campo', 'abraao isaque ovelha', 'Isaque cresceu cheio de alegria, brincando entre as ovelhas, e Abraão o ensinava a amar a Deus.', [[1, 'Pai, conta de novo das estrelas!']]],
+    ['monte', 'abraao isaque', 'Abraão aprendeu que Deus cuida de tudo e providencia o que precisamos. Ele chamou um monte de "O Senhor proverá".'],
+  ], ['Por que Sara riu?', 'Qual promessa de Deus você está esperando?']);
   add('jaco', 'Deus está com você em todo lugar, até quando você nem percebe.', 'Estou com você e vou cuidar de você aonde quer que você vá.', 'Gênesis 28:15', [
-    ['deserto', 'jaco', 'Jacó precisou fugir de casa e viajar sozinho para longe. Quando a noite chegou, ele dormiu no chão, com uma pedra de travesseiro.'],
-    ['noite', 'anjo anjo', 'Então Jacó sonhou: uma escada ia da terra até o céu, e anjos subiam e desciam por ela.', [], 'i'],
-    ['noite', 'jaco', 'No alto estava o Senhor, que disse: "Eu estou com você e vou cuidar de você aonde você for!"', [[0, 'Deus estava aqui e eu não sabia!']]],
-    ['deserto', 'jaco', 'De manhã, Jacó chamou aquele lugar de Betel, que quer dizer "Casa de Deus", e seguiu viagem cheio de esperança.'],
-  ]);
+    ['casa', 'jaco homem&', 'Jacó, filho de Isaque, tinha um irmão gêmeo chamado Esaú. Os dois brigaram, e Esaú ficou muito bravo.'],
+    ['deserto', 'jaco~ mulher', 'A mãe deles disse: "Jacó, vá para a casa do seu tio, bem longe, até seu irmão se acalmar."', [[1, 'Vá com Deus, meu filho.']]],
+    ['deserto', 'jaco~', 'Jacó saiu sozinho pela estrada. Andou o dia inteiro. Quando o sol se pôs, não havia casa nem cama em lugar nenhum.'],
+    ['noite', 'jaco', 'Ele pegou uma pedra, usou como travesseiro e deitou no chão, olhando as estrelas. Estava cansado e com medo.'],
+    ['noite', 'anjo anjo', 'Então Jacó sonhou: uma escada enorme ia da terra até o céu, toda brilhante, e anjos subiam e desciam por ela!', [], 'i'],
+    ['noite', 'jaco!', 'No alto da escada estava o Senhor, que disse: "Eu sou o Deus de Abraão e de Isaque. Estou com você e vou cuidar de você aonde você for!"', [[0, 'Deus está comigo!']]],
+    ['deserto', 'jaco', 'Jacó acordou assustado e feliz: "Deus estava aqui, e eu nem sabia!"', [[0, 'Este lugar é a casa de Deus!']]],
+    ['deserto', 'jaco#', 'Ele colocou a pedra em pé como lembrança e chamou o lugar de Betel, "Casa de Deus". Depois seguiu viagem, sem medo.'],
+  ], ['Onde você se sente perto de Deus?', 'Deus está com você até quando você está com medo?']);
   add('jose-tunica', 'A inveja machuca, mas Deus continua cuidando de quem é fiel.', 'Onde há inveja, há confusão e todo tipo de maldade.', 'Tiago 3:16', [
-    ['campo', 'anciao jose', 'Jacó tinha doze filhos, mas amava muito José. Por isso deu a ele uma túnica linda, de muitas cores.', [[1, 'Obrigado, pai!']], 'i'],
-    ['campo', 'jose irmaos', 'José contou aos irmãos que tinha sonhado que eles se curvavam diante dele. Os irmãos ficaram com raiva e inveja.', [[1, 'Quem ele pensa que é?']]],
-    ['deserto', 'irmaos jose', 'Um dia, longe de casa, os irmãos pegaram José, tiraram sua túnica e o venderam para comerciantes que iam para o Egito.', [[1, 'Por favor, não!']]],
-    ['egito', 'jose', 'José foi levado para muito longe. Mas ele não estava sozinho: Deus estava com José.'],
-  ]);
+    ['campo', 'anciao irmaos', 'Jacó cresceu e teve doze filhos! Eles cuidavam de muitas ovelhas no campo.'],
+    ['campo', 'anciao jose', 'Mas Jacó amava de um jeito especial o filho José. E deu a ele um presente lindo: uma túnica de muitas cores!', [[1, 'Obrigado, pai! É linda!']], 'i'],
+    ['campo', 'jose irmaos', 'Os irmãos olharam aquela túnica e sentiram inveja. Eles nem conseguiam falar com José de um jeito gentil.', [[1, 'Hmpf! Olha ele todo bonito...']]],
+    ['campo', 'jose> irmaos', 'Um dia, José contou um sonho: "Sonhei que os feixes de trigo de vocês se curvavam diante do meu!"', [[1, 'Quem ele pensa que é?']]],
+    ['campo', 'anciao jose', 'Jacó mandou José levar comida para os irmãos, que estavam longe, cuidando das ovelhas.', [[0, 'Vá ver se seus irmãos estão bem.']]],
+    ['deserto', 'irmaos jose', 'Quando os irmãos o viram chegando, combinaram uma maldade. Tiraram a túnica dele e o jogaram num poço vazio!', [[1, 'Socorro! Me tirem daqui!']]],
+    ['deserto', 'irmaos homem burro', 'Passaram comerciantes indo para o Egito. Os irmãos venderam José por vinte moedas de prata.'],
+    ['egito', 'jose', 'José foi levado para muito longe de casa, para um país estranho. Mas ele não estava sozinho: Deus estava com José.', [[0, 'Deus, eu confio em ti.']]],
+  ], ['O que é inveja?', 'Como podemos ficar felizes quando alguém ganha um presente?']);
   add('jose-egito', 'Perdoar é mais forte do que se vingar.', 'Vocês planejaram o mal contra mim, mas Deus o transformou em bem.', 'Gênesis 50:20', [
-    ['palacio', 'farao josegov', 'No Egito, Deus deu a José sabedoria para explicar os sonhos do faraó: viriam sete anos de fartura e sete anos de fome.', [[1, 'Guardem comida agora!']]],
-    ['egito', 'josegov farao', 'O faraó colocou José como governador do Egito. Ele guardou muito trigo nos anos bons.', [], 'i'],
-    ['palacio', 'josegov irmaos', 'Quando a fome chegou, os irmãos de José vieram comprar comida. Eles nem reconheceram o irmão!'],
-    ['palacio', 'josegov irmaos', 'José chorou e disse: "Eu sou José, o irmão de vocês! Eu perdoo vocês." E a família inteira foi salva.', [[0, 'Eu sou José!']]],
-  ]);
+    ['prisao', 'jose', 'No Egito, José trabalhou muito e sempre foi honesto. Mesmo quando foi preso injustamente, continuou confiando em Deus.'],
+    ['palacio', 'farao~', 'Um dia, o faraó teve sonhos estranhos: sete vacas magrinhas comiam sete vacas gordas! Ninguém sabia explicar.', [[0, 'O que isso quer dizer?']]],
+    ['palacio', 'farao josegov>', 'Chamaram José. Ele disse: "Deus está avisando: vão vir sete anos de muita comida e depois sete anos de fome."', [[1, 'Guardem comida agora!']]],
+    ['palacio', 'farao* josegov', 'O faraó ficou impressionado e colocou José como governador de todo o Egito!', [[0, 'Ninguém é sábio como você!']], 'i'],
+    ['trigal', 'josegov', 'Nos anos bons, José guardou trigo em celeiros enormes. Quando a fome chegou, o Egito tinha comida para todos.'],
+    ['palacio', 'josegov irmaos', 'Lá longe, a família de José também passava fome. Os irmãos foram ao Egito comprar comida. Eles se curvaram diante do governador... sem saber que era José!'],
+    ['palacio', 'josegov irmaos', 'José reconheceu os irmãos. Viu que estavam arrependidos. Então chorou muito e disse: "Eu sou José, o irmão de vocês!"', [[0, 'Eu sou José!']]],
+    ['palacio', 'josegov irmaos', 'Os irmãos ficaram com medo. Mas José disse: "Eu perdoo vocês. Deus transformou o mal em bem!" E abraçou cada um.', [[0, 'Eu perdoo vocês.']]],
+    ['egito', 'anciao josegov', 'José mandou buscar o pai, Jacó, e toda a família foi morar no Egito, onde havia comida. Que reencontro feliz!'],
+  ], ['Por que José perdoou os irmãos?', 'Tem alguém que você precisa perdoar?']);
   add('moises-cesto', 'Deus protege os pequenos e tem planos para cada vida.', 'Ela o chamou de Moisés, porque disse: "Eu o tirei das águas".', 'Êxodo 2:10', [
-    ['egito', 'farao& soldado', 'No Egito, o faraó tinha medo do povo de Israel e deu uma ordem muito má contra os bebês meninos.'],
-    ['casa', 'mulher miria cestinho', 'Uma mãe escondeu seu bebê por três meses. Depois fez um cesto bem vedado e o colocou no rio Nilo, entre os juncos.'],
-    ['rio', 'miria cestinho', 'A irmã dele, Miriã, ficou olhando de longe para ver o que ia acontecer com o irmãozinho.', [[0, 'Deus, cuida dele!']]],
-    ['rio', 'princesa cestinho miria', 'A princesa do Egito encontrou o cesto e teve compaixão. Ela adotou o bebê e o chamou de Moisés.', [[2, 'Conheço alguém para cuidar dele!']]],
-  ]);
+    ['egito', 'homem~ mulher~', 'Muitos anos depois, a família de Jacó tinha virado um povo enorme no Egito: o povo de Israel. Mas um novo faraó os fez escravos.'],
+    ['palacio', 'farao& soldado', 'O faraó tinha medo daquele povo crescer demais. Então deu uma ordem muito má contra os bebês meninos.', [[0, 'Eu mando aqui!']]],
+    ['casa', 'mulher# miria', 'Uma mãe israelita teve um menino lindo. Ela o escondeu em casa por três meses, sem deixar ninguém descobrir.'],
+    ['casa', 'mulher miria cestinho', 'Quando não dava mais para esconder, ela fez um cesto de junco, passou piche para não entrar água e colocou o bebê dentro.', [[1, 'Ele vai ficar bem, mamãe?']]],
+    ['rio', 'miria cestinho', 'Ela deixou o cesto boiando no rio Nilo, entre os juncos. A irmã dele, Miriã, ficou escondida olhando.', [[0, 'Deus, cuida dele!']], 'i'],
+    ['rio', 'princesa cestinho', 'Então a princesa do Egito desceu ao rio para tomar banho e viu o cesto. Quando abriu, o bebê começou a chorar.', [[0, 'Que bebê lindo!']]],
+    ['rio', 'princesa cestinho miria', 'Miriã correu e perguntou: "Quer que eu chame uma mulher para cuidar dele?" E chamou a própria mãe do bebê!', [[2, 'Conheço alguém para cuidar dele!']]],
+    ['palacio', 'princesa cestinho', 'A princesa adotou o menino e deu a ele o nome de Moisés, que quer dizer "tirado das águas". Deus tinha um grande plano para ele.'],
+  ], ['Como Deus protegeu o bebê Moisés?', 'Como Miriã foi corajosa?']);
   add('sarca', 'Quando Deus chama, Ele também capacita.', 'Eu serei com você.', 'Êxodo 3:12', [
-    ['deserto', 'pastor ovelha ovelha', 'Moisés cresceu e foi morar no deserto, onde cuidava das ovelhas do sogro.'],
-    ['monte', 'pastor!', 'Um dia, ele viu um arbusto pegando fogo, mas o arbusto não queimava!', [[0, 'Que coisa estranha!']], 'i'],
-    ['monte', 'pastor#', 'Deus falou do meio do fogo: "Tire as sandálias, este lugar é santo. Vá ao faraó e liberte o meu povo!"'],
-    ['monte', 'pastor~', 'Moisés ficou com medo e achou que não ia conseguir. Mas Deus prometeu: "Eu estarei com você."', [[0, 'Eu irei, Senhor.']]],
-  ]);
+    ['palacio', 'jovem princesa', 'Moisés cresceu no palácio do faraó, mas nunca esqueceu que era do povo de Israel.'],
+    ['deserto', 'jovem~', 'Um dia ele teve que fugir do Egito e foi morar bem longe, no deserto de Midiã.'],
+    ['deserto', 'pastor ovelha ovelha', 'Lá, Moisés casou e virou pastor. Durante quarenta anos cuidou das ovelhas do sogro.'],
+    ['monte', 'pastor! ovelha', 'Um dia, perto do monte de Deus, ele viu algo estranho: um arbusto pegando fogo, mas que não queimava!', [[0, 'Que coisa estranha!']], 'i'],
+    ['monte', 'pastor#', 'Do meio do fogo, Deus chamou: "Moisés! Moisés! Tire as sandálias, porque este lugar é santo."', [[0, 'Aqui estou!']]],
+    ['monte', 'pastor', 'Deus disse: "Eu vi o sofrimento do meu povo no Egito. Vá ao faraó e tire o meu povo de lá!"'],
+    ['monte', 'pastor~', 'Moisés ficou com medo: "Quem sou eu para fazer isso? E eu nem falo direito!"', [[0, 'Eu não consigo, Senhor...']]],
+    ['monte', 'pastor^', 'Mas Deus prometeu: "Eu estarei com você! E seu irmão Arão vai ajudar." Moisés pegou seu cajado e partiu para o Egito.', [[0, 'Eu irei, Senhor!']]],
+  ], ['Por que Moisés ficou com medo?', 'Quando você sente medo, o que Deus diz?']);
   add('pragas', 'Ninguém é mais forte do que Deus.', 'Deixe o meu povo ir para que me adore.', 'Êxodo 8:1', [
-    ['palacio', 'profeta> farao&', 'Moisés e Arão foram até o faraó e disseram: "Assim diz o Senhor: deixe o meu povo ir!"', [[1, 'Não vou deixar!']]],
-    ['rio', 'farao! soldado!', 'O faraó não quis obedecer. Então vieram as pragas: a água do rio virou sangue, e depois sapos apareceram por todo lado!', [[0, 'Sapos na minha cama?!']], 'i'],
-    ['egito', 'homem~ mulher~', 'Vieram piolhos, moscas, granizo, gafanhotos e escuridão. Mas o coração do faraó continuava duro.'],
-    ['noite', 'farao~ profeta', 'Depois da décima praga, o faraó finalmente disse: "Vão embora!" O povo de Deus estava livre.', [[0, 'Podem ir!']]],
-  ]);
+    ['palacio', 'profeta> farao&', 'Moisés e seu irmão Arão entraram no palácio e disseram: "Assim diz o Senhor: deixe o meu povo ir!"', [[1, 'Não vou deixar!']]],
+    ['palacio', 'farao&', 'O faraó ficou bravo e fez o povo trabalhar ainda mais. Ele achava que era mais forte que Deus.', [[0, 'Quem é esse Deus?']]],
+    ['rio', 'farao! soldado!', 'Então Deus mostrou o seu poder. Primeiro, a água do rio Nilo virou vermelha como sangue!'],
+    ['rio', 'farao! soldado', 'Depois vieram sapos! Sapos na cozinha, sapos na cama, sapos no trono do faraó!', [[0, 'Sapos na minha cama?!']], 'i'],
+    ['egito', 'homem~ mulher~', 'Vieram piolhos, moscas, doenças nos animais, feridas, granizo e uma nuvem de gafanhotos que comeu tudo.'],
+    ['noite', 'farao~', 'Depois, três dias de escuridão total no Egito! Mas onde o povo de Deus morava, havia luz.'],
+    ['noite', 'farao~ profeta', 'Depois da décima praga, a mais triste de todas, o faraó finalmente chamou Moisés: "Vão embora! Saiam do Egito!"', [[0, 'Podem ir!']]],
+    ['deserto', 'homem* mulher* menino* ovelha', 'E o povo de Israel saiu do Egito, livre, cantando e levando suas famílias e seus animais.'],
+  ], ['Por que o faraó não queria obedecer?', 'O que essa história mostra sobre o poder de Deus?']);
   add('mar', 'Quando não há saída, Deus abre um caminho.', 'O Senhor lutará por vocês; fiquem tranquilos.', 'Êxodo 14:14', [
-    ['deserto', 'homem~ mulher~ menino!', 'O povo saiu do Egito, mas o faraó mudou de ideia e mandou seu exército atrás deles. Na frente, só havia o mar!'],
-    ['praia', 'profeta^', 'Moisés levantou o cajado sobre o mar, e Deus mandou um vento forte. As águas se abriram como duas paredes!', [[0, 'Não tenham medo!']], 'i'],
-    ['praia', 'homem* mulher* menina* ovelha', 'O povo atravessou pelo chão seco, no meio do mar. Ninguém se molhou!'],
-    ['praia', 'profeta^ mulher^ menino*', 'Quando todos chegaram do outro lado, as águas voltaram. O povo cantou e dançou para agradecer a Deus.', [[1, 'Cantem ao Senhor!']]],
-  ]);
+    ['deserto', 'homem* mulher* menino*', 'O povo de Deus saiu do Egito! De dia, uma nuvem mostrava o caminho; de noite, uma coluna de fogo iluminava tudo.'],
+    ['palacio', 'farao&', 'Mas o faraó se arrependeu: "Quem vai trabalhar para nós agora?" E mandou seu exército com carros de guerra atrás deles.', [[0, 'Tragam eles de volta!']]],
+    ['praia', 'homem~ mulher~ menino!', 'O povo chegou à beira do Mar Vermelho. Na frente, só água. Atrás, o exército chegando!', [[2, 'Estamos presos!']]],
+    ['praia', 'profeta>', 'Moisés disse: "Não tenham medo! Fiquem firmes e vejam o que Deus vai fazer. O Senhor vai lutar por vocês!"'],
+    ['praia', 'profeta^', 'Moisés levantou o cajado sobre o mar. Deus mandou um vento forte a noite inteira, e as águas se abriram como duas paredes!', [[0, 'Vejam o poder de Deus!']], 'i'],
+    ['praia', 'homem* mulher* menina* ovelha', 'O povo atravessou pelo meio do mar, pisando em chão seco. Peixinhos nadavam nas paredes de água ao lado!'],
+    ['praia', 'profeta', 'Quando todos chegaram do outro lado, as águas voltaram ao lugar. O exército do faraó não conseguiu passar.'],
+    ['praia', 'profeta^ miria mulher^', 'Miriã pegou um tamborim, e todos cantaram e dançaram: "Cantem ao Senhor, pois Ele é maravilhoso!"', [[1, 'Cantem ao Senhor!']]],
+  ], ['Como o povo se sentiu na beira do mar?', 'Que problema difícil você pode entregar para Deus?']);
   add('mana', 'Deus cuida de nós um dia de cada vez.', 'O pão nosso de cada dia dá-nos hoje.', 'Mateus 6:11', [
-    ['deserto', 'homem~ mulher~', 'No deserto, o povo ficou com fome e começou a reclamar.', [[0, 'Não tem comida aqui!']]],
-    ['deserto', 'profeta#', 'Deus disse a Moisés: "Vou fazer chover pão do céu para vocês!"', [], 'i'],
-    ['deserto', 'menina* menino* mulher*', 'De manhã, o chão estava coberto de flocos brancos e doces, com gosto de bolacha de mel. Eles chamaram de maná.', [[0, 'Que gostoso!']]],
-    ['deserto', 'homem mulher menino', 'Todos os dias Deus mandava maná, por quarenta anos. Ninguém ficava sem comer.'],
-  ]);
+    ['deserto', 'homem mulher menino', 'Depois de atravessar o mar, o povo caminhou pelo deserto. Era muito quente e não havia plantações.'],
+    ['deserto', 'homem~ mulher~', 'Logo a comida acabou, e o povo começou a reclamar: "No Egito tínhamos comida! Aqui vamos morrer de fome!"', [[0, 'Não tem comida aqui!']]],
+    ['deserto', 'profeta#', 'Moisés orou, e Deus respondeu: "Vou fazer chover pão do céu para vocês!"', [], 'i'],
+    ['deserto', 'menina! menino!', 'Na manhã seguinte, o chão estava coberto de flocos brancos, pequenininhos, com gosto de bolacha de mel!', [[0, 'O que é isso?']]],
+    ['deserto', 'menina* menino* mulher*', 'Eles chamaram de maná. Cada família recolhia o suficiente para o dia. Ninguém ficava com fome!', [[0, 'Que gostoso!']]],
+    ['deserto', 'homem~', 'Alguns tentaram guardar maná para o dia seguinte, mas estragou! Deus queria ensinar a confiar nele todos os dias.'],
+    ['deserto', 'homem mulher menino', 'Na sexta-feira, Deus mandava em dobro, para o povo descansar no sábado. E durante quarenta anos, o maná nunca faltou.'],
+  ], ['Por que o maná estragava quando guardavam?', 'Pelo que você quer agradecer a Deus hoje?']);
   add('mandamentos', 'As regras de Deus são presentes de amor para vivermos bem.', 'Ame o Senhor seu Deus de todo o coração e ame o próximo como a si mesmo.', 'Mateus 22:37–39', [
-    ['monte', 'homem mulher menina', 'O povo acampou ao pé do monte Sinai. O monte tremia, com trovões e uma nuvem bem grossa.'],
-    ['monte', 'profeta#', 'Moisés subiu e ficou com Deus no alto do monte. Deus escreveu suas leis em duas tábuas de pedra.', [], 'i'],
-    ['monte', 'profeta>', 'Eram dez mandamentos: amar só a Deus, respeitar o pai e a mãe, não mentir, não roubar, não ter inveja...', [[0, 'Estas são as palavras de Deus!']]],
-    ['campo', 'homem* mulher* menino*', 'Os mandamentos mostravam como amar a Deus e amar as pessoas. O povo prometeu obedecer.'],
-  ]);
+    ['monte', 'homem mulher menina', 'Três meses depois de sair do Egito, o povo acampou ao pé do monte Sinai.'],
+    ['monte', 'homem! mulher!', 'De repente, o monte começou a tremer! Havia trovões, relâmpagos, uma nuvem bem grossa e um som forte de trombeta.'],
+    ['monte', 'profeta#', 'Moisés subiu sozinho e ficou com Deus no alto do monte por quarenta dias e quarenta noites.', [], 'i'],
+    ['monte', 'profeta', 'Deus escreveu suas leis em duas tábuas de pedra. Eram os Dez Mandamentos, para o povo saber como viver bem.'],
+    ['monte', 'profeta>', 'Os primeiros falam de amar a Deus: só adorar a Ele, respeitar o seu nome e separar um dia para descansar.', [[0, 'Amem a Deus acima de tudo!']]],
+    ['campo', 'profeta> menino menina', 'Os outros falam de amar as pessoas: honrar pai e mãe, não matar, não roubar, não mentir e não ter inveja.', [[1, 'Honrar pai e mãe!']]],
+    ['campo', 'homem* mulher* menino*', 'O povo prometeu: "Tudo o que o Senhor falou, nós vamos fazer!" As regras de Deus eram um presente de amor.'],
+  ], ['Qual mandamento você acha mais difícil?', 'Como você pode honrar seu pai e sua mãe hoje?']);
   add('jerico', 'Quando obedecemos a Deus, até as muralhas caem.', 'Pela fé caíram as muralhas de Jericó.', 'Hebreus 11:30', [
-    ['muralha', 'soldado homem', 'A cidade de Jericó tinha muralhas enormes. Parecia impossível entrar lá.'],
-    ['muralha', 'jovem> soldado soldado', 'Deus disse a Josué: "Marchem ao redor da cidade uma vez por dia, durante seis dias, em silêncio."', [[0, 'Vamos obedecer!']]],
-    ['muralha', 'soldado^ homem^ soldado^', 'No sétimo dia, deram sete voltas. Os sacerdotes tocaram as trombetas e todo o povo gritou bem alto!', [[1, 'Aaaaah!']], 'i'],
-    ['deserto', 'jovem* homem* mulher*', 'E as muralhas desabaram! O povo entrou na cidade, porque confiou em Deus.'],
-  ]);
+    ['deserto', 'jovem homem mulher', 'Depois de quarenta anos no deserto, o povo de Deus finalmente chegou perto da Terra Prometida. Agora quem liderava era Josué.'],
+    ['muralha', 'soldado homem', 'Mas no caminho havia Jericó, uma cidade com muralhas altíssimas e portões trancados. Parecia impossível entrar!', [[1, 'Como vamos passar por isso?']]],
+    ['muralha', 'jovem#', 'Josué orou, e Deus deu um plano muito diferente: "Marchem em volta da cidade uma vez por dia, durante seis dias, sem falar nada."'],
+    ['muralha', 'soldado soldado homem', 'Lá foram eles: soldados na frente, sacerdotes com trombetas e a arca de Deus, e o povo atrás. Uma volta, em silêncio.', [], 'i'],
+    ['muralha', 'soldado', 'Os soldados de Jericó olhavam lá de cima e não entendiam nada. "O que esse povo está fazendo?"', [[0, 'Que coisa estranha!']]],
+    ['muralha', 'jovem> soldado soldado', 'No sétimo dia, eles deram sete voltas. Então Josué disse: "Agora gritem, porque o Senhor entregou a cidade!"', [[0, 'Gritem!']]],
+    ['muralha', 'soldado^ homem^ soldado^', 'As trombetas tocaram, e todo o povo gritou bem alto! E as muralhas... caíram!', [[1, 'Aaaaah!']]],
+    ['deserto', 'jovem* homem* mulher*', 'O povo entrou na cidade. Eles aprenderam que obedecer a Deus, mesmo quando o plano parece estranho, é o melhor caminho.'],
+  ], ['Por que o plano de Deus parecia estranho?', 'Você obedece mesmo quando não entende o porquê?']);
   add('gideao', 'Com Deus, poucos podem vencer muitos.', 'Vá com a força que você tem; não sou eu quem está enviando você?', 'Juízes 6:14', [
-    ['campo', 'anjo jovem!', 'Gideão estava escondido batendo trigo quando um anjo apareceu: "O Senhor está com você, guerreiro valente!"', [[1, 'Eu? Guerreiro?']]],
-    ['campo', 'jovem> homem homem', 'Deus disse que o exército era grande demais. De milhares de homens, ficaram só trezentos.'],
-    ['noite', 'jovem^ homem^ soldado', 'À noite, cada um levou uma trombeta e um jarro com uma tocha dentro. Eles cercaram o acampamento inimigo.', [], 'i'],
-    ['noite', 'jovem* homem*', 'Quebraram os jarros, tocaram as trombetas e gritaram: "Pelo Senhor e por Gideão!" Os inimigos fugiram assustados.', [[0, 'Pelo Senhor!']]],
-  ]);
+    ['campo', 'homem~ mulher~', 'Os midianitas atacavam Israel todo ano e roubavam as plantações. O povo vivia com medo e escondido nas cavernas.'],
+    ['campo', 'jovem~', 'Gideão estava escondido, batendo trigo bem quietinho para ninguém ver.'],
+    ['campo', 'anjo jovem!', 'De repente, um anjo apareceu: "O Senhor está com você, guerreiro valente!"', [[1, 'Eu? Guerreiro? Sou o menor da minha família!']]],
+    ['campo', 'jovem> homem homem', 'Mesmo com medo, Gideão obedeceu e chamou um exército: trinta e dois mil homens!'],
+    ['rio', 'jovem homem homem', 'Mas Deus disse: "São gente demais. Senão vão achar que venceram sozinhos." No fim, ficaram só trezentos!', [[0, 'Só trezentos, Senhor?']]],
+    ['noite', 'jovem^ homem^ soldado', 'À noite, cada um levou uma trombeta e um jarro com uma tocha escondida dentro. Eles cercaram o acampamento inimigo.', [], 'i'],
+    ['noite', 'jovem* homem*', 'Ao sinal, quebraram os jarros, levantaram as tochas, tocaram as trombetas e gritaram: "Pelo Senhor e por Gideão!"', [[0, 'Pelo Senhor!']]],
+    ['campo', 'jovem* homem* mulher*', 'Os inimigos levaram um susto e fugiram todos! Deus deu a vitória com apenas trezentos homens.'],
+  ], ['Por que Deus quis só trezentos homens?', 'Você já se sentiu pequeno demais para fazer algo?']);
   add('sansao', 'A nossa força verdadeira vem de Deus.', 'Lembra-te de mim, Senhor, e fortalece-me só mais uma vez.', 'Juízes 16:28', [
-    ['campo', 'jovem* leao', 'Sansão era muito forte, e seu cabelo comprido mostrava que ele era separado para Deus. Um dia, venceu um leão sozinho!', [[0, 'A força vem de Deus!']]],
-    ['casa', 'jovem_ moca', 'Mas Sansão foi descuidado. Contou seu segredo para Dalila, que cortou o cabelo dele enquanto dormia.'],
-    ['prisao', 'jovem~ soldado', 'Os inimigos o prenderam. Na prisão, o cabelo de Sansão começou a crescer de novo.'],
-    ['templo', 'jovem#', 'Sansão orou: "Senhor, me dá força só mais uma vez!" Ele empurrou as colunas, e o templo dos inimigos caiu.', [], 'i'],
-  ]);
+    ['casa', 'homem mulher*', 'Um anjo avisou a um casal: "Vocês terão um filho especial. Ele nunca deve cortar o cabelo, porque será separado para Deus."'],
+    ['campo', 'jovem*', 'O menino se chamou Sansão e cresceu muito, muito forte! O Espírito de Deus estava sobre ele.'],
+    ['campo', 'jovem* leao', 'Um dia, um leão rugiu e pulou na direção dele. Com a força que Deus deu, Sansão venceu o leão com as próprias mãos!', [[0, 'A força vem de Deus!']]],
+    ['casa', 'jovem_ moca', 'Mas Sansão foi descuidado. Ele gostava de Dalila, que queria descobrir o segredo da força dele para contar aos inimigos.', [[1, 'Qual é o seu segredo?']]],
+    ['casa', 'jovem moca', 'Depois de muita insistência, Sansão contou. Enquanto ele dormia, cortaram o seu cabelo. E a força foi embora.'],
+    ['prisao', 'jovem~ soldado', 'Os filisteus prenderam Sansão. Mas, na prisão, o cabelo dele começou a crescer de novo...'],
+    ['templo', 'jovem#', 'Numa festa no templo do falso deus deles, Sansão orou: "Senhor, lembra de mim e me dá força só mais uma vez!"', [], 'i'],
+    ['templo', 'jovem^', 'Ele empurrou as duas colunas com toda a força, e o templo inteiro desabou! Deus ouviu a oração de Sansão.'],
+  ], ['De onde vinha a força de Sansão?', 'Por que é importante guardar os segredos certos?']);
   add('rute', 'Ser fiel e bondoso abre caminho para as bênçãos de Deus.', 'Aonde você for, eu irei. O seu povo será o meu povo, e o seu Deus será o meu Deus.', 'Rute 1:16', [
-    ['deserto', 'mulher~ moca', 'Noemi ficou viúva e muito triste. Ela decidiu voltar para Belém e disse às noras que podiam ir embora.'],
-    ['deserto', 'moca# mulher', 'Mas Rute abraçou a sogra e disse: "Aonde você for, eu irei. O seu Deus será o meu Deus!"', [[0, 'Não vou te deixar!']]],
-    ['trigal', 'moca homem*', 'Em Belém, Rute foi colher trigo no campo de Boaz. Ele viu como ela era bondosa e mandou deixar mais trigo para ela.', [[1, 'Deixem cair espigas para ela!']], 'i'],
-    ['campo', 'homem* moca* mulher*', 'Boaz e Rute se casaram e tiveram um filho. Desta família nasceria o rei Davi e, muitos anos depois, Jesus!'],
-  ]);
+    ['campo', 'mulher moca moca', 'Noemi morava em Moabe com o marido e os dois filhos, que se casaram com duas moças de lá: Rute e Orfa.'],
+    ['casa', 'mulher~ moca~ moca~', 'Mas o marido e os filhos de Noemi morreram. As três ficaram sozinhas e muito tristes.'],
+    ['deserto', 'mulher~ moca moca', 'Noemi decidiu voltar para Belém e disse: "Voltem para a casa das suas mães, minhas filhas."', [[0, 'Vão, eu fico bem...']]],
+    ['deserto', 'moca# mulher', 'Orfa voltou, mas Rute abraçou a sogra: "Aonde você for, eu irei. O seu Deus será o meu Deus!"', [[0, 'Não vou te deixar!']]],
+    ['trigal', 'moca', 'Em Belém, era tempo de colheita. Rute foi aos campos pegar as espigas que caíam no chão, para ter o que comer.', [], 'i'],
+    ['trigal', 'moca homem*', 'O dono do campo, Boaz, viu como ela trabalhava e cuidava da sogra. Ele disse aos trabalhadores: "Deixem cair mais espigas para ela!"', [[1, 'Deixem cair espigas para ela!']]],
+    ['casa', 'mulher* moca*', 'Rute voltou para casa com muito trigo. Noemi sorriu: "Deus não se esqueceu de nós!"'],
+    ['campo', 'homem* moca* mulher*', 'Boaz e Rute se casaram e tiveram um filho, Obede. Ele foi avô do rei Davi! E dessa família, muitos anos depois, nasceu Jesus.'],
+  ], ['Como Rute mostrou amor pela sogra?', 'Como você pode ser bondoso com alguém da sua família?']);
   add('samuel', 'Deus fala com crianças também. É só estar pronto para ouvir.', 'Fala, Senhor, pois o teu servo está ouvindo.', '1 Samuel 3:10', [
-    ['templo', 'menino anciao', 'O menino Samuel morava no templo e ajudava o sacerdote Eli.', [], 'i'],
-    ['templo', 'menino!', 'Uma noite, Samuel ouviu alguém chamar: "Samuel!" Ele correu até Eli.', [[0, 'Aqui estou!']]],
-    ['templo', 'anciao> menino', 'Isso aconteceu três vezes! Então Eli entendeu: era Deus chamando. "Responda: Fala, Senhor, que eu escuto."'],
-    ['templo', 'menino#', 'Samuel obedeceu e ouviu a voz de Deus. Ele cresceu e se tornou um grande profeta.', [[0, 'Fala, Senhor, eu escuto!']]],
-  ]);
+    ['templo', 'mulher#', 'Ana queria muito ter um filho. Ela orou no templo com todo o coração e prometeu: "Se me deres um filho, ele vai servir a ti."'],
+    ['casa', 'mulher* menino', 'Deus ouviu! Nasceu Samuel. Quando ele cresceu um pouquinho, Ana o levou para morar no templo e ajudar o sacerdote Eli.'],
+    ['templo', 'menino anciao', 'Samuel ajudava em tudo: acendia as lâmpadas, abria as portas e aprendia sobre Deus.', [], 'i'],
+    ['templo', 'menino!', 'Uma noite, Samuel estava deitado quando ouviu: "Samuel!" Ele correu até Eli.', [[0, 'Aqui estou! O senhor me chamou?']]],
+    ['templo', 'anciao menino', 'Eli disse: "Eu não chamei. Volte a dormir." Isso aconteceu de novo... e de novo!'],
+    ['templo', 'anciao> menino', 'Na terceira vez, Eli entendeu: "É Deus quem está chamando você! Responda: Fala, Senhor, que o teu servo escuta."'],
+    ['templo', 'menino#', 'Deus chamou de novo: "Samuel! Samuel!" E o menino respondeu bem baixinho e com o coração aberto.', [[0, 'Fala, Senhor, eu escuto!']]],
+    ['templo', 'menino*', 'Samuel cresceu ouvindo a voz de Deus e se tornou um grande profeta, que ajudou todo o povo de Israel.'],
+  ], ['Como Samuel respondeu a Deus?', 'Como você pode ouvir a Deus hoje?']);
   add('salomao', 'Sabedoria vale mais do que todo o ouro do mundo.', 'Se algum de vocês tem falta de sabedoria, peça a Deus, e Ele dará.', 'Tiago 1:5', [
-    ['palacio', 'rei', 'Salomão, filho de Davi, se tornou rei de Israel ainda bem jovem.'],
-    ['noite', 'rei#', 'Em sonho, Deus disse: "Peça o que quiser." Salomão pediu sabedoria para governar bem o povo.', [[0, 'Dá-me sabedoria, Senhor.']], 'i'],
-    ['palacio', 'rei> mulher~ mulher&', 'Um dia, duas mulheres discutiam por causa de um bebê. Com sabedoria, Salomão descobriu quem era a mãe de verdade.'],
-    ['palacio', 'rei* homem* mulher*', 'Deus deu a Salomão sabedoria, riqueza e paz. Ele também construiu um templo lindo para Deus.'],
-  ]);
+    ['palacio', 'rei', 'Quando o rei Davi ficou velhinho, seu filho Salomão se tornou rei de Israel, ainda bem jovem.'],
+    ['palacio', 'rei~', 'Salomão sentia que governar um povo tão grande era uma tarefa enorme demais para ele.'],
+    ['noite', 'rei#', 'Uma noite, Deus apareceu num sonho e disse: "Peça o que você quiser, e eu darei."', [], 'i'],
+    ['noite', 'rei#', 'Salomão podia pedir riqueza, fama ou vida longa. Mas pediu: "Dá-me sabedoria para governar bem o teu povo."', [[0, 'Dá-me sabedoria, Senhor.']]],
+    ['noite', 'rei*', 'Deus gostou tanto do pedido que deu sabedoria... e também riqueza e honra!'],
+    ['palacio', 'rei mulher~ mulher&', 'Um dia, duas mulheres chegaram brigando por causa de um bebê. Cada uma dizia: "O bebê é meu!"', [[2, 'É meu!'], [1, 'Não, é meu!']]],
+    ['palacio', 'rei> mulher~ mulher&', 'Salomão pensou com sabedoria e encontrou um jeito de descobrir quem amava de verdade o bebê. A mãe verdadeira preferia perder a briga a ver o filho sofrer.'],
+    ['palacio', 'rei* mulher*', 'O rei entregou o bebê à mãe verdadeira. Todos ficaram admirados: Deus tinha dado sabedoria a Salomão!'],
+  ], ['O que você pediria a Deus?', 'Por que a sabedoria é tão importante?']);
   add('elias', 'Só existe um Deus verdadeiro, e Ele ouve a oração.', 'O Senhor é Deus! O Senhor é Deus!', '1 Reis 18:39', [
-    ['monte', 'profeta> homem homem', 'No monte Carmelo, o profeta Elias desafiou os profetas do falso deus Baal: "Vamos ver quem é o Deus verdadeiro!"'],
-    ['monte', 'homem^ homem^', 'Os profetas de Baal gritaram e pularam o dia inteiro, mas nada aconteceu.', [[0, 'Responde, Baal!']]],
-    ['monte', 'profeta#', 'Elias molhou o altar com muita água e orou com calma: "Senhor, mostra que Tu és Deus!"', [], 'i'],
-    ['fogo', 'profeta^ homem! mulher!', 'Na mesma hora, caiu fogo do céu e queimou tudo, até a água! O povo gritou: "O Senhor é Deus!"', [[1, 'O Senhor é Deus!']]],
-  ]);
+    ['palacio', 'rei& profeta', 'O rei Acabe e o povo de Israel tinham esquecido de Deus e adoravam um ídolo chamado Baal. Por isso, ficou três anos sem chover.'],
+    ['monte', 'profeta> homem homem', 'O profeta Elias propôs um desafio no monte Carmelo: "Vamos ver quem é o Deus verdadeiro! O que responder com fogo é Deus."'],
+    ['monte', 'homem^ homem^', 'Os 450 profetas de Baal fizeram um altar e gritaram de manhã até de tarde: "Baal, responde!" Mas nada aconteceu.', [[0, 'Responde, Baal!']]],
+    ['monte', 'profeta>', 'Elias até brincou: "Gritem mais alto! Vai ver que o deus de vocês está dormindo!"', [[0, 'Gritem mais alto!']]],
+    ['monte', 'profeta homem', 'Então Elias arrumou o altar de Deus com doze pedras e mandou jogar água em tudo. Três vezes! Ficou tudo encharcado.'],
+    ['monte', 'profeta#', 'Elias orou com calma: "Senhor, mostra hoje que só Tu és Deus, para que o povo volte para ti!"', [], 'i'],
+    ['fogo', 'profeta^ homem! mulher!', 'Na mesma hora, caiu fogo do céu e queimou tudo: o sacrifício, as pedras e até a água!', [[1, 'O Senhor é Deus!']]],
+    ['campo', 'profeta^ homem* mulher*', 'O povo se ajoelhou e voltou para Deus. Logo depois, o céu escureceu e veio uma chuva enorme!'],
+  ], ['Por que Elias mandou molhar o altar?', 'Deus ouve as suas orações também?']);
   add('naama', 'Obedecer a Deus, mesmo nas coisas simples, traz cura.', 'Vá e mergulhe sete vezes no rio Jordão, e você ficará curado.', '2 Reis 5:10', [
-    ['palacio', 'soldado~ menina>', 'Naamã era um general importante, mas tinha uma doença de pele. Uma menina que trabalhava na casa dele falou do profeta Eliseu.', [[1, 'O profeta de Deus pode curar!']]],
-    ['cidade', 'profeta homem', 'Eliseu mandou dizer: "Vá mergulhar sete vezes no rio Jordão."'],
-    ['rio', 'soldado&', 'Naamã ficou bravo. Ele esperava algo grandioso! Mas seus servos o convenceram a obedecer.', [[0, 'Só isso?']]],
-    ['rio', 'soldado*', 'Ele mergulhou uma, duas... sete vezes. E sua pele ficou limpinha, como a de uma criança!', [[0, 'Agora sei que só há um Deus!']], 'i'],
-  ]);
+    ['palacio', 'soldado', 'Naamã era o comandante do exército da Síria: forte, corajoso e muito importante.'],
+    ['palacio', 'soldado~', 'Mas ele tinha uma doença de pele chamada lepra, e nenhum médico conseguia curar.'],
+    ['casa', 'menina> mulher', 'Na casa dele trabalhava uma menina israelita. Ela disse: "Se o meu senhor fosse ver o profeta de Deus em Israel, ficaria curado!"', [[0, 'O profeta de Deus pode curar!']]],
+    ['cidade', 'soldado burro', 'Naamã viajou com cavalos, presentes e muito ouro até a casa do profeta Eliseu.'],
+    ['cidade', 'profeta homem>', 'Eliseu nem saiu para falar com ele. Mandou um recado: "Vá mergulhar sete vezes no rio Jordão."', [[1, 'Sete vezes no Jordão!']]],
+    ['rio', 'soldado&', 'Naamã ficou bravo: "Só isso? Eu esperava algo grandioso! Os rios da minha terra são melhores!"', [[0, 'Só isso?']]],
+    ['rio', 'soldado homem>', 'Mas os servos disseram: "Se ele mandasse algo difícil, o senhor faria. Por que não fazer algo tão simples?"'],
+    ['rio', 'soldado*', 'Naamã mergulhou: uma, duas, três... sete vezes! E a pele dele ficou limpinha, como a de uma criança!', [[0, 'Agora sei que só há um Deus!']], 'i'],
+  ], ['Por que Naamã não queria obedecer no começo?', 'Como a menina ajudou alguém mesmo longe de casa?']);
   add('jonas', 'Não dá para fugir de Deus, mas sempre dá para voltar para Ele.', 'Na minha angústia clamei ao Senhor, e Ele me respondeu.', 'Jonas 2:2', [
-    ['praia', 'profeta~', 'Deus mandou Jonas avisar a cidade de Nínive. Mas Jonas não quis ir e entrou num navio para o lado contrário!'],
-    ['tempestade', '', 'Veio uma tempestade enorme. Os marinheiros jogaram Jonas no mar, e a tempestade parou.'],
-    ['mar', 'peixe', 'Deus mandou um grande peixe engolir Jonas. Lá dentro, por três dias, Jonas orou e se arrependeu.', [], 'i'],
-    ['cidade', 'profeta> homem! mulher!', 'O peixe colocou Jonas na praia. Ele foi a Nínive, o povo se arrependeu, e Deus teve compaixão da cidade.', [[0, 'Voltem para Deus!']]],
-  ]);
+    ['cidade', 'profeta', 'Deus falou com o profeta Jonas: "Vá à grande cidade de Nínive e avise que eles precisam parar de fazer o mal."'],
+    ['praia', 'profeta~', 'Mas Jonas não quis ir! Ele foi até o porto e entrou num navio que ia para o lado contrário.', [[0, 'Não vou para Nínive!']]],
+    ['tempestade', '', 'No meio do mar, veio uma tempestade terrível! As ondas jogavam o navio de um lado para o outro.'],
+    ['barco', 'profeta~ homem!', 'Os marinheiros estavam desesperados. Jonas confessou: "É por minha causa. Joguem-me no mar, e a tempestade vai parar."', [[0, 'É por minha causa...']]],
+    ['mar', 'peixe', 'Eles jogaram Jonas no mar, e tudo ficou calmo. Então Deus mandou um peixe enorme que engoliu Jonas!', [], 'i'],
+    ['mar', 'profeta#', 'Durante três dias e três noites, lá dentro do peixe, Jonas orou e pediu perdão a Deus.', [[0, 'Senhor, me perdoa!']]],
+    ['praia', 'profeta*', 'Deus mandou o peixe colocar Jonas na praia. E deu uma segunda chance: "Agora vá a Nínive!" E dessa vez Jonas foi.'],
+    ['cidade', 'profeta> homem! mulher!', 'Jonas avisou a cidade. O povo se arrependeu, do rei até as crianças, e Deus teve compaixão de Nínive.', [[0, 'Voltem para Deus!']]],
+  ], ['Por que Jonas fugiu?', 'Deus dá uma segunda chance para nós também?']);
   add('fornalha', 'Vale a pena ser fiel a Deus, aconteça o que acontecer.', 'O nosso Deus pode nos livrar.', 'Daniel 3:17', [
-    ['palacio', 'rei&', 'O rei Nabucodonosor fez uma estátua de ouro gigante e mandou todo mundo se curvar diante dela.', [[0, 'Todos se curvem!']]],
-    ['palacio', 'jovem jovem jovem', 'Mas Sadraque, Mesaque e Abede-Nego amavam a Deus e não se curvaram.', [[1, 'Só adoramos ao Senhor!']]],
-    ['fogo', 'jovem* anjo jovem* jovem*', 'O rei mandou jogá-los numa fornalha muito quente. Mas, lá dentro, eles andavam livres, e havia mais alguém com eles!', [], 'i'],
-    ['palacio', 'rei! jovem* jovem* jovem*', 'Eles saíram sem nem cheiro de fumaça! O rei disse: "Não existe outro Deus que salve assim!"', [[0, 'Que Deus maravilhoso!']]],
-  ]);
+    ['palacio', 'jovem jovem jovem', 'Três amigos, Sadraque, Mesaque e Abede-Nego, foram levados para a Babilônia. Lá trabalhavam para o rei, mas continuavam amando a Deus.'],
+    ['palacio', 'rei&', 'O rei Nabucodonosor mandou fazer uma estátua de ouro gigante e deu uma ordem: "Quando a música tocar, todos se curvem diante dela!"', [[0, 'Todos se curvem!']]],
+    ['palacio', 'homem homem jovem jovem jovem', 'A música tocou, e todo mundo se curvou. Menos três rapazes, que ficaram de pé.', [[2, 'Só adoramos ao Senhor!']]],
+    ['palacio', 'rei& jovem jovem jovem', 'O rei ficou furioso: "Se não se curvarem, vão para a fornalha de fogo!" Eles responderam: "O nosso Deus pode nos livrar. E, mesmo que não livre, não vamos adorar a estátua."'],
+    ['fogo', 'soldado', 'A fornalha foi aquecida sete vezes mais que o normal! E os três amigos foram jogados lá dentro, amarrados.'],
+    ['fogo', 'jovem* anjo jovem* jovem*', 'O rei olhou e levou um susto: "Eu vejo quatro homens andando soltos no fogo! E o quarto parece um ser divino!"', [], 'i'],
+    ['palacio', 'rei! jovem* jovem* jovem*', 'Os amigos saíram sem nenhuma queimadura, nem cheiro de fumaça! O rei disse: "Não existe outro Deus que salve assim!"', [[0, 'Que Deus maravilhoso!']]],
+  ], ['Por que os três amigos não se curvaram?', 'Como você pode ser fiel a Deus na escola?']);
   add('daniel', 'Continue orando: Deus cuida de quem confia nele.', 'O meu Deus enviou o seu anjo e fechou a boca dos leões.', 'Daniel 6:22', [
-    ['casa', 'profeta#', 'Daniel orava a Deus três vezes por dia, com a janela aberta.'],
-    ['palacio', 'rei~ homem&', 'Homens invejosos fizeram o rei Dario criar uma lei: quem orasse a outro deus seria jogado na cova dos leões.', [[1, 'Pegamos o Daniel!']]],
-    ['cova', 'leao profeta# leao<', 'Daniel continuou orando e foi jogado na cova. Mas Deus mandou um anjo, e os leões não fizeram nada com ele!', [], 'i'],
-    ['cova', 'rei* profeta*', 'De manhã, o rei correu até a cova. Daniel estava vivo! E o rei mandou todos respeitarem o Deus de Daniel.', [[1, 'Meu Deus me protegeu!']]],
-  ]);
+    ['palacio', 'rei profeta', 'Daniel trabalhava para o rei Dario e era tão honesto e sábio que o rei queria colocá-lo como chefe de todo o reino.'],
+    ['palacio', 'homem& homem&', 'Outros chefes ficaram com inveja e procuraram algum erro em Daniel. Mas não acharam nada!', [[0, 'Ele não erra nunca!']]],
+    ['palacio', 'rei homem&', 'Então convenceram o rei a fazer uma lei: durante trinta dias, ninguém podia orar a nenhum deus, só ao rei. Quem desobedecesse iria para a cova dos leões.'],
+    ['casa', 'profeta#', 'Daniel ficou sabendo da lei. Mesmo assim, foi para casa, abriu a janela e orou a Deus três vezes por dia, como sempre fazia.'],
+    ['palacio', 'rei~ homem&', 'Os invejosos correram contar ao rei. Dario ficou muito triste, porque gostava de Daniel, mas a lei não podia ser mudada.', [[1, 'Pegamos o Daniel!']]],
+    ['cova', 'leao profeta# leao<', 'Daniel foi jogado na cova dos leões. Mas Deus mandou um anjo, e os leões ficaram mansinhos como gatinhos!', [], 'i'],
+    ['palacio', 'rei~', 'O rei não conseguiu dormir a noite toda, preocupado.'],
+    ['cova', 'rei* profeta*', 'Bem cedinho, o rei correu até a cova: "Daniel! O seu Deus te salvou?" E Daniel respondeu: "Sim! Ele fechou a boca dos leões!"', [[1, 'Meu Deus me protegeu!']]],
+  ], ['Por que Daniel continuou orando?', 'Quando você costuma orar?']);
   add('ester', 'Deus coloca você no lugar certo para fazer o bem.', 'Quem sabe se não foi para um momento como este que você chegou a ser rainha?', 'Ester 4:14', [
-    ['palacio', 'rainha* rei', 'Ester era uma moça judia que se tornou rainha da Pérsia.'],
-    ['palacio', 'homem& rei', 'Mas Hamã, um homem mau, convenceu o rei a fazer uma lei para destruir todo o povo judeu.'],
-    ['palacio', 'rainha# anciao', 'Seu primo Mardoqueu pediu ajuda. Ester jejuou e orou, e decidiu falar com o rei, mesmo correndo perigo.', [[0, 'Se eu morrer, morri.']], 'i'],
-    ['palacio', 'rei> rainha* anciao*', 'O rei estendeu o cetro de ouro, ouviu Ester, e o povo de Deus foi salvo!', [[0, 'O que você quiser, rainha!']]],
-  ]);
+    ['casa', 'moca anciao', 'Ester era uma moça judia que não tinha pai nem mãe. Ela foi criada com muito amor pelo primo, Mardoqueu.'],
+    ['palacio', 'rainha* rei', 'O rei da Pérsia procurava uma nova rainha. Quando conheceu Ester, ficou encantado e a escolheu!', [[1, 'Você será a rainha!']]],
+    ['palacio', 'homem& rei', 'Mas no palácio havia um homem orgulhoso e mau chamado Hamã. Ele odiava o povo judeu.'],
+    ['palacio', 'homem& rei', 'Hamã enganou o rei e conseguiu uma lei para destruir todos os judeus do reino!'],
+    ['casa', 'anciao~ rainha', 'Mardoqueu mandou um recado: "Ester, você precisa falar com o rei! Quem sabe Deus te colocou aí para um momento como este?"'],
+    ['palacio', 'rainha#', 'Mas entrar sem ser chamada podia custar a vida! Ester jejuou e orou três dias, e decidiu: "Eu vou. Se eu morrer, morri."', [[0, 'Eu vou falar com o rei.']], 'i'],
+    ['palacio', 'rei> rainha', 'Quando o rei viu Ester, estendeu o cetro de ouro: "O que você deseja, rainha? Eu darei!"', [[0, 'O que você quiser, rainha!']]],
+    ['palacio', 'rei* rainha* anciao*', 'Ester contou tudo. O plano de Hamã foi desfeito, e o povo de Deus foi salvo! Até hoje eles comemoram com uma festa.'],
+  ], ['Por que Ester teve tanta coragem?', 'Onde Deus colocou você para fazer o bem?']);
   add('neemias', 'Juntos e com Deus, conseguimos reconstruir o que estava quebrado.', 'O Deus dos céus nos dará sucesso.', 'Neemias 2:20', [
-    ['palacio', 'jovem~ rei', 'Neemias trabalhava para o rei da Pérsia. Ele ficou muito triste ao saber que os muros de Jerusalém estavam destruídos.'],
-    ['palacio', 'jovem# rei>', 'Neemias orou e pediu ao rei para ir ajudar. O rei deixou e ainda deu madeira para a obra!', [[1, 'Pode ir, Neemias.']]],
-    ['muralha', 'jovem> homem^ mulher menino', 'Todo o povo trabalhou junto, cada família num pedaço do muro. Uns construíam, outros vigiavam.', [], 'i'],
-    ['muralha', 'jovem* homem* mulher* menina*', 'Em apenas 52 dias, o muro ficou pronto! Todos perceberam que Deus tinha ajudado.', [[0, 'Glória a Deus!']]],
-  ]);
+    ['palacio', 'jovem rei', 'Neemias servia o vinho do rei da Pérsia. Era um trabalho de muita confiança.'],
+    ['palacio', 'jovem~ homem>', 'Um dia ele recebeu uma notícia triste: os muros de Jerusalém estavam derrubados e os portões, queimados.', [[0, 'Que tristeza...']]],
+    ['palacio', 'jovem#', 'Neemias chorou e orou a Deus por vários dias, pedindo ajuda.'],
+    ['palacio', 'jovem# rei>', 'O rei percebeu sua tristeza. Neemias orou baixinho e pediu: "Deixa eu ir reconstruir a cidade!" E o rei deixou, e ainda deu madeira!', [[1, 'Pode ir, Neemias.']]],
+    ['muralha', 'jovem> homem mulher menino', 'Em Jerusalém, Neemias reuniu o povo: "Vamos reconstruir!" Cada família ficou com um pedaço do muro.', [], 'i'],
+    ['muralha', 'homem& homem&', 'Alguns inimigos riram e ameaçaram atacar: "Esse muro vai cair se uma raposa subir nele!"', [[0, 'Que muro fraquinho!']]],
+    ['muralha', 'jovem^ homem soldado', 'Neemias não desistiu: metade do povo construía, e a outra metade vigiava. E todos oravam.'],
+    ['muralha', 'jovem* homem* mulher* menina*', 'Em apenas 52 dias, o muro ficou pronto! Até os inimigos perceberam que Deus tinha ajudado.', [[0, 'Glória a Deus!']]],
+  ], ['O que o povo fez quando os inimigos zombaram?', 'O que vocês podem construir juntos em família?']);
 
   /* ================= NOVO TESTAMENTO ================= */
   add('magos', 'Quem procura Jesus de verdade, encontra.', 'Viram o menino com Maria, sua mãe, e o adoraram.', 'Mateus 2:11', [
-    ['noite', 'homem! rei! jovem!', 'Sábios do Oriente viram uma estrela diferente no céu. Eles entenderam que tinha nascido um rei muito especial.', [[0, 'Vamos seguir a estrela!']], 'i'],
-    ['deserto', 'homem rei jovem', 'Eles viajaram muitos dias, seguindo a estrela pelo deserto.'],
-    ['casa', 'mulher_ homem# rei# jovem#', 'A estrela parou sobre a casa onde estava Jesus. Eles se ajoelharam e adoraram o menino.'],
-    ['casa', 'mulher* homem* rei*', 'Deram presentes de ouro, incenso e mirra. Depois voltaram para casa por outro caminho, como Deus mandou.', [[1, 'Ele é o Rei dos reis!']]],
-  ]);
+    ['noite', 'homem! rei! jovem!', 'Bem longe, no Oriente, uns sábios que estudavam as estrelas viram uma estrela diferente, muito brilhante.', [[0, 'Que estrela é essa?']], 'i'],
+    ['casa', 'homem rei jovem>', 'Eles entenderam: "Nasceu um rei muito especial! Vamos levar presentes e adorá-lo!"', [[2, 'Vamos seguir a estrela!']]],
+    ['deserto', 'homem rei jovem', 'Viajaram muitos e muitos dias, atravessando desertos e montanhas, sempre seguindo a estrela.'],
+    ['palacio', 'rei& homem jovem', 'Chegaram a Jerusalém e perguntaram ao rei Herodes onde estava o rei que tinha nascido. Herodes ficou com ciúme, mas fingiu que queria adorar também.', [[0, 'Avisem-me quando o acharem...']]],
+    ['noite', 'homem* rei* jovem*', 'Os sábios saíram, e a estrela apareceu de novo na frente deles! Que alegria!'],
+    ['casa', 'mulher_ homem# rei# jovem#', 'A estrela parou em cima da casa onde estava o menino Jesus com Maria. Eles se ajoelharam e o adoraram.'],
+    ['casa', 'mulher* homem* rei*', 'Deram presentes: ouro, para um Rei; incenso, para Deus; e mirra, um perfume precioso.', [[1, 'Ele é o Rei dos reis!']]],
+    ['deserto', 'homem rei jovem', 'Deus avisou num sonho para não voltarem a Herodes. Então eles voltaram para casa por outro caminho.'],
+  ], ['Por que os magos viajaram tão longe?', 'Que presente você daria a Jesus?']);
   add('templo', 'Desde criança podemos aprender e amar as coisas de Deus.', 'Jesus crescia em sabedoria, em tamanho e em graça diante de Deus e das pessoas.', 'Lucas 2:52', [
-    ['deserto', 'homem mulher jesusmenino', 'Quando Jesus tinha 12 anos, foi com Maria e José a Jerusalém para a festa da Páscoa.'],
-    ['deserto', 'homem~ mulher~', 'Na volta, eles perceberam que Jesus não estava no grupo! Voltaram correndo para procurar.', [[1, 'Onde ele está?']]],
-    ['templo', 'anciao! jesusmenino anciao!', 'Três dias depois, encontraram Jesus no templo, conversando com os mestres. Todos estavam admirados com suas respostas.', [], 'i'],
-    ['templo', 'mulher jesusmenino homem', 'Jesus disse: "Eu precisava estar na casa do meu Pai." Depois voltou com eles e obedecia em tudo.', [[1, 'Eu estava na casa do meu Pai.']]],
-  ]);
+    ['casa', 'homem mulher jesusmenino', 'Jesus cresceu em Nazaré, com Maria e José. Ele ajudava em casa e aprendia a profissão de carpinteiro.'],
+    ['deserto', 'homem mulher jesusmenino', 'Quando tinha 12 anos, foi com a família e muitos amigos a Jerusalém, para a grande festa da Páscoa.'],
+    ['templo', 'jesusmenino', 'Jesus amou estar no templo, a casa de Deus. Era tudo grande e bonito!'],
+    ['deserto', 'homem~ mulher~', 'Quando a festa acabou, a família voltou. Depois de um dia de viagem, Maria e José perceberam: Jesus não estava no grupo!', [[1, 'Onde ele está?']]],
+    ['cidade', 'homem~ mulher~', 'Eles voltaram correndo a Jerusalém e procuraram por toda parte, durante três dias!'],
+    ['templo', 'anciao! jesusmenino anciao!', 'Finalmente encontraram Jesus no templo, sentado com os mestres, ouvindo e fazendo perguntas. Todos estavam admirados!', [], 'i'],
+    ['templo', 'mulher jesusmenino homem', 'Maria disse: "Filho, estávamos aflitos procurando você!" E Jesus respondeu: "Eu precisava estar na casa do meu Pai."', [[1, 'Eu estava na casa do meu Pai.']]],
+    ['casa', 'homem mulher jesusmenino', 'Jesus voltou com eles e obedecia em tudo. E crescia em sabedoria, em tamanho e no amor de Deus e das pessoas.'],
+  ], ['O que Jesus fazia no templo?', 'Como você pode aprender mais sobre Deus?']);
   add('batismo', 'Jesus é o Filho amado de Deus.', 'Este é o meu Filho amado, em quem me alegro.', 'Mateus 3:17', [
-    ['rio', 'profeta> homem mulher', 'No rio Jordão, João Batista dizia ao povo: "Mudem de vida e voltem para Deus!"', [[0, 'Preparem o caminho do Senhor!']]],
-    ['rio', 'jesus profeta!', 'Um dia, Jesus chegou e pediu para ser batizado. João disse: "Eu é que preciso ser batizado por você!"'],
-    ['rio', 'jesus# pomba profeta', 'Quando Jesus saiu da água, o céu se abriu e o Espírito de Deus desceu sobre Ele como uma pomba.', [], 'i'],
+    ['deserto', 'profeta', 'João Batista morava no deserto. Usava roupa de pelo de camelo e comia gafanhotos com mel silvestre!'],
+    ['rio', 'profeta> homem mulher', 'No rio Jordão, ele dizia ao povo: "Mudem de vida e voltem para Deus! Alguém muito maior que eu está chegando!"', [[0, 'Preparem o caminho do Senhor!']]],
+    ['rio', 'profeta homem*', 'Muita gente se arrependia, e João batizava cada um nas águas do rio.'],
+    ['rio', 'jesus profeta!', 'Um dia, Jesus chegou e pediu para ser batizado. João disse: "Eu é que preciso ser batizado por você!"', [[1, 'Eu é que preciso de você!']]],
+    ['rio', 'jesus profeta', 'Jesus respondeu: "Deixe assim, é o certo a fazer." E João o batizou no rio.'],
+    ['rio', 'jesus# pomba profeta', 'Quando Jesus saiu da água, o céu se abriu, e o Espírito de Deus desceu sobre Ele como uma pomba.', [], 'i'],
     ['rio', 'jesus* profeta^', 'E uma voz falou do céu: "Este é o meu Filho amado, em quem me alegro!"'],
-  ]);
+  ], ['O que Deus falou sobre Jesus?', 'Você sabe que Deus também te ama?']);
   add('pescadores', 'Seguir Jesus é a melhor aventura da vida.', 'Sigam-me, e eu farei de vocês pescadores de gente.', 'Mateus 4:19', [
-    ['praia', 'pescador~ pescador~', 'Pedro e seus amigos pescaram a noite inteira e não pegaram nada.', [[0, 'Nenhum peixinho...']]],
-    ['barco', 'jesus> pescador', 'Jesus subiu no barco e disse: "Vão para o fundo e joguem as redes." Pedro obedeceu.'],
-    ['barco', 'pescador! pescador^ peixe', 'Pegaram tantos peixes que as redes quase rasgaram! Precisaram chamar outro barco para ajudar.', [[1, 'Que pescaria!']], 'i'],
-    ['praia', 'jesus pescador# pescador# pescador#', 'Jesus disse: "Venham comigo, e vocês vão pescar pessoas." Eles deixaram tudo e seguiram Jesus.'],
-  ]);
+    ['praia', 'jesus homem mulher menino', 'Jesus ensinava à beira do mar da Galileia, e tanta gente veio ouvir que quase o empurraram para dentro da água!'],
+    ['praia', 'pescador~ pescador~', 'Ali perto, Pedro e seus amigos lavavam as redes. Tinham pescado a noite inteira e não pegaram nada.', [[0, 'Nenhum peixinho...']]],
+    ['barco', 'jesus> pescador', 'Jesus subiu no barco de Pedro e ensinou o povo dali. Depois disse: "Vá para o fundo e jogue as redes."'],
+    ['barco', 'pescador jesus', 'Pedro respondeu: "Mestre, trabalhamos a noite toda e não pegamos nada. Mas, porque tu dizes, vou jogar as redes."', [[0, 'Porque tu dizes, eu vou!']]],
+    ['barco', 'pescador! pescador^ peixe', 'De repente, as redes ficaram tão cheias de peixes que começaram a rasgar! Tiveram que chamar outro barco.', [[1, 'Que pescaria!']], 'i'],
+    ['barco', 'pescador# jesus', 'Pedro caiu de joelhos: "Senhor, eu não mereço estar perto de ti!"'],
+    ['praia', 'jesus pescador# pescador# pescador#', 'Jesus sorriu: "Não tenha medo. De agora em diante, você vai pescar pessoas." E eles deixaram tudo e seguiram Jesus.'],
+  ], ['Por que Pedro obedeceu mesmo cansado?', 'O que quer dizer pescar pessoas?']);
   add('cana', 'Jesus se importa até com os pequenos problemas.', 'Façam tudo o que Ele mandar.', 'João 2:5', [
-    ['cidade', 'jovem* moca* homem mulher', 'Jesus, sua mãe e os discípulos foram a uma festa de casamento em Caná.'],
-    ['casa', 'mulher> jesus', 'No meio da festa, o vinho acabou! Maria falou com Jesus e disse aos servos: "Façam tudo o que Ele mandar."', [[0, 'Eles não têm mais vinho.']]],
-    ['casa', 'jesus> homem homem', 'Jesus mandou encher seis potes grandes com água e levar para o chefe da festa.', [], 'i'],
-    ['casa', 'homem! jovem* moca*', 'A água tinha virado o melhor vinho da festa! Foi o primeiro milagre de Jesus.', [[0, 'Este é o melhor vinho!']]],
-  ]);
+    ['cidade', 'jovem* moca* homem mulher', 'Em Caná, havia uma grande festa de casamento! Jesus, sua mãe Maria e os discípulos foram convidados.'],
+    ['casa', 'homem* mulher* menino*', 'Tinha música, dança e muita comida. Todos estavam felizes!'],
+    ['casa', 'homem~', 'Mas, no meio da festa, um problema: o vinho acabou! Os noivos iam passar vergonha.'],
+    ['casa', 'mulher> jesus', 'Maria foi até Jesus e contou. Depois disse aos servos: "Façam tudo o que Ele mandar."', [[0, 'Eles não têm mais vinho.']]],
+    ['casa', 'jesus> homem homem', 'Ali havia seis potes grandes de pedra. Jesus disse: "Encham os potes de água." E eles encheram até a boca!', [], 'i'],
+    ['casa', 'homem homem!', '"Agora levem um pouco para o chefe da festa." Quando ele provou, a água tinha virado vinho!'],
+    ['casa', 'homem! jovem* moca*', 'O chefe da festa disse ao noivo: "Você guardou o melhor vinho para o final!" Foi o primeiro milagre de Jesus.', [[0, 'Este é o melhor vinho!']]],
+  ], ['O que Maria disse aos servos?', 'Você pode contar a Jesus até os pequenos problemas?']);
   add('tempestade', 'Com Jesus no barco, não precisamos ter medo.', 'Quem é este, que até o vento e o mar lhe obedecem?', 'Marcos 4:41', [
-    ['barco', 'jesus_ pescador pescador', 'Jesus e os discípulos atravessavam o mar da Galileia. Jesus estava cansado e dormiu no barco.'],
-    ['tempestade', '', 'De repente, veio uma tempestade terrível! As ondas entravam no barco.'],
-    ['barco', 'pescador~ jesus^ pescador!', 'Os discípulos acordaram Jesus: "Mestre, vamos morrer!" Jesus se levantou e disse ao vento e ao mar: "Silêncio! Acalme-se!"', [[1, 'Acalme-se!']], 'i'],
-    ['barco', 'pescador! jesus pescador!', 'Na mesma hora, tudo ficou calmo. Os discípulos ficaram admirados: até o vento obedece a Jesus!'],
-  ]);
+    ['praia', 'jesus> homem mulher', 'Jesus passou o dia inteiro ensinando a multidão perto do mar. Quando chegou a noite, disse: "Vamos para o outro lado do lago."'],
+    ['barco', 'jesus_ pescador pescador', 'Eles entraram no barco. Jesus estava tão cansado que deitou num travesseiro e dormiu.'],
+    ['tempestade', '', 'De repente, veio uma tempestade terrível! O vento uivava, e as ondas entravam no barco.'],
+    ['barco', 'pescador~ pescador!', 'Os discípulos ficaram apavorados. Eles eram pescadores, mas nunca tinham visto uma tempestade assim!', [[0, 'Vamos afundar!']]],
+    ['barco', 'pescador~ jesus_', 'Correram e acordaram Jesus: "Mestre, não se importa que vamos morrer?"', [[0, 'Mestre, acorda!']]],
+    ['barco', 'pescador! jesus^ pescador!', 'Jesus se levantou, olhou para o vento e para o mar e disse: "Silêncio! Acalme-se!"', [[1, 'Acalme-se!']], 'i'],
+    ['barco', 'pescador! jesus pescador!', 'Na mesma hora, o vento parou e o mar ficou liso como um espelho.'],
+    ['barco', 'jesus pescador~ pescador!', 'Jesus perguntou: "Por que tiveram tanto medo? Ainda não confiam em mim?" E eles diziam: "Até o vento e o mar obedecem a Ele!"'],
+  ], ['Por que Jesus conseguia dormir na tempestade?', 'O que você faz quando sente medo?']);
   add('paes', 'O pouco que entregamos a Jesus vira muito.', 'Aqui está um menino com cinco pães e dois peixinhos.', 'João 6:9', [
-    ['campo', 'jesus homem mulher menina homem', 'Mais de cinco mil pessoas foram ouvir Jesus num lugar afastado. Ficou tarde e todos estavam com fome.'],
-    ['campo', 'pescador> menino*', 'Um menino ofereceu o lanche dele: cinco pães e dois peixinhos.', [[1, 'Pode ficar com o meu lanche!']], 'i'],
-    ['campo', 'jesus#', 'Jesus agradeceu a Deus, partiu os pães e os peixes e mandou distribuir.'],
-    ['campo', 'homem* menina* mulher* menino*', 'Todos comeram até ficar satisfeitos, e ainda sobraram doze cestos cheios!', [[3, 'Sobrou um montão!']]],
-  ]);
+    ['campo', 'jesus homem mulher menina homem', 'Uma multidão enorme seguiu Jesus até um lugar afastado. Ele ensinava e curava os doentes o dia inteiro.'],
+    ['campo', 'pescador> jesus', 'Ficou tarde, e todos estavam com fome. Os discípulos disseram: "Manda o povo embora para comprar comida!"'],
+    ['campo', 'jesus> pescador!', 'Jesus respondeu: "Deem vocês mesmos de comer a eles." Felipe calculou: "Nem com muito dinheiro daria para todos!"', [[1, 'É muita gente!']]],
+    ['campo', 'pescador> menino*', 'Então André achou um menino com um lanche: cinco pães e dois peixinhos. O menino ofereceu tudo para Jesus!', [[1, 'Pode ficar com o meu lanche!']], 'i'],
+    ['campo', 'jesus# menino', 'Jesus mandou todos se sentarem na grama. Pegou os pães e os peixes, olhou para o céu e agradeceu a Deus.'],
+    ['campo', 'pescador homem* mulher*', 'Os discípulos começaram a distribuir... e a comida não acabava! Pão para todo lado, peixe para todo lado!'],
+    ['campo', 'homem* menina* mulher* menino*', 'Mais de cinco mil pessoas comeram até ficar satisfeitas! E ainda sobraram doze cestos cheios.', [[3, 'Sobrou um montão!']]],
+  ], ['O que o menino fez com o lanche?', 'O que você pode oferecer para Jesus usar?']);
   add('aguas', 'Quando olhamos para Jesus, não afundamos.', 'Coragem! Sou eu. Não tenham medo!', 'Mateus 14:27', [
-    ['noite', 'pescador! pescador!', 'De madrugada, os discípulos estavam no barco, e o vento estava contra eles. Então viram alguém andando sobre as águas!', [[0, 'Um fantasma!']]],
-    ['mar', 'jesus>', 'Era Jesus! Ele disse: "Coragem! Sou eu. Não tenham medo!"', [], 'i'],
-    ['mar', 'pescador* jesus', 'Pedro pediu para ir até Jesus e começou a andar sobre a água! Mas quando olhou para o vento, ficou com medo e afundou.', [[0, 'Senhor, me salva!']]],
-    ['barco', 'jesus pescador# pescador#', 'Jesus segurou a mão de Pedro e os dois subiram no barco. O vento parou, e todos adoraram Jesus.'],
-  ]);
+    ['monte', 'jesus#', 'Depois de alimentar a multidão, Jesus mandou os discípulos irem de barco na frente. Ele subiu sozinho a um monte para orar.'],
+    ['noite', 'pescador~ pescador~', 'No meio da noite, o vento soprava contra o barco, e as ondas eram fortes. Os discípulos remavam com dificuldade.'],
+    ['noite', 'pescador! pescador!', 'De madrugada, eles viram alguém andando sobre as águas! Gritaram de medo: "É um fantasma!"', [[0, 'Um fantasma!']]],
+    ['mar', 'jesus>', 'Mas era Jesus! Ele disse: "Coragem! Sou eu. Não tenham medo!"', [], 'i'],
+    ['mar', 'pescador* jesus', 'Pedro disse: "Senhor, se és tu, manda eu ir até aí." Jesus disse: "Venha!" E Pedro saiu do barco e andou sobre a água!', [[0, 'Estou andando na água!']]],
+    ['mar', 'pescador~ jesus', 'Mas quando Pedro olhou para o vento forte, ficou com medo e começou a afundar.', [[0, 'Senhor, me salva!']]],
+    ['mar', 'jesus pescador', 'Na hora, Jesus estendeu a mão e o segurou: "Por que você duvidou?"'],
+    ['barco', 'jesus pescador# pescador#', 'Os dois subiram no barco, e o vento parou. Todos adoraram Jesus: "Verdadeiramente tu és o Filho de Deus!"'],
+  ], ['Por que Pedro começou a afundar?', 'Como podemos manter os olhos em Jesus?']);
   add('samaritano', 'Amar o próximo é ajudar quem precisa, seja quem for.', 'Ame o seu próximo como a si mesmo.', 'Lucas 10:27', [
-    ['deserto', 'homem~', 'Jesus contou uma história: um homem viajava para Jericó quando foi assaltado e ficou ferido na estrada.'],
-    ['deserto', 'anciao homem~', 'Passou um sacerdote, viu o homem e foi embora. Depois passou outro religioso, e também não ajudou.'],
-    ['deserto', 'jovem> homem~ burro', 'Então passou um samaritano, que era de outro povo. Ele teve compaixão, cuidou das feridas e levou o homem até uma hospedaria.', [[0, 'Eu vou te ajudar.']], 'i'],
-    ['campo', 'jesus> menino menina', 'Jesus perguntou: "Qual deles foi o próximo do homem ferido?" E ensinou: "Vá e faça o mesmo."'],
-  ]);
+    ['cidade', 'jesus homem>', 'Um professor da lei perguntou a Jesus: "Quem é o meu próximo?" E Jesus respondeu contando uma história.', [[1, 'Quem é o meu próximo?']]],
+    ['deserto', 'homem', 'Um homem viajava de Jerusalém para Jericó por uma estrada perigosa, cheia de pedras.'],
+    ['deserto', 'homem~', 'De repente, ladrões o atacaram, levaram tudo e o deixaram machucado na beira da estrada.'],
+    ['deserto', 'anciao homem~', 'Passou um sacerdote, viu o homem... e atravessou para o outro lado da estrada.'],
+    ['deserto', 'jovem homem~', 'Depois passou outro religioso, olhou... e também foi embora sem ajudar.'],
+    ['deserto', 'jovem> homem~ burro', 'Então passou um samaritano, de um povo que não se dava bem com os judeus. Ele sentiu compaixão, limpou e enfaixou as feridas.', [[0, 'Eu vou te ajudar.']], 'i'],
+    ['cidade', 'jovem homem burro', 'Colocou o homem no seu burrinho, levou até uma hospedaria e pagou para cuidarem dele até ficar bom.'],
+    ['campo', 'jesus> menino menina', 'Jesus perguntou: "Qual dos três foi o próximo do homem ferido?" "O que teve compaixão." "Então vá e faça o mesmo!"'],
+  ], ['Quem foi o próximo do homem ferido?', 'Como você pode ajudar alguém esta semana?']);
   add('ovelha', 'Você é muito precioso para Deus.', 'Alegrem-se comigo, pois encontrei a minha ovelha perdida.', 'Lucas 15:6', [
-    ['campo', 'pastor ovelha ovelha ovelha', 'Jesus contou: um pastor tinha cem ovelhas. Um dia, contou e viu que faltava uma!', [[0, '...97, 98, 99. Falta uma!']]],
-    ['monte', 'pastor>', 'Ele deixou as noventa e nove seguras e foi procurar a ovelhinha perdida pelos montes.', [[0, 'Ovelhinha, onde você está?']]],
-    ['monte', 'pastor* ovelha', 'Quando encontrou, colocou a ovelha nos ombros, todo feliz, e voltou para casa.', [], 'i'],
-    ['campo', 'pastor^ homem* mulher*', 'Ele chamou os amigos para comemorar. Jesus disse: "Há alegria no céu por cada pessoa que volta para Deus!"'],
-  ]);
+    ['campo', 'pastor ovelha ovelha ovelha', 'Jesus contou: um pastor tinha cem ovelhas. Ele conhecia cada uma pelo nome e cuidava de todas.'],
+    ['campo', 'pastor ovelha ovelha', 'Uma noite, ao contar as ovelhas, ele percebeu: faltava uma!', [[0, '...97, 98, 99. Falta uma!']]],
+    ['campo', 'pastor', 'Ele deixou as noventa e nove em segurança e saiu procurando a ovelhinha perdida.'],
+    ['monte', 'pastor>', 'Subiu montes, procurou atrás das pedras, chamou e chamou...', [[0, 'Ovelhinha, onde você está?']]],
+    ['monte', 'pastor* ovelha', 'Até que ouviu um "mééé" bem fraquinho! Lá estava ela, presa entre os espinhos.', [], 'i'],
+    ['monte', 'pastor*', 'Todo feliz, o pastor colocou a ovelhinha nos ombros e voltou para casa.'],
+    ['campo', 'pastor^ homem* mulher*', 'Chamou os amigos: "Alegrem-se comigo!" Jesus disse: "Assim há festa no céu por cada pessoa que volta para Deus!"'],
+  ], ['Como o pastor se sentiu ao achar a ovelha?', 'Você sabia que é precioso para Deus?']);
   add('prodigo', 'O amor do Pai sempre espera por nós.', 'Este meu filho estava perdido e foi achado!', 'Lucas 15:24', [
-    ['casa', 'anciao jovem>', 'Um filho pediu ao pai a parte dele da herança e foi embora para um país distante.', [[1, 'Quero minha parte agora!']]],
-    ['cidade', 'jovem* moca homem', 'Lá, ele gastou tudo em festas e coisas sem valor, até o dinheiro acabar.'],
-    ['campo', 'jovem~ boi', 'Veio a fome, e ele foi cuidar de porcos. Com fome, pensou: "Vou voltar e pedir perdão ao meu pai."'],
-    ['campo', 'anciao^ jovem#', 'O pai viu o filho de longe, correu, abraçou e beijou. E fez uma grande festa!', [[0, 'Meu filho voltou!']], 'i'],
-  ]);
+    ['casa', 'anciao jovem homem', 'Jesus contou: um pai tinha dois filhos. Moravam numa fazenda bonita, com tudo o que precisavam.'],
+    ['casa', 'anciao~ jovem>', 'O filho mais novo pediu: "Pai, me dê agora a minha parte da herança!" O pai ficou triste, mas deu.', [[1, 'Quero minha parte agora!']]],
+    ['cidade', 'jovem* moca homem', 'O filho foi para um país distante e gastou tudo em festas e coisas sem valor.'],
+    ['campo', 'jovem~', 'Quando o dinheiro acabou, veio uma grande fome. Os "amigos" sumiram, e ele ficou sozinho.'],
+    ['campo', 'jovem~ boi', 'Ele arrumou trabalho cuidando de porcos e tinha tanta fome que queria comer a comida deles.'],
+    ['campo', 'jovem#', 'Então pensou: "Na casa do meu pai, até os empregados têm comida. Vou voltar e pedir perdão."', [[0, 'Vou voltar para casa.']]],
+    ['campo', 'anciao^ jovem#', 'O pai, que esperava todos os dias, viu o filho de longe! Correu, abraçou e beijou.', [[0, 'Meu filho voltou!']], 'i'],
+    ['casa', 'anciao* jovem* homem* mulher*', 'O pai mandou trazer roupa nova, anel e sandálias, e fez uma grande festa: "Meu filho estava perdido e foi achado!"'],
+  ], ['Como o pai recebeu o filho?', 'Deus nos perdoa quando voltamos para Ele?']);
   add('criancas', 'Jesus ama as crianças e tem tempo para elas.', 'Deixem as crianças virem a mim.', 'Marcos 10:14', [
-    ['campo', 'mulher menino menina mulher', 'Muitas mães levavam seus filhos para Jesus abençoar.'],
-    ['campo', 'pescador& menino~ menina~', 'Mas os discípulos tentaram mandar as crianças embora.', [[0, 'O Mestre está ocupado!']]],
-    ['campo', 'jesus^ menina* menino*', 'Jesus não gostou e disse: "Deixem as crianças virem a mim! O Reino de Deus é de quem é como elas."', [[0, 'Venham, crianças!']], 'i'],
-    ['campo', 'menino* jesus* menina*', 'Jesus pegou as crianças no colo, colocou as mãos sobre elas e as abençoou.'],
-  ]);
+    ['campo', 'jesus homem mulher', 'Jesus estava ensinando e curando muita gente. Todo mundo queria estar perto dele.'],
+    ['campo', 'mulher menino menina mulher', 'Algumas mães levaram seus filhos, pequenos e grandes, para Jesus abençoar.', [[1, 'Vamos ver Jesus!']]],
+    ['campo', 'pescador& menino~ menina~', 'Mas os discípulos tentaram mandar as crianças embora: "O Mestre está ocupado com coisas importantes!"', [[0, 'O Mestre está ocupado!']]],
+    ['campo', 'jesus^ menina* menino*', 'Jesus não gostou nada disso e disse: "Deixem as crianças virem a mim! Não as impeçam!"', [[0, 'Venham, crianças!']], 'i'],
+    ['campo', 'jesus menino* menina*', '"O Reino de Deus é de quem é como elas: quem confia como uma criança."'],
+    ['campo', 'menino* jesus* menina*', 'Jesus pegou as crianças no colo, colocou as mãos sobre elas e as abençoou com carinho.'],
+  ], ['Como Jesus tratou as crianças?', 'Você sabia que Jesus sempre tem tempo para você?']);
   add('zaqueu', 'Ninguém é pequeno demais para Jesus, e qualquer um pode mudar.', 'O Filho do Homem veio buscar e salvar o que estava perdido.', 'Lucas 19:10', [
-    ['cidade', 'jovem~ homem mulher homem', 'Zaqueu era cobrador de impostos e enganava as pessoas. Ele queria ver Jesus, mas era baixinho e a multidão estava na frente.'],
-    ['jardim', 'jovem!', 'Então Zaqueu correu e subiu numa árvore para ver Jesus passar.', [], 'i'],
-    ['jardim', 'jesus> jovem*', 'Jesus parou bem embaixo da árvore e disse: "Zaqueu, desça depressa! Hoje vou ficar na sua casa."', [[0, 'Zaqueu, desça!']]],
-    ['casa', 'jovem^ jesus*', 'Zaqueu ficou tão feliz que mudou de vida: deu metade do que tinha aos pobres e devolveu tudo o que tinha tirado.', [[0, 'Vou devolver tudo!']]],
-  ]);
+    ['cidade', 'jovem', 'Em Jericó morava Zaqueu, chefe dos cobradores de impostos. Ele era rico... mas cobrava mais do que devia e enganava as pessoas.'],
+    ['cidade', 'homem& mulher&', 'Por isso, ninguém gostava dele. Quando passava, as pessoas cochichavam.', [[0, 'Lá vem o Zaqueu...']]],
+    ['cidade', 'jovem~ homem mulher homem', 'Um dia, Jesus passou pela cidade. Zaqueu queria muito vê-lo, mas era baixinho e a multidão estava na frente.'],
+    ['jardim', 'jovem!', 'Então ele teve uma ideia: correu na frente e subiu numa árvore, um sicômoro, para ver Jesus passar.', [], 'i'],
+    ['jardim', 'jesus> jovem*', 'Jesus parou bem embaixo da árvore, olhou para cima e disse: "Zaqueu, desça depressa! Hoje vou ficar na sua casa."', [[0, 'Zaqueu, desça!']]],
+    ['cidade', 'homem& mulher&', 'O povo reclamou: "Ele vai à casa de um pecador!"'],
+    ['casa', 'jovem^ jesus*', 'Mas Zaqueu ficou tão feliz que mudou de vida: "Vou dar metade do que tenho aos pobres e devolver quatro vezes o que tirei!"', [[0, 'Vou devolver tudo!']]],
+    ['casa', 'jesus* jovem*', 'Jesus disse: "Hoje a salvação entrou nesta casa! Eu vim buscar e salvar quem estava perdido."'],
+  ], ['O que Zaqueu fez para ver Jesus?', 'O que mudou na vida de Zaqueu?']);
   add('entrada', 'Jesus é o Rei que vem com humildade e paz.', 'Hosana! Bendito é o que vem em nome do Senhor!', 'Mateus 21:9', [
-    ['deserto', 'jesus burro', 'Jesus chegou a Jerusalém montado num jumentinho, como os profetas tinham dito.'],
-    ['cidade', 'homem^ menina^ mulher^ menino^', 'O povo estendia mantos e ramos de palmeira no caminho e gritava: "Hosana! Bendito o que vem em nome do Senhor!"', [[1, 'Hosana!']], 'i'],
-    ['cidade', 'jesus* menino* menina*', 'Até as crianças cantavam louvores a Jesus.'],
+    ['monte', 'jesus> pescador pescador', 'Chegando perto de Jerusalém, Jesus mandou dois discípulos: "Vão à vila e tragam um jumentinho que está amarrado lá."'],
+    ['cidade', 'pescador burro', 'Eles encontraram tudo do jeitinho que Jesus disse!', [[0, 'O Mestre precisa dele.']]],
+    ['deserto', 'jesus burro', 'Jesus entrou em Jerusalém montado no jumentinho, como o profeta tinha anunciado séculos antes.'],
+    ['cidade', 'homem^ menina^ mulher^ menino^', 'Uma multidão estendia mantos e ramos de palmeira no caminho e gritava: "Hosana! Bendito o que vem em nome do Senhor!"', [[1, 'Hosana!']], 'i'],
+    ['cidade', 'homem! mulher!', 'A cidade inteira se agitou: "Quem é este?" E o povo respondia: "É Jesus, o profeta de Nazaré!"'],
     ['templo', 'jesus>', 'Jesus foi ao templo e disse: "A casa do meu Pai é casa de oração."'],
-  ]);
+    ['templo', 'jesus* menino* menina*', 'Ali, Ele curou cegos e doentes, e até as crianças cantavam: "Hosana ao Filho de Davi!"'],
+  ], ['Por que Jesus escolheu um jumentinho?', 'Como você pode louvar a Jesus hoje?']);
   add('ceia', 'Jesus nos ensinou a amar servindo uns aos outros.', 'Façam isto em memória de mim.', 'Lucas 22:19', [
-    ['casa', 'pescador_ jesus_ jovem_', 'Na noite da Páscoa, Jesus jantou com seus doze discípulos.'],
-    ['casa', 'jesus# pescador!', 'Jesus lavou os pés dos discípulos, como um servo. "Façam o mesmo uns pelos outros", Ele disse.', [[1, 'Mestre, os meus pés?']]],
-    ['casa', 'jesus> pescador jovem', 'Depois partiu o pão e disse: "Isto é o meu corpo." E pegou o cálice: "Este é o meu sangue, dado por vocês."', [], 'i'],
-    ['casa', 'jesus pescador# jovem#', 'Jesus pediu que eles fizessem isso sempre para lembrar dele. Depois cantaram um hino juntos.'],
-  ]);
+    ['cidade', 'pescador jovem', 'Era a festa da Páscoa. Jesus mandou Pedro e João prepararem a ceia numa sala no andar de cima de uma casa.'],
+    ['casa', 'pescador_ jesus_ jovem_', 'À noite, Jesus se sentou à mesa com seus doze discípulos. Ele sabia que aquela era uma noite muito especial.'],
+    ['casa', 'jesus# pescador!', 'Jesus se levantou, pegou uma bacia com água e uma toalha e começou a lavar os pés dos discípulos, como um servo.', [[1, 'Mestre, os meus pés?']]],
+    ['casa', 'jesus> pescador jovem', '"Eu dei o exemplo. Assim como eu servi vocês, sirvam uns aos outros com amor."'],
+    ['casa', 'jesus> pescador jovem', 'Depois, Jesus pegou o pão, agradeceu, partiu e deu a eles: "Isto é o meu corpo, dado por vocês."', [], 'i'],
+    ['casa', 'jesus pescador jovem', 'Pegou também o cálice: "Este é o meu sangue, derramado por vocês. Façam isto para lembrar de mim."'],
+    ['casa', 'jesus pescador# jovem#', 'Depois cantaram um hino juntos e saíram para o monte das Oliveiras.'],
+  ], ['O que Jesus fez com os pés dos discípulos?', 'Como você pode servir alguém em casa?']);
   add('cruz', 'Jesus deu a vida por amor a você.', 'Deus amou o mundo de tal maneira que deu o seu Filho único.', 'João 3:16', [
-    ['noite', 'jesus# ', 'Depois da ceia, Jesus orou no jardim. Ele sabia que ia sofrer, mas disse ao Pai: "Seja feita a tua vontade."'],
-    ['cidade', 'soldado jesus soldado', 'Jesus foi preso, mesmo sem ter feito nada de errado. Ele não reagiu, porque veio para nos salvar.'],
-    ['monte', 'mulher~ jovem~', 'Jesus foi pregado numa cruz. Ali, Ele pediu ao Pai que perdoasse as pessoas. E deu a sua vida por amor a nós.', [], 'i'],
-    ['noite', 'mulher# jovem#', 'Os amigos de Jesus colocaram o corpo dele num túmulo e ficaram muito tristes. Mas a história não termina aqui...'],
+    ['noite', 'jesus#', 'Depois da ceia, Jesus foi orar num jardim chamado Getsêmani. Ele sabia que ia sofrer, mas disse ao Pai: "Seja feita a tua vontade."'],
+    ['noite', 'soldado jesus soldado', 'Soldados chegaram com tochas e prenderam Jesus, mesmo Ele nunca tendo feito nada de errado.'],
+    ['palacio', 'rei jesus', 'Jesus foi levado aos líderes e ao governador Pilatos. Pilatos não achou culpa nenhuma nele, mas a multidão gritava contra Jesus.'],
+    ['cidade', 'soldado jesus', 'Jesus carregou a cruz pelas ruas. Ele não reagiu, porque tinha vindo justamente para nos salvar.'],
+    ['monte', 'mulher~ jovem~', 'Jesus foi pregado numa cruz. Mesmo sofrendo, Ele pediu: "Pai, perdoa essas pessoas." E deu a sua vida por amor a nós.', [], 'i'],
+    ['monte', 'soldado!', 'Quando Jesus morreu, o céu escureceu e a terra tremeu. Um soldado disse: "Este era mesmo o Filho de Deus!"'],
+    ['noite', 'mulher# jovem#', 'Os amigos de Jesus colocaram seu corpo num túmulo e rolaram uma pedra grande na entrada. Estavam muito tristes... mas a história não termina aqui.'],
   ], ['Como você se sente sabendo que Jesus te ama tanto?', 'Para quem você pode mostrar esse amor hoje?']);
   add('ressurreicao', 'Jesus está vivo e venceu a morte para sempre!', 'Ele não está aqui; ressuscitou, como tinha dito!', 'Mateus 28:6', [
-    ['deserto', 'mulher~ mulher~', 'No domingo bem cedinho, algumas mulheres foram ao túmulo de Jesus.', [], 'i'],
-    ['deserto', 'anjo mulher! mulher!', 'A pedra estava rolada, e um anjo disse: "Não tenham medo! Jesus não está aqui. Ele ressuscitou!"', [[0, 'Ele está vivo!']]],
-    ['jardim', 'jesus* mulher^', 'No caminho, Jesus mesmo apareceu para elas! Elas se ajoelharam, cheias de alegria.', [[0, 'Alegrem-se!']]],
-    ['casa', 'jesus^ pescador* jovem*', 'Jesus apareceu também aos discípulos. Ele está vivo para sempre!'],
-  ]);
+    ['deserto', 'mulher~ mulher~', 'No domingo bem cedinho, ainda escuro, algumas mulheres foram ao túmulo levar perfumes para o corpo de Jesus.', [[0, 'Quem vai tirar a pedra para nós?']]],
+    ['deserto', 'mulher! mulher!', 'Mas, quando chegaram, levaram um susto: a pedra enorme estava rolada para o lado!'],
+    ['deserto', 'anjo mulher! mulher!', 'Um anjo brilhante estava sentado na pedra: "Não tenham medo! Jesus não está aqui. Ele ressuscitou, como tinha dito!"', [[0, 'Ele está vivo!']], 'i'],
+    ['deserto', 'mulher* mulher*', 'As mulheres saíram correndo, com medo e muita alegria, para contar aos discípulos.'],
+    ['jardim', 'jesus* mulher^', 'No caminho, Jesus mesmo apareceu para elas! Elas se ajoelharam e o abraçaram pelos pés.', [[0, 'Alegrem-se!']]],
+    ['casa', 'pescador~ jovem~', 'Os discípulos estavam trancados numa sala, com medo e tristes.'],
+    ['casa', 'jesus^ pescador* jovem*', 'De repente, Jesus apareceu no meio deles: "A paz esteja com vocês!" Ele mostrou as mãos. Era Ele mesmo! Jesus está vivo para sempre!', [[0, 'A paz esteja com vocês!']]],
+  ], ['Como as mulheres se sentiram?', 'O que muda saber que Jesus está vivo?']);
   add('ascensao', 'Jesus voltou para o céu e vai voltar um dia.', 'Este mesmo Jesus voltará do mesmo modo como vocês o viram subir.', 'Atos 1:11', [
-    ['monte', 'jesus> pescador jovem', 'Depois de ressuscitar, Jesus ficou quarenta dias com os discípulos. Disse: "Contem para o mundo todo o que viram!"'],
-    ['ceu', 'jesus^', 'Então Jesus foi elevado ao céu, e uma nuvem o escondeu.', [], 'i'],
-    ['monte', 'anjo pescador! jovem!', 'Dois anjos apareceram e disseram: "Este mesmo Jesus vai voltar!"', [[0, 'Ele vai voltar!']]],
-    ['cidade', 'pescador* jovem* mulher*', 'Os discípulos voltaram para Jerusalém cheios de alegria, esperando o Espírito Santo prometido.'],
-  ]);
+    ['praia', 'jesus pescador jovem', 'Depois de ressuscitar, Jesus ficou quarenta dias com os discípulos. Comeu com eles, ensinou e mostrou que estava vivo.'],
+    ['monte', 'jesus> pescador jovem', 'Um dia, num monte perto de Jerusalém, Jesus disse: "Vocês vão receber o Espírito Santo e contar de mim para o mundo inteiro!"', [[0, 'Contem a todos!']]],
+    ['ceu', 'jesus^', 'Enquanto falava, Jesus começou a subir ao céu, e uma nuvem o escondeu.', [], 'i'],
+    ['monte', 'pescador! jovem!', 'Os discípulos ficaram olhando para o céu, de boca aberta.'],
+    ['monte', 'anjo pescador! jovem!', 'Dois anjos vestidos de branco apareceram: "Por que estão olhando para o céu? Este mesmo Jesus vai voltar!"', [[0, 'Ele vai voltar!']]],
+    ['cidade', 'pescador* jovem* mulher*', 'Os discípulos voltaram para Jerusalém cheios de alegria e ficaram orando juntos, esperando o Espírito Santo prometido.'],
+  ], ['O que Jesus prometeu antes de subir ao céu?', 'O que você quer contar sobre Jesus para alguém?']);
   add('pentecostes', 'O Espírito Santo nos dá coragem para falar de Jesus.', 'Vocês receberão poder quando o Espírito Santo descer sobre vocês.', 'Atos 1:8', [
-    ['casa', 'pescador# jovem# mulher#', 'Os discípulos estavam reunidos, orando juntos.'],
-    ['casa', 'pescador! jovem! mulher!', 'De repente, veio do céu um barulho como de um vento forte, e línguas de fogo pousaram sobre cada um.', [], 'i'],
-    ['cidade', 'pescador^ homem! mulher!', 'Cheios do Espírito Santo, eles começaram a falar em outras línguas. Gente de vários países entendia tudo!', [[0, 'Jesus está vivo!']]],
-    ['cidade', 'pescador> homem* mulher* menino*', 'Pedro pregou sobre Jesus, e cerca de três mil pessoas creram naquele dia. A igreja tinha começado!'],
-  ]);
+    ['cidade', 'homem mulher menino', 'Era a festa de Pentecostes, e Jerusalém estava cheia de gente de muitos países, falando muitas línguas.'],
+    ['casa', 'pescador# jovem# mulher#', 'Os discípulos estavam reunidos numa casa, orando juntos, como Jesus tinha pedido.'],
+    ['casa', 'pescador! jovem! mulher!', 'De repente, veio do céu um barulho como de um vento muito forte, que encheu a casa toda!'],
+    ['casa', 'pescador* jovem* mulher*', 'Então apareceram línguas como de fogo, que pousaram sobre cada um. Eles ficaram cheios do Espírito Santo!', [], 'i'],
+    ['cidade', 'pescador^ homem! mulher!', 'Eles saíram falando em outras línguas! E cada estrangeiro ouvia na sua própria língua as maravilhas de Deus.', [[0, 'Jesus está vivo!']]],
+    ['cidade', 'pescador> homem! mulher!', 'Pedro, que antes tinha medo, levantou-se com coragem e pregou sobre Jesus para a multidão.', [[0, 'Arrependam-se e creiam em Jesus!']]],
+    ['cidade', 'pescador* homem* mulher* menino*', 'Naquele dia, cerca de três mil pessoas creram e foram batizadas. A igreja tinha começado!'],
+  ], ['O que o Espírito Santo deu aos discípulos?', 'Como você pode ter coragem para falar de Jesus?']);
   add('paulo', 'Ninguém está longe demais para o amor de Jesus.', 'Se alguém está em Cristo, é nova criação.', '2 Coríntios 5:17', [
-    ['deserto', 'jovem& soldado', 'Saulo perseguia os cristãos e ia para Damasco prender mais gente.'],
-    ['deserto', 'jovem!', 'No caminho, uma luz muito forte brilhou do céu, e ele caiu no chão. Uma voz disse: "Saulo, por que você me persegue? Eu sou Jesus."', [], 'i'],
-    ['casa', 'jovem# homem>', 'Saulo ficou cego por três dias. Deus mandou Ananias orar por ele, e ele voltou a enxergar!', [[1, 'Irmão Saulo, Jesus me mandou.']]],
-    ['cidade', 'jovem^ homem mulher', 'Saulo, agora chamado Paulo, passou a contar a todos que Jesus é o Filho de Deus.', [[0, 'Jesus mudou a minha vida!']]],
-  ]);
+    ['cidade', 'jovem& soldado', 'Saulo era um homem muito religioso, mas perseguia os cristãos e mandava prendê-los.'],
+    ['deserto', 'jovem& soldado', 'Um dia, ele seguia pela estrada para Damasco, com cartas para prender mais seguidores de Jesus.'],
+    ['deserto', 'jovem!', 'De repente, uma luz fortíssima brilhou do céu, e Saulo caiu no chão!', [], 'i'],
+    ['deserto', 'jovem!', 'Uma voz disse: "Saulo, Saulo, por que você me persegue?" "Quem és tu, Senhor?" "Eu sou Jesus."', [[0, 'Quem és tu, Senhor?']]],
+    ['deserto', 'jovem~ soldado', 'Quando se levantou, Saulo não enxergava nada! Os companheiros o levaram pela mão até Damasco.'],
+    ['casa', 'jovem# homem>', 'Deus mandou um cristão chamado Ananias orar por ele. "Irmão Saulo, Jesus me mandou." E caíram escamas dos olhos de Saulo: ele voltou a enxergar!', [[1, 'Irmão Saulo, Jesus me mandou.']]],
+    ['cidade', 'jovem^ homem mulher', 'Saulo foi batizado e passou a ser chamado Paulo. Agora ele contava a todos que Jesus é o Filho de Deus!', [[0, 'Jesus mudou a minha vida!']]],
+  ], ['Como Jesus mudou a vida de Saulo?', 'Existe alguém que você acha que nunca vai mudar? Ore por essa pessoa!']);
   add('prisao', 'Louvar a Deus nos momentos difíceis abre portas.', 'Por volta da meia-noite, Paulo e Silas oravam e cantavam hinos a Deus.', 'Atos 16:25', [
-    ['cidade', 'soldado jovem~ homem~', 'Paulo e Silas foram presos por falar de Jesus. Colocaram os pés deles em correntes.'],
-    ['prisao', 'jovem^ homem^', 'À meia-noite, em vez de reclamar, eles oravam e cantavam louvores a Deus. Os outros presos escutavam.', [[0, 'Aleluia!']], 'i'],
-    ['prisao', 'soldado! jovem homem', 'De repente, um terremoto abriu todas as portas e soltou as correntes!'],
-    ['casa', 'soldado* jovem* homem*', 'O carcereiro ficou com medo, mas Paulo disse: "Estamos todos aqui!" Naquela noite, ele e sua família creram em Jesus.', [[0, 'O que devo fazer para ser salvo?']]],
-  ]);
+    ['cidade', 'jovem homem', 'Paulo e seu amigo Silas viajavam contando sobre Jesus. Na cidade de Filipos, muita gente creu.'],
+    ['cidade', 'soldado jovem~ homem~', 'Mas alguns homens ficaram bravos, e Paulo e Silas foram presos e apanharam, mesmo sem ter feito nada de errado.'],
+    ['prisao', 'jovem~ homem~ soldado', 'O carcereiro os colocou na parte mais escura da prisão e prendeu os pés deles em correntes.'],
+    ['prisao', 'jovem^ homem^', 'À meia-noite, em vez de reclamar, Paulo e Silas oravam e cantavam louvores a Deus! Os outros presos escutavam.', [[0, 'Aleluia!']], 'i'],
+    ['prisao', 'soldado! jovem homem', 'De repente, um terremoto sacudiu a prisão! Todas as portas se abriram, e as correntes caíram!'],
+    ['prisao', 'soldado~ jovem>', 'O carcereiro achou que todos tinham fugido e ficou desesperado. Mas Paulo gritou: "Calma! Estamos todos aqui!"', [[1, 'Estamos todos aqui!']]],
+    ['casa', 'soldado* jovem* homem*', 'O carcereiro perguntou: "O que devo fazer para ser salvo?" "Creia no Senhor Jesus!" Naquela noite, ele e toda a família foram batizados.', [[0, 'O que devo fazer para ser salvo?']]],
+  ], ['O que Paulo e Silas fizeram na prisão?', 'Você consegue louvar a Deus mesmo num dia difícil?']);
   add('naufragio', 'Mesmo na tempestade, Deus está no controle.', 'Tenham coragem, pois ninguém vai se perder.', 'Atos 27:22', [
-    ['praia', 'jovem soldado', 'Paulo viajava de navio para Roma, como prisioneiro.'],
-    ['tempestade', '', 'Veio uma tempestade tão forte que durou muitos dias. Todos perderam a esperança.'],
-    ['barco', 'jovem> soldado! homem!', 'Mas um anjo falou com Paulo, e ele disse: "Coragem! Ninguém vai morrer!"', [[0, 'Deus vai nos salvar!']], 'i'],
-    ['praia', 'jovem* soldado* homem*', 'O navio bateu e quebrou, mas todos chegaram à praia, nadando ou em pedaços de madeira. Ninguém se perdeu!'],
-  ]);
+    ['praia', 'jovem soldado', 'Paulo foi levado preso de navio para Roma, onde ia ser julgado pelo imperador. Com ele viajavam 276 pessoas.'],
+    ['praia', 'jovem> homem', 'Paulo avisou: "Esta viagem vai ser perigosa!" Mas o capitão não quis ouvir.', [[0, 'Esperem o inverno passar!']]],
+    ['tempestade', '', 'No meio do mar, veio uma tempestade tão forte que durou catorze dias! Ninguém via o sol nem as estrelas.'],
+    ['barco', 'homem~ soldado~', 'Todos perderam a esperança e pararam até de comer.'],
+    ['barco', 'jovem> soldado! homem!', 'Mas Paulo se levantou: "Coragem! Um anjo de Deus me disse que ninguém vai morrer. Eu confio em Deus!"', [[0, 'Deus vai nos salvar!']], 'i'],
+    ['barco', 'jovem# homem soldado', 'Paulo pegou um pão, agradeceu a Deus na frente de todos e comeu. Todos se animaram e comeram também.'],
+    ['praia', 'jovem* soldado* homem*', 'O navio bateu num banco de areia e quebrou. Mas todos chegaram à praia, nadando ou agarrados em pedaços de madeira. Ninguém se perdeu!'],
+  ], ['O que Paulo disse no meio da tempestade?', 'Que tempestade você pode entregar para Deus?']);
   add('novoceu', 'O melhor ainda está por vir: Deus vai fazer tudo novo!', 'Eis que faço novas todas as coisas.', 'Apocalipse 21:5', [
-    ['ceu', 'anciao!', 'O apóstolo João, já velhinho, recebeu de Deus uma visão maravilhosa do futuro.'],
-    ['ceu', 'jesus^', 'Ele viu um novo céu e uma nova terra, e a cidade de Deus, brilhando como ouro e pedras preciosas.', [[0, 'Eu faço novas todas as coisas!']], 'i'],
-    ['jardim', 'menino* menina* mulher* homem*', 'Lá não vai ter choro, nem dor, nem tristeza. Deus vai enxugar todas as lágrimas.'],
+    ['praia', 'anciao', 'O apóstolo João, já bem velhinho, estava numa ilha chamada Patmos, por causa de sua fé em Jesus.'],
+    ['ceu', 'anciao!', 'Um dia, Jesus lhe mostrou uma visão maravilhosa do futuro, e João escreveu tudo para nós.'],
+    ['ceu', 'jesus^', 'Ele viu um novo céu e uma nova terra! E a cidade de Deus, brilhando como ouro e pedras preciosas.', [[0, 'Eu faço novas todas as coisas!']], 'i'],
+    ['jardim', 'menino* menina* mulher* homem*', 'Lá não vai ter choro, nem dor, nem tristeza, nem morte. Deus vai enxugar todas as lágrimas.'],
+    ['jardim', 'leao ovelha menino*', 'Um rio de água limpinha vai correr ali, com a árvore da vida dando frutos o ano inteiro. E o leão vai brincar com a ovelha!'],
     ['ceu', 'jesus* menino* menina* leao ovelha', 'E Deus vai morar com o seu povo para sempre. A grande caminhada termina com uma festa que nunca acaba!'],
   ], ['O que você imagina que vai ter no céu?', 'Quem você quer encontrar lá?']);
 
