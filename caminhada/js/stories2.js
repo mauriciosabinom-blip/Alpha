@@ -101,7 +101,7 @@
       panels: panels.map(([scene, castStr, text, says = [], flags = ''], pi) => ({
         scene: () => {
           const seed = id.length * 31 + pi * 7;
-          let s = SC[scene] ? SC[scene](seed % 17 + 1) : SC.campo(3);
+          let s = ART.bgImage(scene) || (SC[scene] ? SC[scene](seed % 17 + 1) : SC.campo(3));
           if (flags.includes('i')) s += E('grow', 200, glow(360, 190, 150, '#fff3b0', .7) + `<g data-tap="✨"><g transform="translate(250 80) scale(2.2)">${ICONS(id)}</g></g>`, 900);
           const toks = castStr ? castStr.split(' ').filter(Boolean) : [];
           const n = toks.length, gy = ground[scene] ?? 548, sp = Math.min(170, 600 / Math.max(n, 1)), x0 = 360 - sp * (n - 1) / 2;

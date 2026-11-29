@@ -42,3 +42,7 @@ const SPRITES = {
   ART.person = o => (o && o.sprite && SPRITES[o.sprite]) ? sprite(o) : vector(o);
   ART.spriteHead = id => { const s = SPRITES[id]; return s && s.faceThumb; };
 })();
+
+/* cenários ilustrados (fundos) */
+const BGS = { jardim: 'img/bg/jardim.webp', campo: 'img/bg/campo.webp' };
+ART.bgImage = key => BGS[key] ? `<image href="${BGS[key]}" x="-52" y="-8" width="824" height="616" preserveAspectRatio="xMidYMid slice"/><rect width="720" height="600" fill="url(#bgfade)" opacity="0"/>` : null;

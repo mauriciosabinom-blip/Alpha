@@ -125,7 +125,7 @@ const STORY_DATA = (() => {
   /* =========================================================
      2. O JARDIM DO ÉDEN
      ========================================================= */
-  const garden = (seed = 2) => day(seed) + hill(380, 22, '#a6e07e', seed + 10) + `<path d="M0,470 C160,440 300,500 460,470 C560,452 640,470 720,460 L720,500 C640,510 560,492 460,512 C300,540 160,480 0,512Z" fill="#5fc0ef"/><path d="M40,486 q20,-6 40,0 M300,500 q20,-6 40,0 M560,478 q20,-6 40,0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6"/>` +
+  const garden = (seed = 2) => ART.bgImage('jardim') || day(seed) + hill(380, 22, '#a6e07e', seed + 10) + `<path d="M0,470 C160,440 300,500 460,470 C560,452 640,470 720,460 L720,500 C640,510 560,492 460,512 C300,540 160,480 0,512Z" fill="#5fc0ef"/><path d="M40,486 q20,-6 40,0 M300,500 q20,-6 40,0 M560,478 q20,-6 40,0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6"/>` +
     hill(520, 10, '#74c75e', seed + 11, '#58ad4a') + grass(530, seed, '#4f9a3a', 22);
   const eden = {
     lesson: 'Obedecer a Deus nos protege. E, mesmo quando erramos, o amor dele não acaba.',
