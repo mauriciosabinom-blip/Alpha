@@ -1,0 +1,43 @@
+name: Narração A Grande Caminhada
+# Gera as vozes das histórias aos poucos (cota grátis do Gemini) e publica sozinho.
+on:
+  schedule:
+    - cron: '17 9 * * *'   # todo dia, logo depois que a cota grátis do Google renova
+  workflow_dispatch:
+    inputs:
+      voz:
+        description: 'Voz do Gemini (ex.: Sulafat, Achernar, Aoede, Leda, Vindemiatrix)'
+        required: false
+        default: ''
+      historias:
+        description: 'Só estas histórias (ids separados por vírgula). Vazio = todas'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency: narracao
+jobs:
+  narrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Gerar vozes
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOZ: ${{ github.event.inputs.voz || vars.VOZ || 'Sulafat' }}
+          SO_HISTORIAS: ${{ github.event.inputs.historias }}
+        run: node tools/narracao.mjs
+      - name: Publicar
+        run: |
+          git config user.name "narracao-bot"
+          git config user.email "narracao-bot@users.noreply.github.com"
+          git add caminhada/audio caminhada/js/data.js
+          git diff --cached --quiet && echo "nada novo" && exit 0
+          git commit -m "Caminhada: mais narrações gravadas"
+          git pull --rebase -q origin main
+          git push
