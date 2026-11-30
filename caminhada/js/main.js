@@ -46,25 +46,32 @@
     state.done[s.id] = true; save(); progress();
     return first;
   }
+  // o peregrino fica na história que a criança abriu (como abrir a Bíblia numa página)
+  function goTo(i, done) {
+    const from = state.pos;
+    state.pos = i; save();
+    if (from === i) { MAP.placeAvatar(i); done && done(); return; }
+    MAP.moveTo(from, i, () => { MAP.refreshNode(from); MAP.refreshNode(i); done && done(); });
+  }
+  // terminou: dali ele continua caminhando até a próxima
   function advanceFrom(i) {
     MAP.celebrate(i);
-    const from = state.pos;
-    if (from > i) return;
     const to = Math.min(i + 1, STORIES.length - 1);
-    const old = from;
+    if (to === i) { state.pos = i; save(); return; }
+    const from = state.pos;
     state.pos = to; save();
-    MAP.refreshNode(old);
-    const after = () => { MAP.refreshNode(to); };
-    if (from === i) setTimeout(() => MAP.walkTo(from, to, after), 450);
-    else { MAP.placeAvatar(to); after(); setTimeout(() => MAP.scrollToY(MAP.avatarY()), 100); }
+    const walk = () => setTimeout(() => MAP.walkTo(i, to, () => { MAP.refreshNode(i); MAP.refreshNode(to); }), 450);
+    if (from === i) walk(); else { MAP.placeAvatar(i); walk(); }
   }
 
   $('#sh-play').onclick = () => {
     const i = pick, s = STORIES[i]; closeSheet();
-    PLAYER.open(s, STORY_DATA[s.id], (m, finished) => { $('#app').inert = false; if (finished) { MAP.scrollToY(MAP.avatarY(), false); advanceFrom(i); } }, () => complete(i));
     $('#app').inert = true;
+    goTo(i, () => setTimeout(() => {
+      PLAYER.open(s, STORY_DATA[s.id], (m, finished) => { $('#app').inert = false; if (finished) { MAP.scrollToY(MAP.avatarY(), false); advanceFrom(i); } }, () => complete(i));
+    }, 250));
   };
-  $('#sh-told').onclick = () => { const i = pick; closeSheet(); complete(i); advanceFrom(i); };
+  $('#sh-told').onclick = () => { const i = pick; closeSheet(); complete(i); goTo(i, () => advanceFrom(i)); };
 
   $('#here').onclick = () => MAP.scrollToY(MAP.avatarY());
   const face = () => { $('#me-face').innerHTML = AVATAR.head(); };

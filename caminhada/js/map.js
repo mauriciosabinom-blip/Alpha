@@ -110,22 +110,41 @@ const MAP = (() => {
   function placeAvatar(i, flip) { const n = pt(Math.min(i, STORIES.length - 1)); avatar.setAttribute('transform', `translate(${(n.x + OFF.x).toFixed(1)} ${(n.y + OFF.y).toFixed(1)})`); if (flip != null) avatar.querySelector('.av-in').setAttribute('transform', flip ? 'scale(-1 1)' : ''); }
   function avatarY() { const n = pt(Math.min(state.pos, STORIES.length - 1)); return n.y; }
 
+  // anda pela trilha de uma parada até outra (para frente ou para trás)
   function walkTo(from, to, done) {
-    if (to <= from || to >= STORIES.length) { placeAvatar(Math.min(to, STORIES.length - 1)); done && done(); return; }
-    const path = svg.querySelector('#seg' + from), L = path.getTotalLength(), dur = 1500, t0 = performance.now(), hop = avatar.querySelector('.hop');
+    if (to === from || to < 0 || to >= STORIES.length) { placeAvatar(Math.max(0, Math.min(to, STORIES.length - 1))); done && done(); return; }
+    const back = to < from, k0 = back ? from - 1 : from, nxt = back ? from - 1 : from + 1;
+    const path = svg.querySelector('#seg' + k0), L = path.getTotalLength(), dur = 1500, t0 = performance.now(), hop = avatar.querySelector('.hop');
     hop?.classList.add('walking');
-    const a = pt(from), b = pt(from + 1);
+    const a = pt(from), b = pt(nxt);
     avatar.querySelector('.av-in').setAttribute('transform', b.x < a.x ? 'scale(-1 1)' : '');
     let lastStep = 0;
     const step = now => {
-      const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = path.getPointAtLength(L * e);
+      const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = path.getPointAtLength(L * (back ? 1 - e : e));
       avatar.setAttribute('transform', `translate(${(p.x + OFF.x).toFixed(1)} ${(p.y + OFF.y).toFixed(1)})`);
       if (now - lastStep > 260) { SOUND.play('step'); lastStep = now; }
       follow(p.y);
       if (k < 1) requestAnimationFrame(step);
-      else { hop?.classList.remove('walking'); if (from + 1 < to) walkTo(from + 1, to, done); else done && done(); }
+      else { hop?.classList.remove('walking'); if (nxt !== to) walkTo(nxt, to, done); else done && done(); }
     };
     requestAnimationFrame(step);
+  }
+  // leva o peregrino até a parada i: perto = caminha; longe = some num brilho e reaparece lá
+  function moveTo(from, to, done) {
+    if (from === to) { placeAvatar(to); done && done(); return; }
+    if (Math.abs(to - from) === 1) { walkTo(from, to, done); return; }
+    const g = avatar.querySelector('.av-in'), n = pt(to);
+    const out = avatar.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-60px) scale(.6)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = () => {
+      avatar.querySelector('.av-in').setAttribute('transform', '');
+      placeAvatar(to); scrollToY(n.y);
+      setTimeout(() => {
+        out.cancel();
+        avatar.animate([{ opacity: 0, transform: 'translateY(-60px) scale(.6)' }, { opacity: 1, transform: 'translateY(8px) scale(1.05)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+        SOUND.play('step'); done && done();
+      }, 420);
+    };
+    void g;
   }
   function follow(y) { const sc = document.getElementById('map-scroll'); const px = y / H * svg.getBoundingClientRect().height; const target = px - sc.clientHeight * .45; if (Math.abs(sc.scrollTop - target) > 4) sc.scrollTop += (target - sc.scrollTop) * .12; }
   function scrollToY(y, smooth = true) { const sc = document.getElementById('map-scroll'); const px = y / H * svg.getBoundingClientRect().height; sc.scrollTo({ top: px - sc.clientHeight * .45, behavior: smooth ? 'smooth' : 'auto' }); }
@@ -134,5 +153,5 @@ const MAP = (() => {
   function refreshNode(i) { const g = svg.querySelector(`.node[data-i="${i}"]`); if (!g) return; const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = nodeSVG(pt(i)); const n = tmp.firstElementChild; g.replaceWith(n); n.addEventListener('click', () => onPick(i)); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(i); } }); return n; }
   function celebrate(i) { const n = refreshNode(i); if (n) { n.classList.add('justdone'); setTimeout(() => n.classList.remove('justdone'), 1400); } }
   function setAvatar() { const g = avatar.querySelector('.av-in'); const t = g.getAttribute('transform'); g.innerHTML = ART.place(AVATAR.person(), 0, 0, AVATAR.mapScale(), { sw: 26 }); if (t) g.setAttribute('transform', t); g.querySelector('.hop')?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-30px)' }, { transform: 'none' }], { duration: 600, easing: 'ease-out' }); }
-  return { setAvatar, build, walkTo, placeAvatar, scrollToY, scrollToEra, eraAt, avatarY, refreshNode, celebrate, get H() { return H; } };
+  return { setAvatar, build, walkTo, moveTo, placeAvatar, scrollToY, scrollToEra, eraAt, avatarY, refreshNode, celebrate, get H() { return H; } };
 })();

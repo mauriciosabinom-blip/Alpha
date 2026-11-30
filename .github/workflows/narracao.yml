@@ -3,6 +3,9 @@ name: Narração A Grande Caminhada
 on:
   schedule:
     - cron: '17 9 * * *'   # todo dia, logo depois que a cota grátis do Google renova
+  push:
+    branches: [main]
+    paths: ['tools/narracao.mjs', '.github/workflows/narracao.yml']
   workflow_dispatch:
     inputs:
       voz:
