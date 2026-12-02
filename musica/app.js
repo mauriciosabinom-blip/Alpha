@@ -623,6 +623,7 @@ function renderCard() {
   else if (lvl === 4) banner = '🧠 Sem tradução: você sabe o que significa?';
   else if (lvl >= 1) banner = `Nível ${lvl} · complete mentalmente as palavras escondidas`;
   $('cardBanner').textContent = banner;
+  $('btnMaster').classList.toggle('hidden', lvl >= MAX_LEVEL);
 
   const prev = song.phrases.find(x => x.order === p.order - 1);
   $('cardContext').textContent = prev && lvl >= 2 ? '… ' + prev.en : '';
@@ -663,7 +664,9 @@ function renderPt() {
   hint.textContent = 'Toque numa lacuna para espiar uma palavra, ou em ? para ver tudo.';
 }
 
-function answer(knew) {
+// master = botão "Já domino essa": pula direto pro nível máximo. A frase ainda volta
+// (espaçada, como toda dominada) pra confirmar; se errar ali, desce pro nível 3 como as outras.
+function answer(knew, master) {
   if (!session?.cur) return;
   const [song, p] = session.cur;
   touch(song);
@@ -671,7 +674,10 @@ function answer(knew) {
   const now = Date.now(), before = p.level, wasNew = !p.seen;
   let msg, sub = '';
   if (!p.seen) p.seen = true;
-  if (knew) {
+  if (master) {
+    p.level = MAX_LEVEL; p.ivl = INTERVALS[MAX_LEVEL]; p.due = now + p.ivl; p.skipped = now;
+    msg = '🏆 Marcada como dominada'; sub = 'Ela volta daqui uns dias só pra confirmar'; confetti();
+  } else if (knew) {
     p.right++;
     if (session.helped && p.level > 0) {
       // entendeu, mas precisou de ajuda: mantém o nível e volta logo
@@ -690,7 +696,7 @@ function answer(knew) {
     p.due = now + (p.level === 0 ? 0 : 2 * MIN); p.ivl = 0;
     msg = '💪 Sem problema'; sub = wasNew ? 'Ela volta já já' : 'Ela vai voltar logo pra você fixar';
   }
-  if (session.helped) p.doubts++;
+  if (session.helped && !master) p.doubts++;
   p.last = now;
   markStudied(); save();
   session.done++; session.left--;
@@ -874,6 +880,7 @@ $('btnNext').onclick = () => seqStep(1);
 $('btnYes').onclick = () => answer(true);
 $('btnNo').onclick = () => answer(false);
 $('btnDoubt').onclick = reveal;
+$('btnMaster').onclick = () => answer(true, true);
 $('btnSpeak').onclick = () => session?.cur && speak(session.cur[1].en);
 $('btnSlow').onclick = () => session?.cur && speak(session.cur[1].en, 0.6);
 
