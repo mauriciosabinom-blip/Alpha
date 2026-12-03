@@ -382,13 +382,13 @@ async function sceneTenda(tk) {
   makeDavi(380, 680, 240);
   const worn = new Set(); let phase = 'wear';
   const pieces = {
-    capacete: new Item(IMG + 'obj_capacete.webp', { x: 560, y: 690, w: 86, h: 142 }),
+    capacete: new Item(IMG + 'obj_capacete.webp?v=2', { x: 560, y: 690, w: 86, h: 142 }),
     couraca: new Item(IMG + 'obj_couraca.webp', { x: 120, y: 690, w: 120, h: 152 }),
     espada: new Item(IMG + 'obj_espada.webp', { x: 640, y: 700, w: 40, h: 230 }),
   };
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const wear = {
-    capacete: it => it.attach(davi, 'head', 65, -72, 152, 252, 0), // grande demais: cobre os olhos
+    capacete: it => it.attach(davi, 'head', 66, -78, 140, 232, 0), // grande demais (o rei é bem maior), mas com o rosto aparecendo
     couraca: it => it.attach(davi, 'torso', 61, -6, 200, 254, 0),
     espada: it => it.attach(davi, 'torso', 112, 150, 52, 300, -14),
   };
