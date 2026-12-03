@@ -255,8 +255,15 @@ class Item {
     pe.appendChild(this.el);
     Object.assign(this.el.style, { left: (lx - lw / 2) + 'px', top: ly + 'px', width: lw + 'px', height: lh + 'px', zIndex: 5, transformOrigin: origin, transform: `rotate(${rot}deg)` });
   }
+  // recorta o objeto no formato de uma peça do boneco (roupa vestida)
+  maskTo(pup, part) {
+    const p = pup.rig.parts[part], st = this.el.style, x = -parseFloat(st.left), y = -parseFloat(st.top);
+    const m = { maskImage: `url(${IMG}${p.src})`, maskSize: `${p.w}px ${p.h}px`, maskPosition: `${x}px ${y}px`, maskRepeat: 'no-repeat' };
+    for (const [k, v] of Object.entries(m)) { st[k] = v; st['webkit' + k[0].toUpperCase() + k.slice(1)] = v; }
+  }
   // volta pro palco no mesmo lugar onde está na tela
   detach() {
+    for (const k of ['maskImage', 'webkitMaskImage']) this.el.style[k] = '';
     const r = this.el.getBoundingClientRect(), b = toStage(r.left + r.width / 2, r.bottom);
     this.home = null; this.el.style.transform = ''; layer.appendChild(this.el);
     this.x = b.x; this.y = Math.min(H - 4, b.y); this.place();
@@ -411,8 +418,10 @@ async function sceneTenda(tk) {
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const wear = {
     capacete: it => it.attach(davi, 'head', 66, -78, 140, 232, 0), // grande demais (o rei é bem maior), mas com o rosto aparecendo
-    couraca: it => it.attach(davi, 'torso', 61.5, 4, 124, 158, 0), // um pouco maior que o tronco (é do rei), gola na base do pescoço
-    espada: it => it.attach(davi, 'torso', 112, 150, 52, 300, -14),
+    // colete: recortado no formato do tronco (máscara), assim fica vestido e não colado na frente
+    couraca: it => { it.attach(davi, 'torso', 61.5, 0, 140, 178, 0); it.maskTo(davi, 'torso'); },
+    // espada na mão direita, pendurada pelo cabo (ponta arrasta no chão)
+    espada: it => { const R = RIGS.davi, f = R.parts.foreR; it.attach(davi, 'foreR', R.hand.R[0] - f.x, R.hand.R[1] - f.y - 47, 52, 300, -8, '50% 16%'); },
   };
   for (const [n, it] of Object.entries(pieces)) {
     it.drag = true;
@@ -425,7 +434,7 @@ async function sceneTenda(tk) {
     };
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
-      it.detach(); it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -130, couraca: 140, espada: -200 }[n], 60, W - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
+      it.detach(); it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -130, couraca: 185, espada: -230 }[n], 60, W - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
