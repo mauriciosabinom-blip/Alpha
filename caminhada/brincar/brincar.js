@@ -405,7 +405,7 @@ async function sceneTenda(tk) {
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const wear = {
     capacete: it => it.attach(davi, 'head', 66, -78, 140, 232, 0), // grande demais (o rei é bem maior), mas com o rosto aparecendo
-    couraca: it => it.attach(davi, 'torso', 61, -6, 200, 254, 0),
+    couraca: it => it.attach(davi, 'torso', 61.5, 4, 124, 158, 0), // um pouco maior que o tronco (é do rei), gola na base do pescoço
     espada: it => it.attach(davi, 'torso', 112, 150, 52, 300, -14),
   };
   for (const [n, it] of Object.entries(pieces)) {
