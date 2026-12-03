@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16233f">
+<title>Brincar: Davi e Golias (teste)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brincar.css?v=1">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="bg"></div>
+    <div id="layer"></div>
+    <div id="fx"></div>
+  </div>
+  <div id="hud">
+    <div id="mission"><button id="say" aria-label="Ouvir de novo">🔊</button><span id="mtext"></span><b id="count"></b></div>
+    <div id="dots"></div>
+    <button id="next" hidden>Seguir ➜</button>
+  </div>
+  <div id="start" class="cover">
+    <div class="card">
+      <h1>Davi e Golias</h1>
+      <p>Brinque com o Davi! Arraste as coisas, toque nos personagens e ajude o Davi em cada missão.</p>
+      <button id="go">▶ Começar</button>
+      <small>Teste do modo "brincar" · gire o celular de lado</small>
+    </div>
+  </div>
+  <div id="end" class="cover" hidden>
+    <div class="card">
+      <h1>Com Deus, a coragem não depende do tamanho.</h1>
+      <p class="verse">"Eu vou contra você em nome do Senhor."<br><small>1 Samuel 17:45</small></p>
+      <h2>Para conversar em família</h2>
+      <ul><li>Qual é um "gigante" (um medo) que você tem?</li><li>Como Deus pode te ajudar a ter coragem?</li></ul>
+      <button id="again">↺ Brincar de novo</button>
+    </div>
+  </div>
+</div>
+<script src="brincar.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; font-family: Nunito, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#wrap { position: fixed; inset: 0; }
+#stage { position: absolute; left: 0; top: 0; width: 960px; height: 716px; transform-origin: 0 0; overflow: hidden; border-radius: 14px; background: #9fc6e8; }
+#bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+#layer, #fx { position: absolute; inset: 0; }
+#fx { pointer-events: none; z-index: 5000; }
+#stage.shake { animation: shake .5s; }
+@keyframes shake { 0%,100% { translate: 0 0 } 15% { translate: -9px 5px } 30% { translate: 8px -6px } 45% { translate: -7px 4px } 60% { translate: 6px -3px } 75% { translate: -3px 2px } }
+
+/* bonecos */
+.pup { position: absolute; transform-origin: 0 0; pointer-events: none; }
+.pup .part { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.pup .hit { position: absolute; pointer-events: auto; cursor: pointer; }
+.lid { position: absolute; border-radius: 50%; transform: scaleY(0); transform-origin: 50% 0; border-bottom: 2px solid rgba(70,35,20,.75); }
+.anchor { position: absolute; width: 0; height: 0; }
+
+/* objetos */
+.item { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; cursor: grab; pointer-events: auto; transition: filter .2s; }
+.item.drag { cursor: grabbing; filter: drop-shadow(0 10px 8px rgba(0,0,0,.35)) brightness(1.06); }
+.item.glow { animation: glow 1.4s infinite; }
+@keyframes glow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,230,120,0)) } 50% { filter: drop-shadow(0 0 12px rgba(255,236,140,1)) } }
+.item.hop { animation: hop .45s; }
+@keyframes hop { 0%,100% { translate: 0 0 } 40% { translate: 0 -26px } }
+.sheep { animation: graze 3.2s ease-in-out infinite; }
+@keyframes graze { 0%,100% { rotate: 0deg } 50% { rotate: -2deg } }
+.cheer { animation: cheer .5s ease-in-out 6; }
+@keyframes cheer { 0%,100% { translate: 0 0 } 50% { translate: 0 -30px } }
+
+.bubble { position: absolute; z-index: 4000; background: #fff; color: #2b1a0e; font: 800 27px/1.15 'Baloo 2', sans-serif; padding: 8px 16px; border-radius: 20px; box-shadow: 0 4px 0 rgba(0,0,0,.18); transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; animation: pop .25s; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+@keyframes pop { from { transform: translate(-50%, -100%) scale(.4); opacity: 0 } }
+.note { position: absolute; font-size: 34px; color: #fff7c2; text-shadow: 0 2px 4px rgba(0,0,0,.35); animation: note 1.6s ease-out forwards; }
+@keyframes note { to { translate: var(--dx) -150px; opacity: 0; rotate: 20deg } }
+.stars { position: absolute; font-size: 30px; animation: spin 1.2s linear infinite; transform-origin: 50% 50%; width: 120px; height: 40px; margin: -20px 0 0 -60px; }
+.stars span { position: absolute; top: 0 } .stars span:nth-child(1) { left: 0 } .stars span:nth-child(2) { left: 45px; top: -14px } .stars span:nth-child(3) { left: 90px }
+@keyframes spin { from { rotate: 0deg } to { rotate: 360deg } }
+.flash { position: absolute; inset: 0; background: #fff; animation: flash .5s forwards; }
+@keyframes flash { from { opacity: .95 } to { opacity: 0 } }
+.dust { position: absolute; width: 60px; height: 60px; border-radius: 50%; background: rgba(214,190,150,.8); animation: dust 1s ease-out forwards; }
+@keyframes dust { to { scale: 3.2; opacity: 0; translate: var(--dx) -30px } }
+.star { position: absolute; font-size: 28px; animation: starfly 1s ease-out forwards; }
+@keyframes starfly { to { translate: var(--dx) var(--dy); opacity: 0; scale: 1.6 } }
+
+/* HUD */
+#hud { position: absolute; left: 0; top: 0; width: 960px; height: 716px; transform-origin: 0 0; pointer-events: none; }
+#mission { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: 760px; display: flex; align-items: center; gap: 12px; background: rgba(255,250,235,.95); color: #3a2312; border-radius: 22px; padding: 10px 18px 10px 10px; font: 800 21px/1.2 'Baloo 2', sans-serif; box-shadow: 0 5px 0 rgba(0,0,0,.18); pointer-events: auto; }
+#mission:empty, #mission.off { display: none; }
+#say { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #ffcf5a; font-size: 22px; cursor: pointer; box-shadow: 0 3px 0 #d39a1a; }
+#count { flex: none; background: #3a8d3f; color: #fff; border-radius: 14px; padding: 2px 12px; }
+#count:empty { display: none; }
+#dots { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; pointer-events: auto; }
+#dots button { width: 54px; height: 54px; border-radius: 14px; border: 3px solid rgba(255,255,255,.8); background-size: cover; background-position: center; cursor: pointer; opacity: .75; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+#dots button.on { opacity: 1; border-color: #ffcf5a; transform: scale(1.1); }
+#next { position: absolute; right: 18px; bottom: 18px; pointer-events: auto; border: 0; border-radius: 26px; background: #3a8d3f; color: #fff; font: 800 28px 'Baloo 2', sans-serif; padding: 10px 28px; box-shadow: 0 5px 0 #24612a; cursor: pointer; animation: glowb 1.2s infinite; }
+@keyframes glowb { 50% { transform: scale(1.07) } }
+
+.cover { position: absolute; inset: 0; background: rgba(15,25,50,.72); display: flex; align-items: center; justify-content: center; z-index: 9000; padding: 18px; }
+.cover[hidden] { display: none; }
+.card { background: #fffaf0; border-radius: 26px; padding: 26px 30px; max-width: 560px; text-align: center; color: #3a2312; box-shadow: 0 10px 0 rgba(0,0,0,.25); }
+.card h1 { font: 800 34px/1.1 'Baloo 2', sans-serif; margin: 0 0 10px; color: #a0521c; }
+.card h2 { font: 800 22px 'Baloo 2', sans-serif; margin: 18px 0 6px; }
+.card p { font-size: 18px; margin: 0 0 16px; }
+.card ul { text-align: left; font-size: 18px; margin: 0 0 18px; padding-left: 22px; }
+.card .verse { font-style: italic; }
+.card button { border: 0; border-radius: 24px; background: #ffcf5a; color: #3a2312; font: 800 26px 'Baloo 2', sans-serif; padding: 10px 30px; box-shadow: 0 5px 0 #d39a1a; cursor: pointer; }
+.card small { display: block; margin-top: 12px; opacity: .7; }
