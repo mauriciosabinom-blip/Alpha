@@ -373,24 +373,36 @@ async function scenePasto(tk) {
     };
     return s;
   });
-  // o corpo do Davi empurra as ovelhas (andando ou carregado): é só levar o Davi até elas
-  TICKERS.push(now => {
-    if (!davi || davi.held && davi.y < ground.top - 30) return;
-    const R = davi.h * .3;
+  // com o CAJADO na mão, o Davi vira um rodo: empurra as ovelhas que encosta e arrasta junto as que já pegou
+  // sem cajado ele não consegue guiar (só avisa); arrastar com o dedo continua valendo
+  const carried = new Set(); let lastX = davi.x, lastY = davi.y, still = 0, nextHint = 0;
+  TICKERS.push((now, dt) => {
+    if (!davi) return;
+    const hasStaff = !!staff.home, mvx = davi.x - lastX, mvy = davi.y - lastY; lastX = davi.x; lastY = davi.y;
+    still = Math.hypot(mvx, mvy) > .3 ? 0 : still + dt;
+    const air = davi.held && davi.y < ground.top - 30;
+    if (!hasStaff || davi.held) carried.clear(); // solta as ovelhas: tirando o cajado ou levantando o Davi
+    if (air) return;
+    const R = davi.h * (hasStaff ? .4 : .3);
     for (const [i, sh] of sheep.entries()) {
-      if (sh.inPen || sh.dragging) continue;
+      if (sh.inPen || sh.dragging) { carried.delete(sh); continue; }
+      let moved = false;
+      if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, W - 50); sh.y = clamp(sh.y + mvy, ground.top, 705); moved = Math.abs(mvx) > .2; }
       const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
-      if (d >= R || d < .01) continue;
-      const nx = dx / d, ny = dy / d;
-      sh.el.style.transition = ''; sh.x = clamp(davi.x + nx * R, 50, W - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top, 705);
-      sh.el.style.transform = nx > 0 ? 'scaleX(-1)' : ''; sh.place();
-      if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); }
-      sh.pushed = true; if (sh.x > 560) sh.onDrop(sh); sh.pushed = false;
+      if (d < R && d > .01) {
+        if (!hasStaff) { if (now > nextHint) { nextHint = now + 5000; davi.say('Preciso do meu cajado!'); staff.el.classList.add('glow'); } continue; }
+        const nx = dx / d, ny = dy / d; sh.x = clamp(davi.x + nx * R, 50, W - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top, 705);
+        if (!carried.has(sh)) { carried.add(sh); if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); } }
+        moved = true;
+      }
+      if (!moved && !carried.has(sh)) continue;
+      sh.el.style.transition = ''; if (Math.abs(mvx) > .2) sh.el.style.transform = mvx > 0 ? 'scaleX(-1)' : ''; sh.place();
+      if (sh.x > 560) { sh.pushed = true; sh.onDrop(sh); sh.pushed = false; if (sh.inPen) carried.delete(sh); }
     }
   });
   // anda sozinha de vez em quando
   let nextWander = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, 520); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? '' : 'scaleX(-1)'; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
+  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s)) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, 520); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? '' : 'scaleX(-1)'; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
   // harpa e cajado no chão
   const harp = new Item(IMG + 'obj_harpa.webp', { x: 520, y: 600, w: 72, h: 93, onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } });
   let playing = false;
@@ -402,7 +414,7 @@ async function scenePasto(tk) {
     await davi.posePlay('harpa', 4300, (k, t) => ({ jump: Math.abs(Math.sin(t * 2.6)) * 4 }));
     clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 110; harp.place(); playing = false;
   }
-  const staff = new Item(IMG + 'obj_cajado.webp', { x: 190, y: 560, w: 50, h: 265, onDrop: (it, p) => { if (overPup(davi, p)) { it.attach(davi, 'foreL', 15, -40, 52, 280, 0); davi.mods.upperL = 14; davi.mods.foreL = 0; davi.say('Meu cajado!'); } } });
+  const staff = new Item(IMG + 'obj_cajado.webp', { x: 190, y: 560, w: 50, h: 265, onDrop: (it, p) => { if (overPup(davi, p)) { it.attach(davi, 'foreL', 15, -40, 52, 280, 0); davi.mods.upperL = 14; davi.mods.foreL = 0; it.el.classList.remove('glow'); davi.say('Agora eu guio as ovelhas!'); } } });
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
   // passarinho na árvore
   const bird = new Item(CH + 'passaro.webp', { x: 92, y: 250, w: 62, h: 43, drag: false, onTap: async it => { SFX.play('bird'); it.el.style.transform = 'scaleX(-1)'; await it.flyTo(it.x > 400 ? 92 : 880, it.x > 400 ? 250 : 300, 1400, 120); it.el.style.transform = it.x > 400 ? 'scaleX(-1)' : ''; } });
@@ -411,7 +423,7 @@ async function scenePasto(tk) {
   davi.play(waveR, 1600);
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
-  if (done) return; count(inPen + '/3'); await mission('Leve as 3 ovelhinhas para o cercado: arraste elas ou ande com o Davi para empurrar!');
+  if (done) return; count(inPen + '/3'); await mission('Leve as 3 ovelhinhas para o cercado! Dê o cajado ao Davi e guie elas com ele, ou arraste com o dedo.');
   async function finish() {
     await wait(500); if (!alive(tk)) return;
     SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
