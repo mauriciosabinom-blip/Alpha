@@ -94,7 +94,7 @@ const VOICE = (() => {
    rig.json: cada peça tem posição na imagem original, pivô (junta) e pai.
    Hierarquia: corpo > [pernaE, pernaD, tronco > [cabeça, braçoE > antebraçoE, braçoD > antebraçoD]]
    ========================================================= */
-const RIGS = {};
+const RIGS = {}; let POSES = {};
 async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json').then(r => r.json()); }
 const EYES = { davi: { pts: [[124.5, 76.5], [163, 76.5]], rx: 10.5, ry: 9, skin: '#d9a07a' }, golias: { pts: [[142, 104.5], [167, 104], [0, 0]].slice(0, 2), rx: 9, ry: 7.5, skin: '#c48663' } };
 
@@ -128,6 +128,8 @@ class Puppet {
     this.nextBlink = performance.now() + 1500 + Math.random() * 2500;
     // área de toque
     const T = P.torso; this.hitEl = div('hit', this.el); this.el.insertBefore(this.hitEl, this.body); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
+    // pose pronta (imagem inteira) para gestos grandes; esconde as peças enquanto aparece
+    this.sprite = div('part pose', this.el); this.sprite.style.display = 'none'; this.posing = null;
     this.action = null; this.walk = null; this.mods = {}; this.t0 = performance.now() / 1000 + Math.random() * 5;
     PUPS.push(this); this.place();
   }
@@ -135,9 +137,18 @@ class Puppet {
   place() {
     const r = this.rig, s = this.s;
     this.el.style.left = (this.x - r.root[0]) + 'px'; this.el.style.top = (this.y - r.root[1]) + 'px';
-    this.el.style.transform = `translateY(${-this.jump}px) scale(${s * this.flip},${s}) rotate(${this.rootRot * this.flip}deg)`;
+    this.el.style.transform = `translateY(${-this.jump}px) scale(${s * this.flip},${s}) rotate(${(this.posing ? 0 : this.rootRot) * this.flip}deg)`;
     this.el.style.zIndex = Math.round(this.y) + this.zAdd;
   }
+  setPose(name) {
+    const P = POSES[this.name] && POSES[this.name][name];
+    if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
+    const r = this.rig; this.posing = name;
+    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src})`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
+    this.body.style.visibility = 'hidden'; this.place();
+    this.sprite.classList.remove('popin'); void this.sprite.offsetWidth; this.sprite.classList.add('popin');
+  }
+  async posePlay(name, ms, fn) { this.setPose(name); await this.play(fn || (() => ({})), ms); if (this.posing === name) this.setPose(null); }
   // ação temporária: fn(k, t) devolve ângulos; dura ms
   play(fn, ms) { return new Promise(res => { this.action = { fn, ms, t0: performance.now(), res }; }); }
   walkTo(x, y) {
@@ -320,6 +331,7 @@ function grabDavi(e, p) {
 }
 function makeDavi(x, y, h = 285) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 200; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
+const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
 const cheer = (k, t) => { const up = Math.min(1, k * 6) * (k > .9 ? (1 - k) / .1 : 1); return { upperL: 118 * up, upperR: -118 * up, foreL: -8 * up, foreR: 8 * up, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34, head: Math.sin(t * 8) * 4 }; };
 
 /* ---------- 1. PASTO ---------- */
@@ -354,11 +366,11 @@ async function scenePasto(tk) {
   let playing = false;
   async function playHarp() {
     if (playing) return; playing = true; davi.walk = null;
-    harp.attach(davi, 'torso', 61, 120, 82, 106, 0);
+    harp.el.style.visibility = 'hidden';
     SFX.play('harp'); const n = setInterval(() => { const p = ptOf(davi.parts.head); notes(p.x + 40, p.y - 40, 1); }, 380);
     davi.say('Eu canto para Deus! ♪', 3000);
-    await davi.play((k, t) => ({ upperL: -22, foreL: -88, upperR: 22, foreR: 80 + Math.sin(t * 16) * 14, head: Math.sin(t * 3) * 6 }), 4300);
-    clearInterval(n); harp.detach(); harp.y = davi.y; harp.x = davi.x + 110; harp.place(); playing = false;
+    await davi.posePlay('harpa', 4300, (k, t) => ({ jump: Math.abs(Math.sin(t * 2.6)) * 4 }));
+    clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 110; harp.place(); playing = false;
   }
   const staff = new Item(IMG + 'obj_cajado.webp', { x: 190, y: 560, w: 50, h: 265, onDrop: (it, p) => { if (overPup(davi, p)) { it.attach(davi, 'foreL', 15, -40, 52, 280, 0); davi.mods.upperL = 14; davi.mods.foreL = 0; davi.say('Meu cajado!'); } } });
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
@@ -372,7 +384,7 @@ async function scenePasto(tk) {
   if (done) return; count(inPen + '/3'); await mission('Ajude o Davi: arraste as 3 ovelhinhas para o cercado!');
   async function finish() {
     await wait(500); if (!alive(tk)) return;
-    SFX.play('win'); davi.play(cheer, 1800);
+    SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
     await mission('Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!');
     if (!alive(tk)) return; harp.el.classList.add('glow'); showNext(() => goScene(1));
   }
@@ -423,7 +435,7 @@ async function sceneTenda(tk) {
   }
   async function free() {
     phase = 'done'; davi.mods = {}; davi.walkSpeed = 200; Object.values(pieces).forEach(p => p.el.classList.remove('glow'));
-    SFX.play('win'); davi.play(cheer, 1600); davi.say('Ufa! Assim é melhor!');
+    SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump); davi.say('Ufa! Assim é melhor!');
     await wait(900); if (!alive(tk)) return;
     await mission('O Davi preferiu ir do jeito dele: com a funda e a confiança em Deus.');
     if (alive(tk)) showNext(() => goScene(2));
@@ -457,7 +469,7 @@ async function sceneRiacho(tk) {
   });
   davi.onTap = () => { SFX.play('pop'); davi.say('Preciso de pedrinhas lisas!'); davi.play(waveR, 1400); };
   async function finish() {
-    await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.play(cheer, 1600);
+    await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump);
     await mission('Cinco pedrinhas na bolsa! Agora o Davi está pronto.');
     if (alive(tk)) showNext(() => goScene(3));
   }
@@ -479,7 +491,7 @@ async function sceneVale(tk) {
   const sling = new Item(IMG + 'obj_funda.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
   sling.attach(davi, 'foreR', 271 - davi.rig.parts.foreR.x, 360 - davi.rig.parts.foreR.y - 6, 60, 142, 0, '50% 0');
   let state = 'wait';
-  const laugh = async () => { if (state !== 'wait') return; SFX.play('stomp'); gol.say(['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!'][Math.floor(Math.random() * 3)], 2000); await gol.play((k, t) => ({ upperL: 95 + Math.sin(t * 12) * 9, foreL: 70, upperR: -95 - Math.sin(t * 12) * 9, foreR: -70, head: Math.sin(t * 9) * 5, legL: k > .7 ? -12 * Math.sin((k - .7) / .3 * Math.PI) : 0 }), 1800); if (state === 'wait') { shake(); SFX.play('stomp'); } };
+  const laugh = async () => { if (state !== 'wait') return; SFX.play('stomp'); gol.say(['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!'][Math.floor(Math.random() * 3)], 2000); await gol.posePlay('zomba', 1800, (k, t) => ({ jump: k < .75 ? Math.abs(Math.sin(t * 9)) * 6 : 0 })); if (state === 'wait') { shake(); SFX.play('stomp'); } };
   gol.hitEl.addEventListener('pointerdown', e => { e.stopPropagation(); laugh(); });
   let nextTaunt = performance.now() + 7000;
   TICKERS.push(now => { if (state === 'wait' && now > nextTaunt) { nextTaunt = now + 9000; laugh(); } });
@@ -488,7 +500,7 @@ async function sceneVale(tk) {
     state = 'throw'; davi.walk = null; davi.walkSpeed = 0; $('#mission').classList.add('off');
     SFX.play('swirl');
     // levanta o braço e gira a funda sobre a cabeça
-    const spin = davi.play((k, t) => ({ upperR: -lerp(0, 155, Math.min(1, k * 4)), foreR: -lerp(0, 35, Math.min(1, k * 4)), head: 6 }), 1900);
+    const spin = davi.posePlay('funda', 1900, (k, t) => ({ jump: Math.abs(Math.sin(t * 7)) * 3 }));
     const t0 = performance.now(); const sp = now => { const k = (now - t0) / 1900; if (k > 1 || state !== 'throw') return; sling.el.style.transform = `rotate(${Math.max(0, k - .15) * 360 * 6}deg)`; };
     TICKERS.push(sp); await spin; TICKERS.splice(TICKERS.indexOf(sp), 1);
     // solta!
@@ -505,12 +517,12 @@ async function sceneVale(tk) {
     await gol.play((k, t) => ({ rootRot: Math.sin(k * Math.PI * 3) * 6, head: -10, upperL: 40, upperR: -40 }), 900);
     await gol.play(k => { const e = k * k; return { rootRot: lerp(0, -86, e), upperL: lerp(40, -6, k), upperR: lerp(-40, 6, k), head: lerp(-10, 8, k), legL: -6 * k, legR: 6 * k }; }, 1100);
     gol.rootRot = -86; gol.mods = { rootRot: -86, upperL: -6, upperR: 6, foreL: 0, foreR: 0, head: 8 };
-    shake(); SFX.play('boom'); dust(gol.x - 200, gol.y + 10, 9);
-    const hd = ptOf(gol.parts.head); const st = div('stars', fxl); st.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>'; st.style.left = hd.x + 'px'; st.style.top = (hd.y - 60) + 'px';
+    gol.setPose('caido'); shake(); SFX.play('boom'); dust(gol.x - 200, gol.y + 10, 9);
+    const sr = gol.sprite.getBoundingClientRect(), hd = toStage(sr.left + sr.width * .17, sr.top + 20); const st = div('stars', fxl); st.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>'; st.style.left = hd.x + 'px'; st.style.top = (hd.y - 60) + 'px';
     gol.lids.forEach(l => l.style.transform = 'scaleY(1)'); gol.nextBlink = Infinity;
     await wait(700); if (!alive(tk)) return;
     SFX.play('cheer'); isr.forEach(s => s.el.classList.add('cheer')); fil.el.style.transition = 'left 1.6s ease-in'; fil.x = 1100; fil.place();
-    davi.walkSpeed = 200; davi.play(cheer, 2400); davi.say('Obrigado, Deus!', 2400);
+    davi.walkSpeed = 200; davi.posePlay('comemora', 2400, cheerJump); davi.say('Obrigado, Deus!', 2400);
     await narrate('A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.');
     if (!alive(tk)) return; await wait(600); if (!alive(tk)) return;
     $('#end').hidden = false; VOICE.say('Com Deus, a coragem não depende do tamanho.');
@@ -525,7 +537,7 @@ async function sceneVale(tk) {
 
 /* ---------- início ---------- */
 (async () => {
-  await Promise.all([loadRig('davi'), loadRig('golias')]);
+  await Promise.all([loadRig('davi'), loadRig('golias'), fetch(IMG + 'poses.json').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src; })]);
   makeDots(); requestAnimationFrame(loop);
   $('#bg').style.backgroundImage = `url(${SCENES[0].bg})`;
   $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } goScene(0); };

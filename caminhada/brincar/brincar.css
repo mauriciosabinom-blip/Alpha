@@ -65,3 +65,7 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 .card .verse { font-style: italic; }
 .card button { border: 0; border-radius: 24px; background: #ffcf5a; color: #3a2312; font: 800 26px 'Baloo 2', sans-serif; padding: 10px 30px; box-shadow: 0 5px 0 #d39a1a; cursor: pointer; }
 .card small { display: block; margin-top: 12px; opacity: .7; }
+
+/* pose pronta (imagem inteira) */
+.pup .pose.popin { animation: posein .18s ease-out; }
+@keyframes posein { from { scale: .94; opacity: .5 } }
