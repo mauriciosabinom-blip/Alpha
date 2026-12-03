@@ -429,14 +429,14 @@ async function sceneTenda(tk) {
   const worn = new Set(); let phase = 'wear';
   const pieces = {
     capacete: new Item(IMG + 'obj_capacete.webp?v=2', { x: 560, y: 690, w: 86, h: 142 }),
-    couraca: new Item(IMG + 'obj_couraca.webp', { x: 120, y: 690, w: 120, h: 152 }),
+    couraca: new Item(IMG + 'obj_couraca.webp?v=2', { x: 120, y: 690, w: 120, h: 152 }),
     espada: new Item(IMG + 'obj_espada.webp', { x: 640, y: 700, w: 40, h: 230 }),
   };
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const wear = {
     capacete: it => it.attach(davi, 'head', 66, -78, 140, 232, 0), // grande demais (o rei é bem maior), mas com o rosto aparecendo
-    // colete: recortado no formato do tronco (máscara), assim fica vestido e não colado na frente
-    couraca: it => { it.attach(davi, 'torso', 61.5, 0, 140, 178, 0); it.maskTo(davi, 'torso'); },
+    // colete grande (é do rei); a parte de trás dentro da gola é vazada, então o pescoço do Davi aparece por dentro
+    couraca: it => it.attach(davi, 'torso', 61.5, -8, 200, 254, 0),
     // espada na mão direita, pendurada pelo cabo (ponta arrasta no chão)
     espada: it => { const R = RIGS.davi, f = R.parts.foreR; it.attach(davi, 'foreR', R.hand.R[0] - f.x, R.hand.R[1] - f.y - 47, 52, 300, -8, '50% 16%'); },
   };
