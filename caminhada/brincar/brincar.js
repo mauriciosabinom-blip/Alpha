@@ -363,13 +363,30 @@ async function scenePasto(tk) {
     s.onPick = () => SFX.bleat(1.1 + i * .08);
     s.onDrop = it => {
       if (it.inPen) return;
-      if (it.x > 540 && it.x < 900 && it.y > 380 && it.y < 600) { // dentro do cercado
-        it.inPen = true; it.drag = false; const [px, py] = spots[inPen]; inPen++; it.x = px; it.y = py; it.w = 78; it.h = 76; it.z = 0; it.el.style.zIndex = 300; it.place(); it.el.style.zIndex = 300 + inPen;
+      if ((it.x > 540 && it.x < 900 && it.y > 380 && it.y < 600) || (it.pushed && it.x > 560 && it.x < 900)) { // dentro do cercado (arrastada ou empurrada pelo Davi)
+        it.inPen = true; it.drag = false; const [px, py] = spots[inPen]; inPen++;
+        if (it.pushed) { it.el.style.transition = 'left .7s ease-out, top .7s ease-out'; setTimeout(() => it.el.style.transition = '', 800); davi.say(['Entra, ovelhinha!', 'Isso! Pra dentro!', 'Todas guardadas!'][inPen - 1]); }
+        it.x = px; it.y = py; it.w = 78; it.h = 76; it.z = 0; it.el.style.zIndex = 300; it.place(); it.el.style.zIndex = 300 + inPen;
         SFX.bleat(1.2); sparkle(px, py - 50, 6); count(`${inPen}/3`);
         if (inPen === 3 && !done) { done = true; finish(); }
       } else { it.y = clamp(it.y, 560, 710); it.place(); }
     };
     return s;
+  });
+  // o corpo do Davi empurra as ovelhas (andando ou carregado): é só levar o Davi até elas
+  TICKERS.push(now => {
+    if (!davi || davi.held && davi.y < ground.top - 30) return;
+    const R = davi.h * .3;
+    for (const [i, sh] of sheep.entries()) {
+      if (sh.inPen || sh.dragging) continue;
+      const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
+      if (d >= R || d < .01) continue;
+      const nx = dx / d, ny = dy / d;
+      sh.el.style.transition = ''; sh.x = clamp(davi.x + nx * R, 50, W - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top, 705);
+      sh.el.style.transform = nx > 0 ? 'scaleX(-1)' : ''; sh.place();
+      if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); }
+      sh.pushed = true; if (sh.x > 560) sh.onDrop(sh); sh.pushed = false;
+    }
   });
   // anda sozinha de vez em quando
   let nextWander = performance.now() + 2500;
@@ -394,7 +411,7 @@ async function scenePasto(tk) {
   davi.play(waveR, 1600);
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
-  if (done) return; count(inPen + '/3'); await mission('Ajude o Davi: arraste as 3 ovelhinhas para o cercado!');
+  if (done) return; count(inPen + '/3'); await mission('Leve as 3 ovelhinhas para o cercado: arraste elas ou ande com o Davi para empurrar!');
   async function finish() {
     await wait(500); if (!alive(tk)) return;
     SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
