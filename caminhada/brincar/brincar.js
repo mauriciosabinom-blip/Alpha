@@ -113,6 +113,8 @@ class Puppet {
       Object.assign(e.style, { left: (p.x - px) + 'px', top: (p.y - py) + 'px', width: p.w + 'px', height: p.h + 'px', backgroundImage: `url(${IMG}${p.src})`, transformOrigin: `${p.pivot[0] - p.x}px ${p.pivot[1] - p.y}px` });
       this.parts[k] = e;
     }
+    // braços ficam ATRÁS do tronco (esconde o corte do ombro); cabeça por cima de tudo
+    { const t = this.parts.torso, ti = div('part', t); Object.assign(ti.style, { left: 0, top: 0, width: '100%', height: '100%', backgroundImage: t.style.backgroundImage, zIndex: 1 }); t.style.backgroundImage = 'none'; this.parts.head.style.zIndex = 2; }
     // mãos (pontos para segurar objetos)
     this.hand = {};
     for (const s of ['L', 'R']) { const f = P['fore' + s], a = div('anchor', this.parts['fore' + s]); a.style.left = (rig.hand[s][0] - f.x) + 'px'; a.style.top = (rig.hand[s][1] - f.y) + 'px'; this.hand[s] = a; }
@@ -125,7 +127,7 @@ class Puppet {
     this.lids = E.pts.map(([ex, ey]) => { const l = div('lid', this.parts.head); Object.assign(l.style, { left: (ex - hd.x - E.rx) + 'px', top: (ey - hd.y - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; });
     this.nextBlink = performance.now() + 1500 + Math.random() * 2500;
     // área de toque
-    const T = P.torso; this.hitEl = div('hit', this.el); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
+    const T = P.torso; this.hitEl = div('hit', this.el); this.el.insertBefore(this.hitEl, this.body); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
     this.action = null; this.walk = null; this.mods = {}; this.t0 = performance.now() / 1000 + Math.random() * 5;
     PUPS.push(this); this.place();
   }
@@ -155,19 +157,19 @@ class Puppet {
   tick(now, dt) {
     const t = now / 1000 + this.t0;
     // pose base: respirando
-    const a = { torso: 0, head: Math.sin(t * 1.3) * 2, upperL: 2 + Math.sin(t * 1.7) * 2, foreL: Math.sin(t * 1.9) * 2, upperR: -2 - Math.sin(t * 1.7) * 2, foreR: -Math.sin(t * 1.9) * 2, legL: 0, legR: 0, bob: Math.sin(t * 2.2) * 1.6 };
+    const a = { torso: 0, head: Math.sin(t * 1.3) * 2, upperL: REST[this.name][0] + Math.sin(t * 1.7) * 1.5, foreL: REST[this.name][1] + Math.sin(t * 1.9) * 1.5, upperR: -REST[this.name][0] - Math.sin(t * 1.7) * 1.5, foreR: -REST[this.name][1] - Math.sin(t * 1.9) * 1.5, legL: 0, legR: 0, bob: Math.sin(t * 2.2) * 1.6 };
     // andando
     if (this.walk) {
       const w = this.walk, dx = w.x - this.x, dy = w.y - this.y, d = Math.hypot(dx, dy), sp = (this.walkSpeed || 190) * dt;
       if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; w.res(); }
       else {
         this.x += dx / d * sp; this.y += dy / d * sp;
-        const ph = t * 10; a.legL = Math.sin(ph) * 17; a.legR = -a.legL; a.upperL = -Math.sin(ph) * 14 + 4; a.upperR = -Math.sin(ph) * 14 - 4; a.bob = -Math.abs(Math.sin(ph)) * 7; a.head = Math.sin(ph) * 2;
+        const ph = t * 10; a.legL = Math.sin(ph) * 17; a.legR = -a.legL; a.upperL += Math.sin(ph) * 2.5; a.upperR += Math.sin(ph) * 2.5; a.foreL += -Math.max(0, Math.sin(ph)) * 6; a.foreR += Math.max(0, -Math.sin(ph)) * 6; a.torso = Math.sin(ph) * 2; a.bob = -Math.abs(Math.sin(ph)) * 7; a.head = -Math.sin(ph) * 2;
         if (Math.sin(ph) * Math.sin(ph - 10 * dt) < 0) SFX.play('step');
       }
     }
     // segurado no ar: pernas balançando
-    if (this.held) { a.legL = Math.sin(t * 8) * 22; a.legR = -Math.sin(t * 8 + 1) * 22; a.upperL = 60 + Math.sin(t * 6) * 10; a.upperR = -60 - Math.sin(t * 6) * 10; }
+    if (this.held) { a.legL = Math.sin(t * 8) * 22; a.legR = -Math.sin(t * 8 + 1) * 22; a.upperL = 45 + Math.sin(t * 6) * 8; a.upperR = -45 - Math.sin(t * 6) * 8; }
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
@@ -185,6 +187,8 @@ class Puppet {
   }
 }
 const PUPS = [];
+// braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
+const REST = { davi: [-12, -6], golias: [-8, -4] };
 let last = performance.now();
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); requestAnimationFrame(loop); }
 const TICKERS = [];
@@ -315,8 +319,8 @@ function grabDavi(e, p) {
   stage.addEventListener('pointermove', mv); stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 }
 function makeDavi(x, y, h = 285) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 200; return davi; }
-const waveR = (k, t) => ({ upperR: -lerp(0, 150, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
-const cheer = (k, t) => { const up = Math.min(1, k * 6) * (k > .9 ? (1 - k) / .1 : 1); return { upperL: 150 * up, upperR: -150 * up, foreL: 20 * up, foreR: -20 * up, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34, head: Math.sin(t * 8) * 4 }; };
+const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
+const cheer = (k, t) => { const up = Math.min(1, k * 6) * (k > .9 ? (1 - k) / .1 : 1); return { upperL: 118 * up, upperR: -118 * up, foreL: -8 * up, foreR: 8 * up, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34, head: Math.sin(t * 8) * 4 }; };
 
 /* ---------- 1. PASTO ---------- */
 async function scenePasto(tk) {
@@ -403,7 +407,7 @@ async function sceneTenda(tk) {
     };
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
-      it.detach(); SFX.play('clank'); worn.delete(n); await it.fallTo(clamp(it.y + 40, 640, 705), 380); it.drag = false; count(`${3 - worn.size}/3`);
+      it.detach(); it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -130, couraca: 140, espada: -200 }[n], 60, W - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
@@ -499,8 +503,8 @@ async function sceneVale(tk) {
     // Golias balança e cai de cara no chão (sem violência)
     gol.say('Ui!', 900);
     await gol.play((k, t) => ({ rootRot: Math.sin(k * Math.PI * 3) * 6, head: -10, upperL: 40, upperR: -40 }), 900);
-    await gol.play(k => { const e = k * k; return { rootRot: lerp(0, -86, e), upperL: lerp(40, 75, k), upperR: lerp(-40, -75, k), head: lerp(-10, 8, k), legL: -6 * k, legR: 6 * k }; }, 1100);
-    gol.rootRot = -86; gol.mods = { rootRot: -86, upperL: 75, upperR: -75, head: 8 };
+    await gol.play(k => { const e = k * k; return { rootRot: lerp(0, -86, e), upperL: lerp(40, -6, k), upperR: lerp(-40, 6, k), head: lerp(-10, 8, k), legL: -6 * k, legR: 6 * k }; }, 1100);
+    gol.rootRot = -86; gol.mods = { rootRot: -86, upperL: -6, upperR: 6, foreL: 0, foreR: 0, head: 8 };
     shake(); SFX.play('boom'); dust(gol.x - 200, gol.y + 10, 9);
     const hd = ptOf(gol.parts.head); const st = div('stars', fxl); st.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>'; st.style.left = hd.x + 'px'; st.style.top = (hd.y - 60) + 'px';
     gol.lids.forEach(l => l.style.transform = 'scaleY(1)'); gol.nextBlink = Infinity;
