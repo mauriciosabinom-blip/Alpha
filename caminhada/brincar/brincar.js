@@ -175,12 +175,17 @@ class Puppet {
       if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; w.res(); }
       else {
         this.x += dx / d * sp; this.y += dy / d * sp;
-        const ph = t * 10; a.legL = Math.sin(ph) * 17; a.legR = -a.legL; a.upperL += Math.sin(ph) * 2.5; a.upperR += Math.sin(ph) * 2.5; a.foreL += -Math.max(0, Math.sin(ph)) * 6; a.foreR += Math.max(0, -Math.sin(ph)) * 6; a.torso = Math.sin(ph) * 2; a.bob = -Math.abs(Math.sin(ph)) * 7; a.head = -Math.sin(ph) * 2;
-        if (Math.sin(ph) * Math.sin(ph - 10 * dt) < 0) SFX.play('step');
+        const ph = t * 9, sn = Math.sin(ph), fL = Math.max(0, -sn), fR = Math.max(0, sn);
+        // pernas: a que dá o passo sobe um pouco (vista de frente), quase sem abrir
+        a.liftL = Math.max(0, sn); a.liftR = Math.max(0, -sn); a.legL = sn * 2; a.legR = sn * 2;
+        // braços: o que vai pra frente dobra o cotovelo pra dentro (oposto à perna); balanço pequeno, colado ao corpo
+        a.upperL += -fL * 3 + fR * 2; a.foreL += -fL * 16; a.upperR += fR * 3 - fL * 2; a.foreR += fR * 16;
+        a.torso = sn * 1.5; a.bob = -Math.abs(sn) * 5; a.head = -sn * 1.5;
+        if (Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
       }
     }
     // segurado no ar: pernas balançando
-    if (this.held) { a.legL = Math.sin(t * 8) * 22; a.legR = -Math.sin(t * 8 + 1) * 22; a.upperL = 45 + Math.sin(t * 6) * 8; a.upperR = -45 - Math.sin(t * 6) * 8; }
+    if (this.held) { a.legL = Math.sin(t * 7) * 7; a.legR = -Math.sin(t * 7 + 1) * 7; a.liftL = Math.max(0, Math.sin(t * 7)) * .6; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .6; a.upperL += 4 + Math.sin(t * 5) * 3; a.upperR -= 4 + Math.sin(t * 5) * 3; a.foreL += Math.sin(t * 5 + 1) * 4; a.foreR -= Math.sin(t * 5 + 1) * 4; a.bob = 0; }
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
@@ -191,7 +196,8 @@ class Puppet {
     if (a.jump != null) this.jump = a.jump; else this.jump = 0;
     const P = this.parts;
     P.torso.style.transform = `translateY(${a.bob}px) rotate(${a.torso}deg)`;
-    for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR', 'legL', 'legR']) P[k].style.transform = `rotate(${a[k]}deg)`;
+    for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR']) P[k].style.transform = `rotate(${a[k]}deg)`;
+    P.legL.style.transform = `rotate(${a.legL}deg) scaleY(${1 - .12 * (a.liftL || 0)})`; P.legR.style.transform = `rotate(${a.legR}deg) scaleY(${1 - .12 * (a.liftR || 0)})`;
     if (now > this.nextBlink) { this.blink(); this.nextBlink = now + 2200 + Math.random() * 3200; }
     this.place();
     if (this.bub) { if (now > this.bubUntil) { this.bub.remove(); this.bub = null; } else this.moveBubble(); }
