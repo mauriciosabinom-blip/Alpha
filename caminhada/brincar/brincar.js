@@ -91,22 +91,41 @@ const SFX = (() => {
   return { play: n => { try { fx[n](); } catch { } }, bleat: p => { try { bleat(p); } catch { } }, unlock: () => { try { ac(); } catch { } } };
 })();
 
-/* ---------- narração (voz do aparelho, pt-BR) ---------- */
+/* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
-  let v = null;
+  let v = null, falas = {};
+  fetch('audio/falas.json?v=1').then(r => r.json()).then(j => falas = j).catch(() => { });
+  const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
-  function say(text, { rate = 1, pitch = 1 } = {}) {
+  const nar = new Audio(), fala = new Audio(); let narOn = false;
+  function tts(text, res) {
+    if (!('speechSynthesis' in window)) return setTimeout(res, 1200 + text.length * 55);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (v) u.voice = v;
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 90);
+    speechSynthesis.speak(u);
+  }
+  // narrador: espera terminar (a história anda no ritmo da voz)
+  function say(text) {
     return new Promise(res => {
-      if (!('speechSynthesis' in window)) return setTimeout(res, 1200 + text.length * 55);
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (v) u.voice = v; u.rate = rate; u.pitch = pitch;
-      let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 90);
-      speechSynthesis.speak(u);
+      const f = falas[key(text)];
+      if (!f) return tts(text, res);
+      fala.pause(); nar.pause();
+      let done = false; const fin = () => { if (!done) { done = true; narOn = false; res(); } };
+      nar.onended = fin; nar.onerror = () => { narOn = false; done || tts(text, fin); };
+      nar.src = 'audio/' + f; narOn = true;
+      nar.play().catch(() => { narOn = false; done || tts(text, fin); });
+      setTimeout(fin, 20000);
     });
   }
-  return { say, stop: () => { try { speechSynthesis.cancel(); } catch { } } };
+  // personagens: só o balão se o narrador estiver falando (não atropela a história)
+  function line(text) {
+    const f = falas[key(text)]; if (!f || narOn) return;
+    fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
+  }
+  return { say, line, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
 })();
 
 /* =========================================================
@@ -179,6 +198,7 @@ class Puppet {
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
   say(text, ms = 2200) {
+    VOICE.line(text);
     if (this.bub) this.bub.remove();
     const b = this.bub = div('bubble', layer); b.textContent = text; this.bubUntil = performance.now() + ms;
     this.moveBubble();
@@ -464,7 +484,7 @@ async function scenePasto(tk) {
 /* ---------- 2. ACAMPAMENTO DO REI SAUL (Davi caminha até a tenda do rei) ---------- */
 async function sceneTenda(tk) {
   ground = { top: 600, bottom: 700 };
-  const saul = new Item(IMG + 'obj_saul.webp', { x: 1620, y: 690, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); } });
+  const saul = new Item(IMG + 'obj_saul.webp', { x: 1620, y: 690, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); VOICE.line('Use a minha armadura!'); } });
   const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 1250, y: 640, ...sized('soldadoisrael', 250), drag: false, z: -50 });
   makeDavi(260, 680, 270);
   const worn = new Set(); let phase = 'walk';

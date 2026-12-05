@@ -1,0 +1,128 @@
+// Gera as vozes do "brincar — Davi e Golias" com o Gemini TTS (cota grátis) AQUI NO PC — sem GitHub Actions.
+// 1 pedido por personagem (todas as falas dele juntas, com pausas), depois corta nos silêncios.
+// Saída: caminhada/brincar/audio/<personagem>_<n>.mp3 + audio/falas.json (texto -> arquivo).
+// Uso: ENV_FILE=<arquivo .env com GEMINI_API_KEY> node tools/vozes_brincar.mjs [personagem ...]
+// Já gerados não são refeitos (apague o mp3 para refazer).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+
+const OUT = 'caminhada/brincar/audio';
+const KEY = process.env.GEMINI_API_KEY || (process.env.ENV_FILE && (fs.readFileSync(process.env.ENV_FILE, 'utf8').match(/^GEMINI_API_KEY\s*=\s*"?([^"\r\n]+)/m) || [])[1]);
+if (!KEY) { console.error('sem GEMINI_API_KEY'); process.exit(1); }
+const FF = process.env.FFMPEG || 'ffmpeg', FP = process.env.FFPROBE || 'ffprobe';
+const MODELOS = (process.env.MODELOS || 'gemini-3.8-flash-tts,gemini-2.5-flash-preview-tts').split(',');
+const TMP = os.tmpdir();
+
+// ---------- elenco: voz do Gemini + jeito de falar ----------
+const ELENCO = {
+  narrador: {
+    voz: 'Sulafat',
+    estilo: 'Você é o narrador de um filme de animação infantil bíblico, em português do Brasil. Voz calorosa, viva e emocionante, como quem conta a melhor história do mundo para crianças pequenas: encantamento nas partes bonitas, um pouquinho de suspense quando aparece o gigante, alegria e vibração na vitória, carinho nas instruções. Nada robótico, nada monótono.',
+    falas: [
+      'Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.',
+      'As ovelhas se espalharam pelo campo! Dê o cajado ao Davi e leve as 3 até o cercado, lá do outro lado.',
+      'Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!',
+      'O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!',
+      'O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.',
+      'Ih! A armadura ficou grande e pesada demais! O Davi nem conseguia andar.',
+      'Toque em cada peça para tirar a armadura do Davi.',
+      'O Davi preferiu ir do jeito dele: com a funda e a confiança em Deus.',
+      'No caminho, o Davi parou num riacho.',
+      'Ande pela margem do riacho e pegue 5 pedrinhas lisas: toque nelas perto do Davi ou arraste até ele.',
+      'Cinco pedrinhas na bolsa! Agora o Davi está pronto.',
+      'Do outro lado do vale estava o gigante Golias, zombando de todos. Mas o Davi respondeu: eu vou contra você em nome do Senhor!',
+      'Leve o Davi até perto do gigante: toque no chão lá na frente.',
+      'Toque no Davi para ele girar a funda!',
+      'A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.',
+      'Com Deus, a coragem não depende do tamanho.',
+    ],
+  },
+  davi: {
+    voz: 'Leda',
+    estilo: 'Você é o Davi, um menino pastor de uns 10 anos, num desenho animado infantil, em português do Brasil. Voz de criança, leve e aguda, cheia de energia, alegria e coragem; fala com emoção de verdade (espanto, esforço, alívio, fé), como um personagem de animação dublado. Cada fala é curta: interprete cada uma com a emoção dela.',
+    falas: ['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!', 'Preciso do meu cajado!', 'Agora eu guio as ovelhas!', 'Entra, ovelhinha!', 'Isso! Pra dentro!', 'Todas guardadas!', 'Eu canto para Deus!',
+      'Eu vou lutar com o gigante!', 'Uau, que grande!', 'Ufa... pesado!', 'Ih, arrasta no chão!', 'Não consigo andar assim!', 'Está pesado demais!', 'Ufa! Assim é melhor!',
+      'Preciso de pedrinhas lisas!', 'Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!', 'Deus está comigo!', 'Eu confio em Deus!', 'Obrigado, Deus!'],
+  },
+  golias: {
+    voz: 'Algenib',
+    estilo: 'Você é o gigante Golias num desenho animado infantil, em português do Brasil. Voz enorme, grossa e trovejante, mas engraçada, como um vilão bobo de desenho para crianças pequenas (nada assustador). Gargalhadas exageradas e teatrais.',
+    falas: ['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!', 'Ui!'],
+  },
+  saul: {
+    voz: 'Orus',
+    estilo: 'Você é o rei Saul num desenho animado infantil, em português do Brasil. Voz de rei adulto, firme e generosa, um pouco preocupada.',
+    falas: ['Use a minha armadura!'],
+  },
+};
+
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+let modelo = 0, TAXA = '24000';
+async function falar(estilo, voz, texto) {
+  for (let tent = 0; tent < 5; tent++) {
+    const m = MODELOS[modelo];
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `## Style:\n${estilo}\n\n## Transcript:\n${texto}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voz } } } } }),
+    });
+    if ((r.status === 404 || r.status === 400) && modelo < MODELOS.length - 1) { console.log(`modelo ${m} indisponível (${r.status}), trocando`); modelo++; continue; }
+    if (r.status === 429) { const t = await r.text(); if (/per ?day|PerDay|daily/i.test(t)) throw new Error('cota do dia acabou: ' + t.slice(0, 200)); console.log('limite por minuto, esperando 65s'); await dorme(65000); continue; }
+    if (!r.ok) { console.log(`erro ${r.status}: ${(await r.text()).slice(0, 200)}`); await dorme(5000); continue; }
+    const j = await r.json(), inl = j.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+    if (inl?.data) { const mm = /rate=(\d+)/.exec(inl.mimeType || ''); TAXA = mm ? mm[1] : '24000'; let b = Buffer.from(inl.data, 'base64'); if (b.slice(0, 4).toString() === 'RIFF') b = b.slice(44); return b; }
+    console.log('resposta sem áudio, de novo'); await dorme(3000);
+  }
+  throw new Error('não consegui gerar');
+}
+const TRIM = 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse';
+function silencios(wav) {
+  const txt = String(spawnSync(FF, ['-hide_banner', '-i', wav, '-af', 'silencedetect=noise=-40dB:d=0.45', '-f', 'null', '-']).stderr || ''); const res = []; let ini = null;
+  for (const l of txt.split('\n')) { const a = l.match(/silence_start: ([\d.]+)/); if (a) ini = +a[1]; const b = l.match(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/); if (b && ini !== null) { res.push({ ini, d: +b[2] }); ini = null; } }
+  return res;
+}
+// corta escolhendo, entre as pausas, as que ficam mais perto de onde cada fala "deveria" terminar
+// (proporcional ao número de letras) — o narrador também faz pausas no meio das frases
+function separar(pcm, destinos, textos, nome) {
+  const p = path.join(TMP, 'brincar_voz.pcm'), w = path.join(TMP, `brincar_${nome}.wav`); fs.writeFileSync(p, pcm);
+  execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
+  const r = silencios(w), precisa = destinos.length - 1;
+  if (r.length < precisa) { console.log(`  achei ${r.length} pausas, precisava de ${precisa}`); return false; }
+  const total = +execFileSync(FP, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', w]).toString().trim();
+  const peso = textos.map(t => t.length + 12), soma = peso.reduce((a, b) => a + b, 0);
+  const alvo = []; let acc = 0; for (let i = 0; i < precisa; i++) { acc += peso[i]; alvo.push(total * acc / soma); }
+  const cand = r.map(x => ({ t: x.ini + x.d / 2, d: x.d }));
+  // programação dinâmica: escolhe 'precisa' pausas em ordem minimizando distância ao alvo (pausas longas ganham bônus)
+  const n = cand.length, INF = 1e9, best = Array.from({ length: precisa + 1 }, () => new Array(n + 1).fill(INF)), from = Array.from({ length: precisa + 1 }, () => new Array(n + 1).fill(-1));
+  for (let j = 0; j <= n; j++) best[0][j] = 0;
+  for (let i = 1; i <= precisa; i++) for (let j = i; j <= n; j++) {
+    const c = cand[j - 1], custo = Math.abs(c.t - alvo[i - 1]) - Math.min(c.d, 2.5) * 1.2;
+    const usar = best[i - 1][j - 1] + custo, pular = best[i][j - 1];
+    if (usar < pular) { best[i][j] = usar; from[i][j] = 1; } else { best[i][j] = pular; from[i][j] = 0; }
+  }
+  const cortes = []; for (let i = precisa, j = n; i > 0; j--) { if (from[i][j] === 1) { cortes.unshift(cand[j - 1].t); i--; } }
+  const pts = [0, ...cortes, total];
+  destinos.forEach((d, i) => execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-ss', String(pts[i]), '-to', String(pts[i + 1]), '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', d]));
+  return true;
+}
+
+fs.mkdirSync(OUT, { recursive: true });
+const SO = process.argv.slice(2);
+const mapa = {};
+for (const [quem, e] of Object.entries(ELENCO)) {
+  const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), t]);
+  if ((!SO.length || SO.includes(quem)) && itens.some(([a]) => !fs.existsSync(a))) {
+    const texto = itens.map(([, t]) => t).join('\n\n');
+    let ok = false;
+    for (let t = 0; t < 2 && !ok; t++) {
+      ok = separar(await falar(e.estilo + ' Entre uma fala e a próxima, faça uma pausa longa de uns três segundos em silêncio; dentro da mesma fala, pausas curtas.', e.voz, texto), itens.map(([a]) => a), itens.map(([, t]) => t), quem);
+      if (!ok) await dorme(8000);
+    }
+    console.log(ok ? `✓ ${quem}: ${itens.length} falas` : `✗ ${quem}: não consegui separar`);
+    await dorme(8000);
+  }
+  for (const [a, t] of itens) if (fs.existsSync(a)) mapa[t] = path.basename(a);
+}
+fs.writeFileSync(path.join(OUT, 'falas.json'), JSON.stringify(mapa, null, 1));
+console.log(`falas.json: ${Object.keys(mapa).length} falas com voz`);
