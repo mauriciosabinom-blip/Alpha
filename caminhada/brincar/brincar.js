@@ -1,16 +1,20 @@
 /* =========================================================
-   BRINCAR — Davi e Golias (teste do modo "boneco articulado")
+   BRINCAR — Davi e Golias (modo "boneco articulado", estilo cartoon 2D)
+   Mundo LARGO: cada cena é mais comprida que a tela; a câmera acompanha o Davi
+   e o cenário vai sendo revelado para o lado (3 camadas com parallax, ver bg.js).
    Personagens montados em peças (cabeça, tronco, braço, antebraço, pernas)
    que giram nas juntas. Objetos soltos para arrastar e tocar.
+   Tudo em coordenadas de MUNDO (x de 0 até WW); a tela mostra W=960 de cada vez.
    ========================================================= */
 'use strict';
 const $ = s => document.querySelector(s);
 const W = 960, H = 716;
-const stage = $('#stage'), layer = $('#layer'), fxl = $('#fx'), hud = $('#hud');
-const IMG = 'img/', CH = '../img/chars/', BG = '../img/bg/';
+const stage = $('#stage'), world = $('#world'), layer = $('#layer'), fxl = $('#fx'), hud = $('#hud');
+const BGL = { far: $('#bgfar'), mid: $('#bgmid'), near: $('#bgnear') };
+const IMG = 'img/';
 let SC = 1, OX = 0, OY = 0;
 
-/* ---------- tela: encaixa o palco 960x716 em qualquer tela ---------- */
+/* ---------- tela: encaixa o palco 960x716 em qualquer tela (sempre deitado) ---------- */
 let VT = 0; // topo visível do palco (celular deitado: corta um pouco do céu para a cena ficar maior)
 function fit() {
   SC = Math.min(innerWidth / W, innerHeight / (H * .8));
@@ -22,7 +26,23 @@ function fit() {
   hud.style.transform = `translate(${OX}px,${Math.max(0, OY)}px) scale(${SC})`;
 }
 addEventListener('resize', fit); fit();
-const toStage = (cx, cy) => ({ x: (cx - OX) / SC, y: (cy - OY) / SC });
+
+/* ---------- câmera ---------- */
+let WW = W, camX = 0, camT = 0, camMode = 'davi';
+function camTick(dt) {
+  if (camMode === 'davi' && davi) camT = davi.x - W * .42;
+  else if (typeof camMode === 'number') camT = camMode;
+  camT = clamp(camT, 0, WW - W);
+  camX += (camT - camX) * Math.min(1, dt * 4.5);
+  if (Math.abs(camT - camX) < .3) camX = camT;
+  world.style.transform = `translateX(${-camX}px)`;
+  BGL.far.style.transform = `translateX(${-camX * BG.SPEED.far}px)`;
+  BGL.mid.style.transform = `translateX(${-camX * BG.SPEED.mid}px)`;
+}
+const camLook = x => { camMode = x - W / 2; };
+const camFollow = () => { camMode = 'davi'; };
+
+const toStage = (cx, cy) => ({ x: (cx - OX) / SC + camX, y: (cy - OY) / SC });
 const ptOf = el => { const r = el.getBoundingClientRect(); return toStage(r.left + r.width / 2, r.top + r.height / 2); };
 const div = (cls, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (parent) parent.appendChild(d); return d; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -94,9 +114,10 @@ const VOICE = (() => {
    rig.json: cada peça tem posição na imagem original, pivô (junta) e pai.
    Hierarquia: corpo > [pernaE, pernaD, tronco > [cabeça, braçoE > antebraçoE, braçoD > antebraçoD]]
    ========================================================= */
-const RIGS = {}; let POSES = {};
-async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json').then(r => r.json()); }
-const EYES = { davi: { pts: [[124.5, 76.5], [163, 76.5]], rx: 10.5, ry: 9, skin: '#d9a07a' }, golias: { pts: [[142, 104.5], [167, 104], [0, 0]].slice(0, 2), rx: 9, ry: 7.5, skin: '#c48663' } };
+const RIGS = {}; let POSES = {}, BGIMG = {}; // BGIMG: cenários prontos (img/cenarios.json), se houver
+async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json?v=2').then(r => r.json()); }
+// olhos (coordenadas do rig) para a pálpebra que pisca
+const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' } };
 
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
@@ -110,7 +131,7 @@ class Puppet {
     for (const k of ['legL', 'legR', 'torso', 'head', 'upperL', 'foreL', 'upperR', 'foreR']) {
       const p = P[k], par = parentOf[k], pe = par ? this.parts[par] : this.body, px = par ? P[par].x : 0, py = par ? P[par].y : 0;
       const e = div('part', pe);
-      Object.assign(e.style, { left: (p.x - px) + 'px', top: (p.y - py) + 'px', width: p.w + 'px', height: p.h + 'px', backgroundImage: `url(${IMG}${p.src})`, transformOrigin: `${p.pivot[0] - p.x}px ${p.pivot[1] - p.y}px` });
+      Object.assign(e.style, { left: (p.x - px) + 'px', top: (p.y - py) + 'px', width: p.w + 'px', height: p.h + 'px', backgroundImage: `url(${IMG}${p.src}?v=2)`, transformOrigin: `${p.pivot[0] - p.x}px ${p.pivot[1] - p.y}px` });
       this.parts[k] = e;
     }
     // braços ficam ATRÁS do tronco (esconde o corte do ombro); cabeça por cima de tudo
@@ -121,7 +142,7 @@ class Puppet {
     // testa (alvo da pedra) e topo da cabeça (balão)
     const hd = P.head; this.forehead = div('anchor', this.parts.head); this.top = div('anchor', this.parts.head);
     const E = EYES[name];
-    this.forehead.style.left = (rig.root[0] - hd.x) + 'px'; this.forehead.style.top = ((E.pts[0][1] - hd.y) - (name === 'golias' ? 26 : 30)) + 'px';
+    this.forehead.style.left = (rig.root[0] - hd.x) + 'px'; this.forehead.style.top = ((E.pts[0][1] - hd.y) - (name === 'golias' ? 34 : 50)) + 'px';
     this.top.style.left = (rig.root[0] - hd.x) + 'px'; this.top.style.top = '0px';
     // pálpebras (piscar)
     this.lids = E.pts.map(([ex, ey]) => { const l = div('lid', this.parts.head); Object.assign(l.style, { left: (ex - hd.x - E.rx) + 'px', top: (ey - hd.y - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; });
@@ -144,26 +165,28 @@ class Puppet {
     const P = POSES[this.name] && POSES[this.name][name];
     if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
-    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src})`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
+    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=2)`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
     this.body.style.visibility = 'hidden'; this.place();
     this.sprite.classList.remove('popin'); void this.sprite.offsetWidth; this.sprite.classList.add('popin');
   }
   async posePlay(name, ms, fn) { this.setPose(name); await this.play(fn || (() => ({})), ms); if (this.posing === name) this.setPose(null); }
   // ação temporária: fn(k, t) devolve ângulos; dura ms
-  play(fn, ms) { return new Promise(res => { this.action = { fn, ms, t0: performance.now(), res }; }); }
+  play(fn, ms) { return new Promise(res => { if (this.action) this.action.res(); this.action = { fn, ms, t0: performance.now(), res }; }); }
   walkTo(x, y) {
-    if (this.walkSpeed === 0) return;
+    if (this.walkSpeed === 0) return Promise.resolve();
     y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
     if (this.name === 'davi') this.flip = 1; // Davi de frente: só desliza
-    return new Promise(res => { this.walk = { x, y, res }; });
+    return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
   say(text, ms = 2200) {
     if (this.bub) this.bub.remove();
     const b = this.bub = div('bubble', layer); b.textContent = text; this.bubUntil = performance.now() + ms;
     this.moveBubble();
   }
-  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); this.bub.style.left = clamp(p.x, 110, W - 110) + 'px'; this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
-  blink() { this.lids.forEach(l => { l.style.transition = 'transform .07s'; l.style.transform = 'scaleY(1)'; }); setTimeout(() => this.lids.forEach(l => l.style.transform = 'scaleY(0)'), 140); }
+  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); this.bub.style.left = clamp(p.x, camX + 120, camX + W - 120) + 'px'; this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
+  // piscada controlada pelo relógio do quadro (não por timer, que pode atrasar e deixar o olho fechado)
+  blink() { this.blinkUntil = performance.now() + 140; }
+  lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
   remove() { this.el.remove(); this.bub && this.bub.remove(); PUPS.splice(PUPS.indexOf(this), 1); }
   tick(now, dt) {
     const t = now / 1000 + this.t0;
@@ -176,11 +199,10 @@ class Puppet {
       else {
         this.x += dx / d * sp; this.y += dy / d * sp;
         const ph = t * 9, sn = Math.sin(ph), fL = Math.max(0, -sn), fR = Math.max(0, sn);
-        // pernas: a que dá o passo sobe um pouco (vista de frente), quase sem abrir
         a.liftL = Math.max(0, sn); a.liftR = Math.max(0, -sn); a.legL = sn * 2; a.legR = sn * 2;
-        // braços: o que vai pra frente dobra o cotovelo pra dentro (oposto à perna); balanço pequeno, colado ao corpo
         a.upperL += -fL * 3 + fR * 2; a.foreL += -fL * 16; a.upperR += fR * 3 - fL * 2; a.foreR += fR * 16;
-        a.torso = sn * 1.5; a.bob = -Math.abs(sn) * 5; a.head = -sn * 1.5;
+        // inclina levemente para o lado em que anda (dá a ideia de ir para o lado)
+        a.torso = sn * 1.5 + Math.sign(dx) * 3; a.bob = -Math.abs(sn) * 6; a.head = -sn * 1.5 + Math.sign(dx) * 2;
         if (Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
       }
     }
@@ -199,20 +221,21 @@ class Puppet {
     for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR']) P[k].style.transform = `rotate(${a[k]}deg)`;
     P.legL.style.transform = `rotate(${a.legL}deg) scaleY(${1 - .12 * (a.liftL || 0)})`; P.legR.style.transform = `rotate(${a.legR}deg) scaleY(${1 - .12 * (a.liftR || 0)})`;
     if (now > this.nextBlink) { this.blink(); this.nextBlink = now + 2200 + Math.random() * 3200; }
+    this.lidsTick(now);
     this.place();
     if (this.bub) { if (now > this.bubUntil) { this.bub.remove(); this.bub = null; } else this.moveBubble(); }
   }
 }
 const PUPS = [];
 // braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
-const REST = { davi: [-12, -6], golias: [-8, -4] };
+const REST = { davi: [-16, -6], golias: [-12, -4] };
 let last = performance.now();
-function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); requestAnimationFrame(loop); }
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); requestAnimationFrame(loop); }
 const TICKERS = [];
 
 /* =========================================================
    OBJETOS SOLTOS (arrastar / tocar)
-   posição = ponto do meio-de-baixo do objeto (onde ele "pisa")
+   posição = ponto do meio-de-baixo do objeto (onde ele "pisa"), em coordenadas de mundo
    ========================================================= */
 const ITEMS = [];
 class Item {
@@ -240,7 +263,7 @@ class Item {
       if (id !== e.pointerId || !this.drag || this.home) return;
       const p = toStage(e.clientX, e.clientY);
       if (!moved && Math.hypot(p.x - sx, p.y - sy) > 8) { moved = true; this.dragging = true; this.el.classList.add('drag'); this.onPick && this.onPick(this); }
-      if (moved) { this.x = clamp(p.x + ox, 20, W - 20); this.y = clamp(p.y + oy, this.h * .6, H - 4); this.place(); }
+      if (moved) { this.x = clamp(p.x + ox, 20, WW - 20); this.y = clamp(p.y + oy, this.h * .6, H - 4); this.place(); }
     });
     const up = e => {
       if (id !== e.pointerId) return; id = null;
@@ -255,15 +278,8 @@ class Item {
     pe.appendChild(this.el);
     Object.assign(this.el.style, { left: (lx - lw / 2) + 'px', top: ly + 'px', width: lw + 'px', height: lh + 'px', zIndex: 5, transformOrigin: origin, transform: `rotate(${rot}deg)` });
   }
-  // recorta o objeto no formato de uma peça do boneco (roupa vestida)
-  maskTo(pup, part) {
-    const p = pup.rig.parts[part], st = this.el.style, x = -parseFloat(st.left), y = -parseFloat(st.top);
-    const m = { maskImage: `url(${IMG}${p.src})`, maskSize: `${p.w}px ${p.h}px`, maskPosition: `${x}px ${y}px`, maskRepeat: 'no-repeat' };
-    for (const [k, v] of Object.entries(m)) { st[k] = v; st['webkit' + k[0].toUpperCase() + k.slice(1)] = v; }
-  }
   // volta pro palco no mesmo lugar onde está na tela
   detach() {
-    for (const k of ['maskImage', 'webkitMaskImage']) this.el.style[k] = '';
     const r = this.el.getBoundingClientRect(), b = toStage(r.left + r.width / 2, r.bottom);
     this.home = null; this.el.style.transform = ''; layer.appendChild(this.el);
     this.x = b.x; this.y = Math.min(H - 4, b.y); this.place();
@@ -279,13 +295,19 @@ class Item {
   remove() { this.el.remove(); ITEMS.splice(ITEMS.indexOf(this), 1); }
 }
 const overPup = (p, pt, pad = 30) => { const r = p.el.getBoundingClientRect(), a = toStage(r.left, r.top), b = toStage(r.right, r.bottom); return pt.x > a.x - pad && pt.x < b.x + pad && pt.y > a.y - pad && pt.y < b.y + pad; };
+// objeto com proporção da imagem: dá a altura, calcula a largura
+const SIZES = {}; // preenchido no início (obj -> [w,h])
+const sized = (n, h) => ({ w: Math.round(h * SIZES[n][0] / SIZES[n][1]), h });
 
 /* ---------- efeitos ---------- */
 function notes(x, y, n = 6) { for (let i = 0; i < n; i++) setTimeout(() => { const e = div('note', fxl); e.textContent = ['♪', '♫', '♬'][i % 3]; e.style.left = x + (Math.random() * 60 - 30) + 'px'; e.style.top = y + 'px'; e.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); setTimeout(() => e.remove(), 1700); }, i * 300); }
 function sparkle(x, y, n = 8) { for (let i = 0; i < n; i++) { const e = div('star', fxl); e.textContent = '✨'; e.style.left = x + 'px'; e.style.top = y + 'px'; const a = Math.PI * 2 * i / n; e.style.setProperty('--dx', Math.cos(a) * 90 + 'px'); e.style.setProperty('--dy', Math.sin(a) * 90 + 'px'); setTimeout(() => e.remove(), 1000); } }
 function dust(x, y, n = 7) { for (let i = 0; i < n; i++) { const e = div('dust', fxl); e.style.left = x - 30 + (i - n / 2) * 40 + 'px'; e.style.top = y - 40 + 'px'; e.style.setProperty('--dx', (i - n / 2) * 25 + 'px'); setTimeout(() => e.remove(), 1000); } }
-function flash() { const e = div('flash', fxl); setTimeout(() => e.remove(), 500); }
+function flash() { const e = div('flash', hud); setTimeout(() => e.remove(), 500); }
 function shake() { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+// setinha "vá para lá" na borda da tela quando o objetivo está fora de vista
+const arrow = $('#arrow'); let arrowTo = null;
+TICKERS.push(() => { if (arrowTo == null || !davi) { arrow.hidden = true; return; } const x = typeof arrowTo === 'function' ? arrowTo() : arrowTo; if (x == null) { arrow.hidden = true; return; } const off = x > camX + W - 60 ? 1 : x < camX + 60 ? -1 : 0; arrow.hidden = !off; arrow.className = off < 0 ? 'left' : 'right'; });
 
 /* =========================================================
    MISSÕES / HUD
@@ -298,41 +320,44 @@ $('#say').addEventListener('click', e => { e.stopPropagation(); VOICE.say(speaki
 function showNext(fn) { const b = $('#next'); b.hidden = false; b.onclick = e => { e.stopPropagation(); b.hidden = true; fn(); }; }
 
 /* =========================================================
-   CENAS
+   CENAS (cada uma com sua largura de mundo WW)
    ========================================================= */
 let scene = 0, davi = null, token = 0;
 const SCENES = [
-  { bg: BG + 'campo.webp', name: 'Pasto', run: scenePasto },
-  { bg: BG + 'tenda.webp', name: 'Tenda do rei', run: sceneTenda },
-  { bg: IMG + 'bg_riacho.webp', name: 'Riacho', run: sceneRiacho },
-  { bg: BG + 'vale.webp', name: 'Vale', run: sceneVale },
+  { bg: 'pasto', ww: 2400, name: 'Pasto', run: scenePasto },
+  { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', run: sceneTenda },
+  { bg: 'riacho', ww: 2400, name: 'Riacho', run: sceneRiacho },
+  { bg: 'vale', ww: 2100, name: 'Vale', run: sceneVale },
 ];
 function clearScene() {
   token++; VOICE.stop();
   for (const p of PUPS.slice()) p.remove(); for (const i of ITEMS.slice()) i.remove();
-  layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 0; count(''); $('#next').hidden = true;
+  layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
 }
 function goScene(i) {
-  clearScene(); scene = i; $('#bg').style.backgroundImage = `url(${SCENES[i].bg})`;
+  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60;
+  world.style.width = WW + 'px'; BGL.near.style.width = WW + 'px';
+  BG.build(SCENES[i].bg, WW, W, BGL, BGIMG[SCENES[i].bg]);
+  camFollow(); camX = camT = 0;
   [...$('#dots').children].forEach((b, k) => b.classList.toggle('on', k === i));
   SCENES[i].run(token);
 }
-function makeDots() { SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url(${s.bg})`; b.title = s.name; b.onclick = e => { e.stopPropagation(); goScene(i); }; $('#dots').appendChild(b); }); }
+function makeDots() { SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name; b.onclick = e => { e.stopPropagation(); goScene(i); }; $('#dots').appendChild(b); }); }
 const alive = tk => tk === token;
 
 // toque no chão: Davi anda até lá. Arrastar o Davi: pega ele no colo.
-let ground = { top: 520, bottom: 690 };
+let ground = { top: 560, bottom: 690 }, walkMax = () => WW - 60;
 stage.addEventListener('pointerdown', e => {
   if (!davi || e.target.closest('.item')) return; SFX.unlock();
   const p = toStage(e.clientX, e.clientY);
   if (e.target === davi.hitEl) return grabDavi(e, p);
   if (davi.walkSpeed === 0) { davi.say('Está pesado demais!'); return; }
-  const y = clamp(p.y, ground.top, ground.bottom); davi.walkTo(clamp(p.x, 60, W - 60), y);
+  const y = clamp(p.y, ground.top, ground.bottom); davi.walkTo(clamp(p.x, 60, walkMax()), y);
 });
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { davi.x = clamp(q.x + ox, 60, W - 60); davi.y = clamp(q.y + oy, 200, H); } };
+  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { davi.x = clamp(q.x + ox, 60, walkMax()); davi.y = clamp(q.y + oy, 200, H); } };
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }
@@ -342,69 +367,70 @@ function grabDavi(e, p) {
   };
   stage.addEventListener('pointermove', mv); stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 }
-function makeDavi(x, y, h = 285) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 200; return davi; }
+function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
-const cheer = (k, t) => { const up = Math.min(1, k * 6) * (k > .9 ? (1 - k) / .1 : 1); return { upperL: 118 * up, upperR: -118 * up, foreL: -8 * up, foreR: 8 * up, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34, head: Math.sin(t * 8) * 4 }; };
+const bubbleAt = (it, text) => { const b = div('bubble', layer); b.textContent = text; b.style.left = it.x + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), 1300); };
 
-/* ---------- 1. PASTO ---------- */
+/* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {
-  ground = { top: 560, bottom: 690 };
-  const pen = new Item(IMG + 'obj_cercado.webp', { x: 720, y: 520, w: 380, h: 182, drag: false, z: -300 });
-  const penFront = new Item(IMG + 'obj_cercado.webp', { x: 720, y: 520, w: 380, h: 182, drag: false, z: 1 });
-  penFront.el.style.clipPath = 'polygon(0 34%, 10% 40%, 22% 50%, 33% 55%, 50% 57%, 66% 55%, 80% 46%, 92% 38%, 100% 34%, 100% 100%, 0 100%)'; penFront.el.style.pointerEvents = 'none';
-  pen.el.style.pointerEvents = penFront.el.style.pointerEvents = 'none';
-  makeDavi(330, 640);
+  ground = { top: 560, bottom: 695 };
+  const PEN = { x0: 1880, x1: 2300 };
+  const wall = new Item(IMG + 'obj_cercado.webp', { x: 2090, y: 660, ...sized('cercado', 150), drag: false, z: 40 });
+  walkMax = () => PEN.x0 - 70; // o Davi fica do lado de fora; quem entra são as ovelhas
+  wall.el.style.pointerEvents = 'none';
+  makeDavi(300, 640);
   let inPen = 0, done = false;
-  const spots = [[640, 432], [722, 440], [800, 430]];
-  const sheepAt = [[110, 610], [470, 690], [250, 700]];
+  const spots = [[1975, 572], [2090, 562], [2205, 572]];
+  const sheepAt = [[620, 660], [1150, 690], [1600, 640]];
+  const SH = sized('ovelha', 104);
   const sheep = sheepAt.map(([x, y], i) => {
-    const s = new Item(CH + 'ovelha.webp', { x, y, w: 100, h: 98, cls: 'sheep', onTap: it => { SFX.bleat(1 + i * .08); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); bubbleAt(it, ['Béééé!', 'Mééé!', 'Bééé!'][i]); } });
+    const s = new Item(IMG + 'obj_ovelha.webp', { x, y, ...SH, cls: 'sheep', onTap: it => { SFX.bleat(1 + i * .08); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); bubbleAt(it, ['Béééé!', 'Mééé!', 'Bééé!'][i]); } });
     s.onPick = () => SFX.bleat(1.1 + i * .08);
     s.onDrop = it => {
       if (it.inPen) return;
-      if ((it.x > 540 && it.x < 900 && it.y > 380 && it.y < 600) || (it.pushed && it.x > 560 && it.x < 900)) { // dentro do cercado (arrastada ou empurrada pelo Davi)
+      if (it.x > PEN.x0 && it.x < PEN.x1 && it.y < 720) { // chegou no cercado (arrastada ou empurrada pelo Davi)
         it.inPen = true; it.drag = false; const [px, py] = spots[inPen]; inPen++;
         if (it.pushed) { it.el.style.transition = 'left .7s ease-out, top .7s ease-out'; setTimeout(() => it.el.style.transition = '', 800); davi.say(['Entra, ovelhinha!', 'Isso! Pra dentro!', 'Todas guardadas!'][inPen - 1]); }
-        it.x = px; it.y = py; it.w = 78; it.h = 76; it.z = 0; it.el.style.zIndex = 300; it.place(); it.el.style.zIndex = 300 + inPen;
+        it.x = px; it.y = py; it.w = SH.w * .85; it.h = SH.h * .85; it.z = 0; it.place();
         SFX.bleat(1.2); sparkle(px, py - 50, 6); count(`${inPen}/3`);
         if (inPen === 3 && !done) { done = true; finish(); }
-      } else { it.y = clamp(it.y, 560, 710); it.place(); }
+      } else { it.y = clamp(it.y, 580, 710); it.place(); }
     };
     return s;
   });
+  arrowTo = () => (staff.home ? (sheep.some(s => !s.inPen) ? (sheep.find(s => !s.inPen && Math.abs(s.x - davi.x) > 500) ? null : PEN.x0 + 200) : null) : null);
   // com o CAJADO na mão, o Davi vira um rodo: empurra as ovelhas que encosta e arrasta junto as que já pegou
-  // sem cajado ele não consegue guiar (só avisa); arrastar com o dedo continua valendo
-  const carried = new Set(); let lastX = davi.x, lastY = davi.y, still = 0, nextHint = 0;
-  TICKERS.push((now, dt) => {
+  const carried = new Set(); let lastX = davi.x, lastY = davi.y, nextHint = 0;
+  TICKERS.push((now) => {
     if (!davi) return;
     const hasStaff = !!staff.home, mvx = davi.x - lastX, mvy = davi.y - lastY; lastX = davi.x; lastY = davi.y;
-    still = Math.hypot(mvx, mvy) > .3 ? 0 : still + dt;
     const air = davi.held && davi.y < ground.top - 30;
-    if (!hasStaff || davi.held) carried.clear(); // solta as ovelhas: tirando o cajado ou levantando o Davi
+    if (!hasStaff || davi.held) carried.clear();
     if (air) return;
-    const R = davi.h * (hasStaff ? .4 : .3);
+    const R = davi.h * (hasStaff ? .42 : .3);
     for (const [i, sh] of sheep.entries()) {
       if (sh.inPen || sh.dragging) { carried.delete(sh); continue; }
       let moved = false;
-      if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, W - 50); sh.y = clamp(sh.y + mvy, ground.top, 705); moved = Math.abs(mvx) > .2; }
+      if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, WW - 50); sh.y = clamp(sh.y + mvy, ground.top + 10, 705); moved = Math.abs(mvx) > .2; }
       const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
       if (d < R && d > .01) {
         if (!hasStaff) { if (now > nextHint) { nextHint = now + 5000; davi.say('Preciso do meu cajado!'); staff.el.classList.add('glow'); } continue; }
-        const nx = dx / d, ny = dy / d; sh.x = clamp(davi.x + nx * R, 50, W - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top, 705);
+        const nx = dx / d, ny = dy / d; sh.x = clamp(davi.x + nx * R, 50, WW - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top + 10, 705);
         if (!carried.has(sh)) { carried.add(sh); if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); } }
         moved = true;
       }
       if (!moved && !carried.has(sh)) continue;
-      sh.el.style.transition = ''; if (Math.abs(mvx) > .2) sh.el.style.transform = mvx > 0 ? 'scaleX(-1)' : ''; sh.place();
-      if (sh.x > 560) { sh.pushed = true; sh.onDrop(sh); sh.pushed = false; if (sh.inPen) carried.delete(sh); }
+      // a ovelha desenhada olha para a direita: espelha quando vai para a esquerda
+      sh.el.style.transition = ''; if (Math.abs(mvx) > .2) sh.el.style.transform = mvx < 0 ? 'scaleX(-1)' : ''; sh.place();
+      if (sh.x > PEN.x0) { sh.pushed = true; sh.onDrop(sh); sh.pushed = false; if (sh.inPen) carried.delete(sh); }
     }
   });
   // anda sozinha de vez em quando
   let nextWander = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s)) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, 520); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? '' : 'scaleX(-1)'; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
+  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s)) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
   // harpa e cajado no chão
-  const harp = new Item(IMG + 'obj_harpa.webp', { x: 520, y: 600, w: 72, h: 93, onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } });
+  const harp = new Item(IMG + 'obj_harpa.webp', { x: 470, y: 650, ...sized('harpa', 96), onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } });
   let playing = false;
   async function playHarp() {
     if (playing) return; playing = true; davi.walk = null;
@@ -412,65 +438,67 @@ async function scenePasto(tk) {
     SFX.play('harp'); const n = setInterval(() => { const p = ptOf(davi.parts.head); notes(p.x + 40, p.y - 40, 1); }, 380);
     davi.say('Eu canto para Deus! ♪', 3000);
     await davi.posePlay('harpa', 4300, (k, t) => ({ jump: Math.abs(Math.sin(t * 2.6)) * 4 }));
-    clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 110; harp.place(); playing = false;
+    clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 120; harp.place(); playing = false;
   }
-  const staff = new Item(IMG + 'obj_cajado.webp', { x: 190, y: 560, w: 50, h: 265, onDrop: (it, p) => { if (overPup(davi, p)) { it.attach(davi, 'foreL', 15, -40, 52, 280, 0); davi.mods.upperL = 14; davi.mods.foreL = 0; it.el.classList.remove('glow'); davi.say('Agora eu guio as ovelhas!'); } } });
+  const staff = new Item(IMG + 'obj_cajado.webp', { x: 150, y: 655, ...sized('cajado', 250), onDrop: (it, p) => { if (overPup(davi, p)) giveStaff(); } });
+  staff.onTap = () => { if (Math.abs(staff.x - davi.x) < 260) giveStaff(); };
+  function giveStaff() { const R = RIGS.davi, f = R.parts.foreL; staff.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0); davi.mods.upperL = 6; davi.mods.foreL = 0; staff.el.classList.remove('glow'); davi.say('Agora eu guio as ovelhas!'); }
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
-  // passarinho na árvore
-  const bird = new Item(CH + 'passaro.webp', { x: 92, y: 250, w: 62, h: 43, drag: false, onTap: async it => { SFX.play('bird'); it.el.style.transform = 'scaleX(-1)'; await it.flyTo(it.x > 400 ? 92 : 880, it.x > 400 ? 250 : 300, 1400, 120); it.el.style.transform = it.x > 400 ? 'scaleX(-1)' : ''; } });
+  // passarinho na árvore (a árvore grande do começo)
+  const bird = new Item(IMG + 'obj_passaro.webp', { x: 205, y: 300, ...sized('passaro', 48), drag: false, onTap: async it => { SFX.play('bird'); const to = it.x > 600 ? 205 : clamp(davi.x + 300, 700, WW - 200); it.el.style.transform = to < it.x ? 'scaleX(-1)' : ''; await it.flyTo(to, it.x > 600 ? 300 : 260, 1400, 120); } });
   davi.onTap = () => { SFX.play('pop'); davi.say(['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1600); };
   await wait(400); if (!alive(tk)) return;
   davi.play(waveR, 1600);
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
-  if (done) return; count(inPen + '/3'); await mission('Leve as 3 ovelhinhas para o cercado! Dê o cajado ao Davi e guie elas com ele, ou arraste com o dedo.');
+  if (done) return; count(inPen + '/3'); staff.el.classList.add('glow');
+  await mission('As ovelhas se espalharam pelo campo! Dê o cajado ao Davi e leve as 3 até o cercado, lá do outro lado.');
   async function finish() {
-    await wait(500); if (!alive(tk)) return;
+    arrowTo = null; await wait(500); if (!alive(tk)) return;
     SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
     await mission('Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!');
-    if (!alive(tk)) return; harp.el.classList.add('glow'); showNext(() => goScene(1));
+    if (!alive(tk)) return; harp.x = davi.x - 140; harp.y = davi.y; harp.place(); harp.el.classList.add('glow'); showNext(() => goScene(1));
   }
 }
-function bubbleAt(it, text) { const b = div('bubble', layer); b.textContent = text; b.style.left = it.x + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), 1300); }
 
-/* ---------- 2. TENDA DO REI SAUL ---------- */
+/* ---------- 2. ACAMPAMENTO DO REI SAUL (Davi caminha até a tenda do rei) ---------- */
 async function sceneTenda(tk) {
   ground = { top: 600, bottom: 700 };
-  const saul = new Item(CH + 'saul.webp', { x: 760, y: 680, w: 200, h: 310, drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); } });
-  makeDavi(380, 680, 240);
-  const worn = new Set(); let phase = 'wear';
+  const saul = new Item(IMG + 'obj_saul.webp', { x: 1620, y: 690, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); } });
+  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 1250, y: 640, ...sized('soldadoisrael', 250), drag: false, z: -50 });
+  makeDavi(260, 680, 270);
+  const worn = new Set(); let phase = 'walk';
   const pieces = {
-    capacete: new Item(IMG + 'obj_capacete.webp?v=2', { x: 560, y: 690, w: 86, h: 142 }),
-    couraca: new Item(IMG + 'obj_couraca.webp?v=2', { x: 120, y: 690, w: 120, h: 152 }),
-    espada: new Item(IMG + 'obj_espada.webp', { x: 640, y: 700, w: 40, h: 230 }),
+    capacete: new Item(IMG + 'obj_capacete.webp', { x: 1360, y: 700, ...sized('capacete', 130) }),
+    couraca: new Item(IMG + 'obj_couraca.webp', { x: 1500, y: 705, ...sized('couraca', 130) }),
+    espada: new Item(IMG + 'obj_espada.webp', { x: 1700, y: 708, ...sized('espada', 210) }),
   };
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
+  const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
   const wear = {
-    capacete: it => it.attach(davi, 'head', 66, -78, 140, 232, 0), // grande demais (o rei é bem maior), mas com o rosto aparecendo
-    // colete grande (é do rei); a parte de trás dentro da gola é vazada, então o pescoço do Davi aparece por dentro
-    couraca: it => it.attach(davi, 'torso', 61.5, -8, 200, 254, 0),
-    // espada na mão direita, pendurada pelo cabo (ponta arrasta no chão)
-    espada: it => { const R = RIGS.davi, f = R.parts.foreR; it.attach(davi, 'foreR', R.hand.R[0] - f.x, R.hand.R[1] - f.y - 47, 52, 300, -8, '50% 16%'); },
+    capacete: it => it.attach(davi, 'head', R.root[0] - hd.x, -178, 210, 384, 0), // grande demais (é do rei)
+    couraca: it => it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0),
+    espada: it => it.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - 40, 46, 248, -8, '50% 16%'),
   };
   for (const [n, it] of Object.entries(pieces)) {
-    it.drag = true;
+    it.drag = false;
     it.onPick = () => { it.el.style.transform = ''; };
     it.onDrop = (x, p) => {
       if (phase === 'wear' && overPup(davi, p)) {
         wear[n](it); it.drag = false; worn.add(n); SFX.play('clank'); davi.say(['Uau, que grande!', 'Ufa... pesado!', 'Ih, arrasta no chão!'][worn.size - 1]);
         count(`${worn.size}/3`); if (worn.size === 3) heavy();
-      } else { it.y = clamp(it.y, 600, 705); it.place(); }
+      } else { it.y = clamp(it.y, 620, 708); it.place(); }
     };
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
-      it.detach(); it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -130, couraca: 185, espada: -230 }[n], 60, W - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
+      it.detach(); it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
-  davi.onTap = () => { if (phase === 'remove') return; SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear') davi.play(waveR, 1500); };
+  davi.onTap = () => { if (phase === 'remove') return; SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.play(waveR, 1500); };
   async function heavy() {
     phase = 'heavy'; davi.walkSpeed = 0; davi.walk = null;
-    davi.mods.rootRot = t => Math.sin(t * 2.6) * 6; davi.mods.legL = t => Math.sin(t * 2.6) * 6; davi.mods.legR = t => Math.sin(t * 2.6) * 6; davi.mods.upperL = 18; davi.mods.upperR = -18;
+    davi.mods.rootRot = t => Math.sin(t * 2.6) * 6; davi.mods.legL = t => Math.sin(t * 2.6) * 6; davi.mods.legR = t => Math.sin(t * 2.6) * 6; davi.mods.upperL = 10; davi.mods.upperR = -10;
     await wait(600); if (!alive(tk)) return;
     await narrate('Ih! A armadura ficou grande e pesada demais! O Davi nem conseguia andar.');
     if (!alive(tk)) return;
@@ -478,39 +506,47 @@ async function sceneTenda(tk) {
     await mission('Toque em cada peça para tirar a armadura do Davi.');
   }
   async function free() {
-    phase = 'done'; davi.mods = {}; davi.walkSpeed = 200; Object.values(pieces).forEach(p => p.el.classList.remove('glow'));
+    phase = 'done'; davi.mods = {}; davi.walkSpeed = 230; Object.values(pieces).forEach(p => p.el.classList.remove('glow'));
     SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump); davi.say('Ufa! Assim é melhor!');
     await wait(900); if (!alive(tk)) return;
     await mission('O Davi preferiu ir do jeito dele: com a funda e a confiança em Deus.');
     if (alive(tk)) showNext(() => goScene(2));
   }
+  // o Davi atravessa o acampamento até a tenda do rei (o cenário vai aparecendo)
   await wait(400); if (!alive(tk)) return;
-  await narrate('O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi disse ao rei Saul: eu vou lutar com ele!');
-  if (!alive(tk)) return;
-  if (phase !== 'wear') return; count(worn.size + '/3'); await mission('O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.');
+  arrowTo = 1300;
+  const walkP = davi.walkTo(1200, 680);
+  await narrate('O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!');
+  await walkP; if (!alive(tk)) return; arrowTo = null;
+  phase = 'wear'; Object.values(pieces).forEach(p => p.drag = true); count(worn.size + '/3');
+  await mission('O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.');
 }
 
-/* ---------- 3. RIACHO ---------- */
+/* ---------- 3. RIACHO (pedrinhas espalhadas pela margem) ---------- */
 async function sceneRiacho(tk) {
-  ground = { top: 560, bottom: 700 };
-  makeDavi(200, 660, 250);
+  ground = { top: 615, bottom: 700 };
+  makeDavi(220, 670, 270);
   const bag = new Item(IMG + 'obj_bolsa.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  bag.attach(davi, 'torso', 30, 80, 92, 222, 8);
+  const R = RIGS.davi, to = R.parts.torso; bag.attach(davi, 'torso', 14, 120, 92, 134, 8);
   let got = 0, done = false;
-  const spots = [[430, 600, 1], [560, 640, 2], [700, 590, 3], [820, 660, 5], [380, 690, 4], [640, 700, 7], [900, 600, 6]];
-  spots.forEach(([x, y, k]) => {
-    const st = new Item(IMG + `obj_pedra${k}.webp`, { x, y, w: 46, h: 34 });
+  const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
+  const stones = spots.map(([x, y, k]) => {
+    const st = new Item(IMG + `obj_pedra${k}.webp`, { x, y, w: 50, h: Math.round(50 * SIZES['pedra' + k][1] / SIZES['pedra' + k][0]) });
     st.el.classList.add('glow');
     st.onDrop = async (it, p) => {
       if (done) return;
-      if (overPup(davi, p, 40)) {
-        it.drag = false; it.el.classList.remove('glow'); const bp = ptOf(bag.el); await it.flyTo(bp.x, bp.y + 30, 300, 30); it.remove();
-        got++; count(`${got}/5`); SFX.play('pop'); sparkle(bp.x, bp.y, 6); davi.say(['Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!'][got - 1], 1100);
-        if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); finish(); }
-      } else { it.y = clamp(it.y, 560, 710); it.place(); }
+      if (overPup(davi, p, 40)) collect(it); else { it.y = clamp(it.y, 620, 710); it.place(); }
     };
-    st.onTap = it => { SFX.play('pop'); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); };
+    st.onTap = it => { if (Math.abs(it.x - davi.x) < 140) return collect(it); SFX.play('pop'); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); };
+    return st;
   });
+  async function collect(it) {
+    if (it.got || done) return; it.got = true;
+    it.drag = false; it.el.classList.remove('glow'); const bp = ptOf(bag.el); await it.flyTo(bp.x, bp.y + 30, 300, 30); it.remove();
+    got++; count(`${got}/5`); SFX.play('pop'); sparkle(bp.x, bp.y, 6); davi.say(['Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!'][got - 1], 1100);
+    if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); arrowTo = null; finish(); }
+  }
+  arrowTo = () => { const s = stones.filter(s => !s.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return s ? s.x : null; };
   davi.onTap = () => { SFX.play('pop'); davi.say('Preciso de pedrinhas lisas!'); davi.play(waveR, 1400); };
   async function finish() {
     await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump);
@@ -520,71 +556,87 @@ async function sceneRiacho(tk) {
   await wait(400); if (!alive(tk)) return;
   await narrate('No caminho, o Davi parou num riacho.');
   if (!alive(tk)) return;
-  if (done) return; count(got + '/5'); await mission('Escolha 5 pedrinhas lisas e arraste até o Davi para guardar na bolsa.');
+  if (done) return; count(got + '/5'); await mission('Ande pela margem do riacho e pegue 5 pedrinhas lisas: toque nelas perto do Davi ou arraste até ele.');
 }
 
 /* ---------- 4. VALE: DAVI E GOLIAS ---------- */
 async function sceneVale(tk) {
-  ground = { top: 600, bottom: 690 };
-  const isr = [new Item(CH + 'soldadoisrael.webp', { x: 70, y: 560, w: 84, h: 150, drag: false }), new Item(CH + 'soldadoisrael.webp', { x: 150, y: 545, w: 76, h: 136, drag: false })];
-  const fil = new Item(CH + 'soldado.webp', { x: 900, y: 545, w: 86, h: 150, drag: false });
+  ground = { top: 610, bottom: 690 };
+  walkMax = () => gol ? gol.x - 520 : WW - 60;
+  const isr = [new Item(IMG + 'obj_soldadoisrael.webp', { x: 90, y: 600, ...sized('soldadoisrael', 190), drag: false }), new Item(IMG + 'obj_soldadoisrael.webp', { x: 200, y: 585, ...sized('soldadoisrael', 170), drag: false })];
+  const fil = new Item(IMG + 'obj_soldado.webp', { x: 2000, y: 600, ...sized('soldado', 200), drag: false });
   fil.el.style.transform = 'scaleX(-1)';
-  makeDavi(200, 660, 230);
-  const gol = new Puppet('golias', { x: 720, y: 640, h: 420 });
+  makeDavi(330, 670, 250);
+  var gol = new Puppet('golias', { x: 1720, y: 655, h: 470 });
   gol.lockRoot = true;
   const sling = new Item(IMG + 'obj_funda.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  sling.attach(davi, 'foreR', 271 - davi.rig.parts.foreR.x, 360 - davi.rig.parts.foreR.y - 6, 60, 142, 0, '50% 0');
+  const R = RIGS.davi, fr = R.parts.foreR;
+  sling.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - 8, 34, 128, 0, '50% 0');
   let state = 'wait';
-  const laugh = async () => { if (state !== 'wait') return; SFX.play('stomp'); gol.say(['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!'][Math.floor(Math.random() * 3)], 2000); await gol.posePlay('zomba', 1800, (k, t) => ({ jump: k < .75 ? Math.abs(Math.sin(t * 9)) * 6 : 0 })); if (state === 'wait') { shake(); SFX.play('stomp'); } };
+  const laugh = async () => { if (state !== 'wait' && state !== 'ready') return; SFX.play('stomp'); gol.say(['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!'][Math.floor(Math.random() * 3)], 2000); await gol.posePlay('zomba', 1800, (k, t) => ({ jump: k < .75 ? Math.abs(Math.sin(t * 9)) * 6 : 0 })); if (state === 'wait' || state === 'ready') { shake(); SFX.play('stomp'); } };
   gol.hitEl.addEventListener('pointerdown', e => { e.stopPropagation(); laugh(); });
-  let nextTaunt = performance.now() + 7000;
-  TICKERS.push(now => { if (state === 'wait' && now > nextTaunt) { nextTaunt = now + 9000; laugh(); } });
+  let nextTaunt = performance.now() + 9000;
+  TICKERS.push(now => { if ((state === 'wait' || state === 'ready') && now > nextTaunt && gol.x - camX < W) { nextTaunt = now + 9000; laugh(); } });
   davi.onTap = () => { if (state !== 'ready') { davi.say('Deus está comigo!'); return; } throwStone(); };
   async function throwStone() {
-    state = 'throw'; davi.walk = null; davi.walkSpeed = 0; $('#mission').classList.add('off');
+    state = 'throw'; davi.walk = null; davi.walkSpeed = 0; $('#mission').classList.add('off'); arrowTo = null;
+    camLook((davi.x + gol.x) / 2);
     SFX.play('swirl');
-    // levanta o braço e gira a funda sobre a cabeça
-    const spin = davi.posePlay('funda', 1900, (k, t) => ({ jump: Math.abs(Math.sin(t * 7)) * 3 }));
+    // levanta o braço direito e gira a funda sobre a cabeça
+    const spin = davi.play((k, t) => { const up = Math.min(1, k * 4); return { upperR: lerp(-16, -165, up), foreR: lerp(-6, -20, up) + Math.sin(t * 16) * 18 * up, upperL: lerp(16, 40, up), foreL: 8, jump: Math.abs(Math.sin(t * 7)) * 3, head: -4 }; }, 1900);
     const t0 = performance.now(); const sp = now => { const k = (now - t0) / 1900; if (k > 1 || state !== 'throw') return; sling.el.style.transform = `rotate(${Math.max(0, k - .15) * 360 * 6}deg)`; };
     TICKERS.push(sp); await spin; TICKERS.splice(TICKERS.indexOf(sp), 1);
     // solta!
     const hp = ptOf(davi.hand.R); const target = ptOf(gol.forehead);
-    davi.play(k => ({ upperR: lerp(-155, -40, Math.min(1, k * 3)), foreR: lerp(-35, 0, Math.min(1, k * 3)), torso: Math.sin(k * Math.PI) * 6 }), 700);
+    davi.play(k => ({ upperR: lerp(-165, -40, Math.min(1, k * 3)), foreR: lerp(-20, 0, Math.min(1, k * 3)), torso: Math.sin(k * Math.PI) * 6 }), 700);
     sling.el.style.transform = 'rotate(200deg)';
     SFX.play('whoosh');
     const stone = new Item(IMG + 'obj_pedra2.webp', { x: hp.x, y: hp.y, w: 30, h: 22, drag: false }); stone.z = 4000; stone.place();
     await stone.flyTo(target.x, target.y + 11, 650, 110);
     stone.remove(); flash(); SFX.play('boom'); sparkle(target.x, target.y, 10);
     state = 'hit';
-    // Golias balança e cai de cara no chão (sem violência)
+    // Golias balança e cai no chão (sem violência)
     gol.say('Ui!', 900);
     await gol.play((k, t) => ({ rootRot: Math.sin(k * Math.PI * 3) * 6, head: -10, upperL: 40, upperR: -40 }), 900);
     await gol.play(k => { const e = k * k; return { rootRot: lerp(0, -86, e), upperL: lerp(40, -6, k), upperR: lerp(-40, 6, k), head: lerp(-10, 8, k), legL: -6 * k, legR: 6 * k }; }, 1100);
     gol.rootRot = -86; gol.mods = { rootRot: -86, upperL: -6, upperR: 6, foreL: 0, foreR: 0, head: 8 };
     gol.setPose('caido'); shake(); SFX.play('boom'); dust(gol.x - 200, gol.y + 10, 9);
     const sr = gol.sprite.getBoundingClientRect(), hd = toStage(sr.left + sr.width * .17, sr.top + 20); const st = div('stars', fxl); st.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>'; st.style.left = hd.x + 'px'; st.style.top = (hd.y - 60) + 'px';
-    gol.lids.forEach(l => l.style.transform = 'scaleY(1)'); gol.nextBlink = Infinity;
+    gol.eyesShut = true; gol.nextBlink = Infinity;
     await wait(700); if (!alive(tk)) return;
-    SFX.play('cheer'); isr.forEach(s => s.el.classList.add('cheer')); fil.el.style.transition = 'left 1.6s ease-in'; fil.x = 1100; fil.place();
-    davi.walkSpeed = 200; davi.posePlay('comemora', 2400, cheerJump); davi.say('Obrigado, Deus!', 2400);
+    SFX.play('cheer'); isr.forEach(s => s.el.classList.add('cheer')); fil.el.style.transition = 'left 1.6s ease-in'; fil.x = WW + 200; fil.place();
+    davi.walkSpeed = 230; davi.posePlay('comemora', 2400, cheerJump); davi.say('Obrigado, Deus!', 2400);
     await narrate('A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.');
     if (!alive(tk)) return; await wait(600); if (!alive(tk)) return;
     $('#end').hidden = false; VOICE.say('Com Deus, a coragem não depende do tamanho.');
   }
-  await wait(500); if (!alive(tk)) return;
+  // abertura: a câmera mostra o gigante lá longe e volta para o Davi
+  await wait(300); if (!alive(tk)) return;
+  camLook(gol.x - 150); await wait(900); if (!alive(tk)) return;
   laugh(); await wait(300);
-  await narrate('O gigante Golias zombou do Davi. Mas o Davi respondeu: eu vou contra você em nome do Senhor!');
+  await narrate('Do outro lado do vale estava o gigante Golias, zombando de todos. Mas o Davi respondeu: eu vou contra você em nome do Senhor!');
   if (!alive(tk) || state !== 'wait') return;
-  state = 'ready'; davi.say('Eu confio em Deus!', 1800);
+  camFollow(); arrowTo = () => walkMax();
+  await mission('Leve o Davi até perto do gigante: toque no chão lá na frente.');
+  // quando chega perto, fica pronto para girar a funda
+  await new Promise(res => TICKERS.push(function near() { if (!davi || davi.x >= walkMax() - 30) { TICKERS.splice(TICKERS.indexOf(near), 1); res(); } }));
+  if (!alive(tk) || state !== 'wait') return;
+  state = 'ready'; arrowTo = null; camLook((davi.x + gol.x) / 2); davi.say('Eu confio em Deus!', 1800);
   await mission('Toque no Davi para ele girar a funda!');
 }
 
 /* ---------- início ---------- */
 (async () => {
-  await Promise.all([loadRig('davi'), loadRig('golias'), fetch(IMG + 'poses.json').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src; })]);
+  await Promise.all([
+    loadRig('davi'), loadRig('golias'),
+    fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
+    fetch(IMG + 'poses.json?v=2').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=2'; }),
+    // mede as imagens dos objetos (proporção certa)
+    ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
+  ]);
   makeDots(); requestAnimationFrame(loop);
-  $('#bg').style.backgroundImage = `url(${SCENES[0].bg})`;
+  BG.build('pasto', 2400, W, BGL, BGIMG.pasto); world.style.width = '2400px';
   $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } goScene(0); };
-  $('#again').onclick = () => { $('#end').hidden = true; goScene(0); };
+  $('#again').onclick = () => { $('#end').hidden = true; walkMax = () => WW - 60; goScene(0); };
   const q = new URLSearchParams(location.search).get('cena'); if (q) { $('#start').hidden = true; goScene(+q); }
 })();

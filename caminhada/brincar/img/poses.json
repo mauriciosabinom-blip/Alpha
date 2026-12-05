@@ -2,40 +2,33 @@
  "golias": {
   "zomba": {
    "src": "golias_pose_zomba.webp",
-   "w": 349,
-   "h": 524,
-   "ax": 134,
-   "ay": 524
+   "w": 388,
+   "h": 645,
+   "ax": 135,
+   "ay": 645
   },
   "caido": {
    "src": "golias_pose_caido.webp",
-   "w": 454,
-   "h": 134,
-   "ax": 454,
-   "ay": 134
+   "w": 532,
+   "h": 248,
+   "ax": 532,
+   "ay": 248
   }
  },
  "davi": {
   "harpa": {
    "src": "davi_pose_harpa.webp",
-   "w": 215,
-   "h": 602,
-   "ax": 82,
-   "ay": 602
+   "w": 272,
+   "h": 558,
+   "ax": 142,
+   "ay": 558
   },
   "comemora": {
    "src": "davi_pose_comemora.webp",
-   "w": 361,
-   "h": 620,
+   "w": 376,
+   "h": 520,
    "ax": 179,
-   "ay": 620
-  },
-  "funda": {
-   "src": "davi_pose_funda.webp",
-   "w": 326,
-   "h": 710,
-   "ax": 137,
-   "ay": 710
+   "ay": 520
   }
  }
 }

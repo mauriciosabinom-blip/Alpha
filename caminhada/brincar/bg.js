@@ -1,0 +1,86 @@
+/* =========================================================
+   CENÁRIOS LARGOS (desenhados em SVG, estilo cartoon 2D chapado com contorno grosso)
+   Cada cena tem 3 camadas que rolam em velocidades diferentes (parallax):
+     far  = céu, sol, nuvens, montanhas distantes  (anda 20% da câmera)
+     mid  = morros e árvores do fundo               (anda 55%)
+     near = chão do mundo, onde os bonecos pisam     (anda junto, 100%)
+   Para trocar por imagem pronta (ex.: panorama do Gemini), basta pôr
+   { img: 'img/bg_xxx.webp' } na camada — ver BGS no fim.
+   ========================================================= */
+'use strict';
+const BG = (() => {
+  const OL = '#3b2616', SW = 5; // contorno marrom-escuro e espessura
+  let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const r = (a, b) => a + rnd() * (b - a);
+  const st = (fill) => `fill="${fill}" stroke="${OL}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round"`;
+
+  // ---------- peças ----------
+  const cloud = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path ${st('#ffffff')} d="M-70,20 Q-95,20 -88,0 Q-92,-28 -58,-26 Q-48,-58 -10,-50 Q15,-75 45,-50 Q85,-55 82,-20 Q105,-12 92,12 Q90,22 70,20 Z"/><path fill="#dfeefa" d="M-80,12 Q-30,22 82,12 Q86,18 70,20 L-70,20 Q-82,19 -80,12Z"/></g>`;
+  const sun = (x, y) => `<g transform="translate(${x},${y})">${Array.from({ length: 12 }, (_, i) => `<path fill="#ffe9a0" d="M0,-92 L10,-66 L-10,-66Z" transform="rotate(${i * 30})"/>`).join('')}<circle r="56" ${st('#ffd35c')}/><circle r="40" fill="#ffe27f"/></g>`;
+  const mountains = (w, y, col, shade, n) => { let d = `M0,716 L0,${y}`, d2 = ''; const step = w / n; for (let i = 0; i < n; i++) { const x0 = i * step, px = x0 + step * r(.35, .65), py = y - r(110, 220); d += ` L${px.toFixed(0)},${py.toFixed(0)} L${(x0 + step).toFixed(0)},${(y - r(0, 40)).toFixed(0)}`; d2 += `<path fill="${shade}" d="M${px},${py} L${px + step * .28},${y} L${px + step * .06},${y}Z" opacity=".7"/>`; } return `<path ${st(col)} d="${d} L${w},716 Z"/>${d2}`; };
+  const hills = (w, y, amp, col, top) => { let d = `M-20,716 L-20,${y}`; const n = Math.ceil(w / 380) + 1; for (let i = 0; i < n; i++) { const x0 = i * 380 - 20; d += ` Q${x0 + 190},${y - r(amp * .5, amp)} ${x0 + 380},${y + r(-20, 20)}`; } return `<path ${st(col)} d="${d} L${w + 20},716 Z"/>` + (top ? `<path fill="none" stroke="${top}" stroke-width="10" stroke-linecap="round" opacity=".55" d="${d.replace(/^M-20,716 L/, 'M')}" transform="translate(0,14)"/>` : ''); };
+  const tree = (x, y, s, leaf = '#6fb34d', dark = '#4f8f37') => `<g transform="translate(${x},${y}) scale(${s})"><path ${st('#9a6a3d')} d="M-14,0 L-10,-110 Q-30,-130 -34,-150 L-24,-152 Q-14,-132 -4,-128 L2,-160 L12,-160 L12,-128 Q24,-140 34,-158 L44,-150 Q30,-126 12,-110 L16,0 Z"/><g ${st(leaf)}><circle cx="-62" cy="-170" r="52"/><circle cx="62" cy="-172" r="54"/><circle cx="0" cy="-230" r="70"/><circle cx="-28" cy="-160" r="50"/><circle cx="30" cy="-158" r="50"/></g><g fill="${dark}"><circle cx="-40" cy="-150" r="22"/><circle cx="46" cy="-146" r="20"/><circle cx="8" cy="-196" r="18"/></g><g fill="#9bd16f"><circle cx="-22" cy="-262" r="16"/><circle cx="-80" cy="-196" r="12"/><circle cx="48" cy="-206" r="12"/></g></g>`;
+  const pine = (x, y, s, c = '#4f9a54') => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-8" y="-30" width="16" height="30" ${st('#8a5a32')}/><path ${st(c)} d="M0,-170 L42,-90 L22,-92 L56,-30 L-56,-30 L-22,-92 L-42,-90 Z"/></g>`;
+  const bush = (x, y, s, c = '#5fa646') => `<g transform="translate(${x},${y}) scale(${s})" ${st(c)}><path d="M-60,0 Q-75,-30 -45,-40 Q-40,-70 -5,-62 Q20,-85 45,-55 Q78,-50 66,-18 Q80,0 60,0 Z"/></g>`;
+  const rock = (x, y, s, c = '#a9a29a') => `<g transform="translate(${x},${y}) scale(${s})"><path ${st(c)} d="M-50,0 Q-56,-30 -30,-44 Q0,-60 30,-46 Q56,-34 52,0 Z"/><path fill="#c9c3bb" d="M-30,-38 Q-6,-52 18,-44 Q-4,-40 -26,-30Z"/></g>`;
+  const flower = (x, y, c) => `<g transform="translate(${x},${y})"><path stroke="#4f8f37" stroke-width="4" d="M0,0 L0,-18"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="0" cy="-7" r="6" fill="${c}" stroke="${OL}" stroke-width="2" transform="translate(0,-20) rotate(${a})"/>`).join('')}<circle cx="0" cy="-20" r="4.5" fill="#ffd35c" stroke="${OL}" stroke-width="2"/></g>`;
+  const tuft = (x, y, c = '#4f8f37') => `<path fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" d="M${x - 10},${y} Q${x - 12},${y - 14} ${x - 18},${y - 22} M${x},${y} L${x},${y - 26} M${x + 10},${y} Q${x + 12},${y - 14} ${x + 18},${y - 20}"/>`;
+  const tent = (x, y, s, c = '#e9dcc0', stripe = '#c96a3a', flag) => `<g transform="translate(${x},${y}) scale(${s})"><path ${st(c)} d="M-120,0 L-90,-120 L0,-150 L90,-120 L120,0 Z"/><path ${st(stripe)} d="M-100,-80 L-90,-120 L0,-150 L90,-120 L100,-80 Q0,-60 -100,-80Z"/><path ${st('#5a3a22')} d="M-26,0 L0,-96 L26,0 Z"/><path fill="none" stroke="${OL}" stroke-width="4" d="M0,-150 L0,-190"/>${flag ? `<path ${st(flag)} d="M0,-190 L46,-178 L0,-164Z"/>` : ''}</g>`;
+  const fence = (x0, x1, y) => { let s = `<path fill="none" stroke="${OL}" stroke-width="16" stroke-linecap="round" d="M${x0},${y - 40} L${x1},${y - 40} M${x0},${y - 14} L${x1},${y - 14}"/><path fill="none" stroke="#b07a46" stroke-width="8" stroke-linecap="round" d="M${x0},${y - 40} L${x1},${y - 40} M${x0},${y - 14} L${x1},${y - 14}"/>`; for (let x = x0; x <= x1; x += 70) s += `<rect x="${x - 7}" y="${y - 58}" width="14" height="60" rx="4" ${st('#9a6a3d')}/>`; return s; };
+  const path = (w, y, col) => { const pts = []; for (let x = -20; x <= w + 200; x += 200) pts.push([x, y + r(-22, 22)]); return `<path ${st(col)} d="M${pts.map(p => p.join(',')).join(' L')} L${pts.slice().reverse().map(([x, yy]) => `${x},${yy + 60}`).join(' L')} Z"/>`; };
+  const stream = (w, y) => { let top = `M-20,${y}`, bot = ''; const pts = []; for (let x = -20; x <= w + 40; x += 160) pts.push([x, y + r(-18, 18)]); top = 'M' + pts.map(p => p.join(',')).join(' L'); bot = pts.slice().reverse().map(([x, yy]) => `${x},${yy + 70}`).join(' L'); let s = `<path ${st('#7cc6ea')} d="${top} L${bot} Z"/>`; for (let x = 40; x < w; x += r(90, 160)) s += `<path fill="none" stroke="#e6f6ff" stroke-width="5" stroke-linecap="round" d="M${x},${y + 30 + r(-8, 8)} q20,-8 40,0"/>`; return s; };
+  const ground = (w, y, col, shade) => `<path ${st(col)} d="M-20,${y} Q${w * .25},${y - 18} ${w * .5},${y} T${w + 20},${y} L${w + 20},740 L-20,740 Z"/><rect x="-20" y="${y + 120}" width="${w + 40}" height="200" fill="${shade}" opacity=".35"/>`;
+
+  // ---------- cenas ----------
+  function pasto(WW) {
+    seed = 11;
+    const far = (w) => `<rect width="${w}" height="716" fill="#9fd6f2"/>${sun(w * .75, 110)}${cloud(160, 120, 1)}${cloud(620, 80, .8)}${cloud(1050, 140, 1.1)}${cloud(w - 200, 90, .9)}${mountains(w, 420, '#a5b8d8', '#8fa2c4', Math.ceil(w / 420))}`;
+    const mid = (w) => { let s = hills(w, 470, 120, '#8cc965', '#a6d97f'); for (let x = 120; x < w; x += r(230, 420)) s += rnd() < .5 ? tree(x, 500 + r(-10, 20), r(.45, .6)) : pine(x, 505, r(.6, .8)); return s; };
+    const near = (w) => { let s = ground(w, 520, '#9fd46f', '#78b052') + path(w, 610, '#e7cf98'); for (let x = 40; x < w; x += r(60, 140)) s += tuft(x, r(540, 700)); for (let x = 80; x < w; x += r(120, 260)) s += flower(x, r(560, 705), ['#ff8fb0', '#fff1a8', '#ffffff', '#c9a2ff'][Math.floor(rnd() * 4)]); s += tree(170, 545, .95) + bush(560, 545, .9) + bush(1180, 540, 1) + rock(1460, 555, .8) + bush(1700, 548, .8) + tree(2280, 545, .85); return s; };
+    return { far, mid, near };
+  }
+  function acampamento(WW) {
+    seed = 29;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a9d8f0"/>${sun(260, 120)}${cloud(520, 110, .9)}${cloud(900, 160, .7)}${cloud(w - 260, 100, 1)}${mountains(w, 430, '#c9b79a', '#b3a183', Math.ceil(w / 380))}`;
+    const mid = (w) => { let s = hills(w, 480, 80, '#c8c07a', '#ddd59a'); for (let x = 80; x < w; x += r(170, 260)) s += tent(x, 505 + r(-12, 8), r(.45, .6), '#efe2c6', ['#c96a3a', '#4f7fb8', '#c9a23a'][Math.floor(rnd() * 3)], rnd() < .5 ? '#4f7fb8' : null); return s; };
+    const near = (w) => { let s = ground(w, 530, '#d9c48e', '#b9a26c'); for (let x = 30; x < w; x += r(70, 150)) s += tuft(x, r(560, 705), '#8a9a4a'); s += tent(300, 560, 1.15, '#efe2c6', '#4f7fb8', '#4f7fb8') + rock(780, 575, .7) + tent(w - 330, 560, 1.7, '#f4e6c8', '#b8332e', '#e2b13c') + `<rect x="${w - 380}" y="500" width="100" height="60" rx="8" ${st('#9a6a3d')}/>` + bush(1080, 560, .8, '#8aa64a'); return s; };
+    return { far, mid, near };
+  }
+  function riacho(WW) {
+    seed = 7;
+    const far = (w) => `<rect width="${w}" height="716" fill="#9fd6f2"/>${sun(w * .3, 100)}${cloud(300, 150, .9)}${cloud(780, 90, 1)}${cloud(w - 300, 130, .8)}${mountains(w, 410, '#a5c0d8', '#8eaac4', Math.ceil(w / 400))}`;
+    const mid = (w) => { let s = hills(w, 465, 100, '#86c46a', '#a2d683'); for (let x = 60; x < w; x += r(160, 300)) s += rnd() < .6 ? pine(x, 495, r(.55, .75), '#3f8a4c') : tree(x, 495, r(.4, .55)); return s; };
+    const near = (w) => { let s = ground(w, 515, '#a3d572', '#7cb455') + stream(w, 530) + `<path fill="none" stroke="#7cb455" stroke-width="10" d="M-20,606 Q${w / 2},596 ${w + 20},606"/>`; for (let x = 30; x < w; x += r(60, 120)) s += tuft(x, r(620, 705)); for (let x = 60; x < w; x += r(140, 260)) s += rock(x, 528 + r(-6, 6), r(.3, .5)); for (let x = 200; x < w; x += r(200, 400)) s += flower(x, r(640, 705), ['#ff8fb0', '#fff1a8', '#c9a2ff'][Math.floor(rnd() * 3)]); s += bush(120, 600, .8) + bush(w - 160, 600, .9); return s; };
+    return { far, mid, near };
+  }
+  function vale(WW) {
+    seed = 43;
+    const far = (w) => `<rect width="${w}" height="716" fill="#f6d9a8"/><rect width="${w}" height="300" fill="#f9c98c" opacity=".5"/>${sun(w * .5, 150)}${cloud(220, 110, .8)}${cloud(w - 240, 130, .9)}${mountains(w, 420, '#d0a98a', '#b98f70', Math.ceil(w / 380))}`;
+    const mid = (w) => { let s = `<path ${st('#b9c06c')} d="M-20,716 L-20,380 Q${w * .18},360 ${w * .32},470 L${w * .32},716Z"/><path ${st('#c7a873')} d="M${w + 20},716 L${w + 20},370 Q${w * .8},350 ${w * .66},470 L${w * .66},716Z"/>`; for (let x = 20; x < w * .26; x += 120) s += tent(x, 420 + x * .12, .45, '#efe2c6', '#4f7fb8', '#4f7fb8'); for (let x = w - 30; x > w * .72; x -= 120) s += tent(x, 410 + (w - x) * .12, .45, '#e8d4b0', '#b8332e', '#b8332e'); return s; };
+    const near = (w) => { let s = ground(w, 540, '#dcc38c', '#bfa36c'); for (let x = 30; x < w; x += r(80, 170)) s += tuft(x, r(570, 705), '#9a9a4a'); s += rock(60, 600, 1.1) + rock(w - 90, 600, 1.2) + rock(980, 560, .5) + bush(420, 565, .7, '#9aa64a') + bush(w - 520, 565, .7, '#9aa64a'); return s; };
+    return { far, mid, near };
+  }
+
+  const MAKERS = { pasto, acampamento, riacho, vale };
+  const SPEED = { far: .2, mid: .55, near: 1 };
+  // monta as 3 camadas dentro dos elementos dados; devolve as larguras
+  // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado
+  function build(name, WW, VW, els, imgs) {
+    if (imgs && imgs.length) {
+      els.far.innerHTML = ''; els.mid.innerHTML = ''; els.far.style.width = els.mid.style.width = '0px';
+      const tot = imgs.reduce((s, i) => s + i.w / i.h, 0);
+      els.near.style.width = WW + 'px';
+      els.near.innerHTML = imgs.map(i => `<img src="${i.src}" draggable="false" style="display:block;float:left;height:716px;width:${(WW * (i.w / i.h) / tot).toFixed(1)}px">`).join('');
+      return;
+    }
+    const m = MAKERS[name](WW);
+    for (const k of ['far', 'mid', 'near']) {
+      const w = Math.round(VW + (WW - VW) * SPEED[k]);
+      els[k].style.width = w + 'px';
+      els[k].innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="716" viewBox="0 0 ${w} 716" preserveAspectRatio="none">${m[k](w)}</svg>`;
+    }
+  }
+  // miniatura para os botões de cena
+  function thumb(name, WW, imgs) { if (imgs && imgs.length) return imgs[0].src; const m = MAKERS[name](WW); return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 716">${m.far(960)}${m.mid(960)}${m.near(960)}</svg>`); }
+  return { build, thumb, SPEED };
+})();

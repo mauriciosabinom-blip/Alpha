@@ -7,28 +7,34 @@
 <title>Brincar: Davi e Golias (teste)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="brincar.css?v=2">
+<link rel="stylesheet" href="brincar.css?v=3">
 </head>
 <body>
 <div id="wrap">
   <div id="stage">
-    <div id="bg"></div>
-    <div id="layer"></div>
-    <div id="fx"></div>
+    <div id="bgfar" class="bgl"></div>
+    <div id="bgmid" class="bgl"></div>
+    <div id="world">
+      <div id="bgnear" class="bgl"></div>
+      <div id="layer"></div>
+      <div id="fx"></div>
+    </div>
   </div>
   <div id="hud">
     <div id="mission"><button id="say" aria-label="Ouvir de novo">🔊</button><span id="mtext"></span><b id="count"></b></div>
     <div id="dots"></div>
     <button id="next" hidden>Seguir ➜</button>
+    <div id="arrow" hidden>➜</div>
   </div>
   <div id="start" class="cover">
     <div class="card">
       <h1>Davi e Golias</h1>
       <p>Brinque com o Davi! Arraste as coisas, toque nos personagens e ajude o Davi em cada missão.</p>
       <button id="go">▶ Começar</button>
-      <small>Teste do modo "brincar" · gire o celular de lado</small>
+      <small>Toque no chão para o Davi andar · jogue com a tela deitada</small>
     </div>
   </div>
+  <div id="rotate" class="cover"><div class="card"><div class="rot">📱</div><h1>Gire o celular</h1><p>O jogo é para brincar com a tela deitada.</p></div></div>
   <div id="end" class="cover" hidden>
     <div class="card">
       <h1>Com Deus, a coragem não depende do tamanho.</h1>
@@ -39,6 +45,7 @@
     </div>
   </div>
 </div>
-<script src="brincar.js?v=10"></script>
+<script src="bg.js?v=2"></script>
+<script src="brincar.js?v=14"></script>
 </body>
 </html>
