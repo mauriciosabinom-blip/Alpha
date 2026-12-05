@@ -184,7 +184,7 @@ class Puppet {
     const P = POSES[this.name] && POSES[this.name][name];
     if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
-    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=2)`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
+    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=3)`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
     this.body.style.visibility = 'hidden'; this.place();
     this.sprite.classList.remove('popin'); void this.sprite.offsetWidth; this.sprite.classList.add('popin');
   }
@@ -347,7 +347,7 @@ const SCENES = [
   { bg: 'pasto', ww: 2400, name: 'Pasto', run: scenePasto },
   { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', run: sceneTenda },
   { bg: 'riacho', ww: 2400, name: 'Riacho', run: sceneRiacho },
-  { bg: 'vale', ww: 2100, name: 'Vale', run: sceneVale },
+  { bg: 'vale', ww: 2240, name: 'Vale', run: sceneVale },
 ];
 function clearScene() {
   token++; VOICE.stop();
@@ -484,14 +484,14 @@ async function scenePasto(tk) {
 /* ---------- 2. ACAMPAMENTO DO REI SAUL (Davi caminha até a tenda do rei) ---------- */
 async function sceneTenda(tk) {
   ground = { top: 600, bottom: 700 };
-  const saul = new Item(IMG + 'obj_saul.webp', { x: 1620, y: 690, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); VOICE.line('Use a minha armadura!'); } });
-  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 1250, y: 640, ...sized('soldadoisrael', 250), drag: false, z: -50 });
+  const saul = new Item(IMG + 'obj_saul.webp', { x: 1330, y: 672, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); VOICE.line('Use a minha armadura!'); } });
+  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 930, y: 630, ...sized('soldadoisrael', 250), drag: false, z: -50 });
   makeDavi(260, 680, 270);
   const worn = new Set(); let phase = 'walk';
   const pieces = {
-    capacete: new Item(IMG + 'obj_capacete.webp', { x: 1360, y: 700, ...sized('capacete', 130) }),
-    couraca: new Item(IMG + 'obj_couraca.webp', { x: 1500, y: 705, ...sized('couraca', 130) }),
-    espada: new Item(IMG + 'obj_espada.webp', { x: 1700, y: 708, ...sized('espada', 210) }),
+    capacete: new Item(IMG + 'obj_capacete.webp', { x: 1060, y: 690, ...sized('capacete', 130) }),
+    couraca: new Item(IMG + 'obj_couraca.webp', { x: 1190, y: 693, ...sized('couraca', 130) }),
+    espada: new Item(IMG + 'obj_espada.webp', { x: 1480, y: 696, ...sized('espada', 210) }),
   };
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
@@ -534,8 +534,8 @@ async function sceneTenda(tk) {
   }
   // o Davi atravessa o acampamento até a tenda do rei (o cenário vai aparecendo)
   await wait(400); if (!alive(tk)) return;
-  arrowTo = 1300;
-  const walkP = davi.walkTo(1200, 680);
+  arrowTo = 1010;
+  const walkP = davi.walkTo(910, 672);
   await narrate('O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!');
   await walkP; if (!alive(tk)) return; arrowTo = null;
   phase = 'wear'; Object.values(pieces).forEach(p => p.drag = true); count(worn.size + '/3');
@@ -602,14 +602,24 @@ async function sceneVale(tk) {
     state = 'throw'; davi.walk = null; davi.walkSpeed = 0; $('#mission').classList.add('off'); arrowTo = null;
     camLook((davi.x + gol.x) / 2);
     SFX.play('swirl');
-    // levanta o braço direito e gira a funda sobre a cabeça
-    const spin = davi.play((k, t) => { const up = Math.min(1, k * 4); return { upperR: lerp(-16, -165, up), foreR: lerp(-6, -20, up) + Math.sin(t * 16) * 18 * up, upperL: lerp(16, 40, up), foreL: 8, jump: Math.abs(Math.sin(t * 7)) * 3, head: -4 }; }, 1900);
-    const t0 = performance.now(); const sp = now => { const k = (now - t0) / 1900; if (k > 1 || state !== 'throw') return; sling.el.style.transform = `rotate(${Math.max(0, k - .15) * 360 * 6}deg)`; };
-    TICKERS.push(sp); await spin; TICKERS.splice(TICKERS.indexOf(sp), 1);
-    // solta!
-    const hp = ptOf(davi.hand.R); const target = ptOf(gol.forehead);
-    davi.play(k => ({ upperR: lerp(-165, -40, Math.min(1, k * 3)), foreR: lerp(-20, 0, Math.min(1, k * 3)), torso: Math.sin(k * Math.PI) * 6 }), 700);
-    sling.el.style.transform = 'rotate(200deg)';
+    // pose pronta do Gemini: Davi gira a funda sobre a cabeça (o boneco recortado ficava feio nesse giro)
+    let hp;
+    if (POSES.davi && POSES.davi.funda) {
+      await davi.posePlay('funda', 1900, (k, t) => ({ jump: Math.abs(Math.sin(t * 7)) * 3 }));
+      // a pedra sai da ponta da funda (canto de cima à esquerda da imagem da pose)
+      const r = davi.sprite.getBoundingClientRect(); hp = toStage(r.left + r.width * .19, r.top + r.height * .05);
+      davi.setPose('funda');
+      setTimeout(() => { if (davi.posing === 'funda') davi.setPose(null); }, 700);
+      sling.el.style.display = 'none';
+    } else {
+      const spin = davi.play((k, t) => { const up = Math.min(1, k * 4); return { upperR: lerp(-16, -165, up), foreR: lerp(-6, -20, up) + Math.sin(t * 16) * 18 * up, upperL: lerp(16, 40, up), foreL: 8, jump: Math.abs(Math.sin(t * 7)) * 3, head: -4 }; }, 1900);
+      const t0 = performance.now(); const sp = now => { const k = (now - t0) / 1900; if (k > 1 || state !== 'throw') return; sling.el.style.transform = `rotate(${Math.max(0, k - .15) * 360 * 6}deg)`; };
+      TICKERS.push(sp); await spin; TICKERS.splice(TICKERS.indexOf(sp), 1);
+      hp = ptOf(davi.hand.R);
+      davi.play(k => ({ upperR: lerp(-165, -40, Math.min(1, k * 3)), foreR: lerp(-20, 0, Math.min(1, k * 3)), torso: Math.sin(k * Math.PI) * 6 }), 700);
+      sling.el.style.transform = 'rotate(200deg)';
+    }
+    const target = ptOf(gol.forehead);
     SFX.play('whoosh');
     const stone = new Item(IMG + 'obj_pedra2.webp', { x: hp.x, y: hp.y, w: 30, h: 22, drag: false }); stone.z = 4000; stone.place();
     await stone.flyTo(target.x, target.y + 11, 650, 110);
@@ -650,7 +660,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=2').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=2'; }),
+    fetch(IMG + 'poses.json?v=3').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

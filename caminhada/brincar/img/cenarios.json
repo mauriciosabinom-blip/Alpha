@@ -1,1 +1,30 @@
-{}
+{
+ "pasto": [
+  {
+   "src": "bg_pasto.webp?v=885179",
+   "w": 2400,
+   "h": 716
+  }
+ ],
+ "acampamento": [
+  {
+   "src": "bg_acampamento.webp?v=885358",
+   "w": 1900,
+   "h": 716
+  }
+ ],
+ "riacho": [
+  {
+   "src": "bg_riacho.webp?v=885589",
+   "w": 2400,
+   "h": 716
+  }
+ ],
+ "vale": [
+  {
+   "src": "bg_vale.webp?v=885773",
+   "w": 2240,
+   "h": 716
+  }
+ ]
+}
