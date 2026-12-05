@@ -182,6 +182,7 @@ class Puppet {
   }
   setPose(name) {
     const P = POSES[this.name] && POSES[this.name][name];
+    if (this.walkOn) this.walkSprite(false);
     if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
     Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=3)`, width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
@@ -204,6 +205,42 @@ class Puppet {
     this.moveBubble();
   }
   moveBubble() { if (!this.bub) return; const p = ptOf(this.top); this.bub.style.left = clamp(p.x, camX + 120, camX + W - 120) + 'px'; this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
+  // ANDAR DE LADO (como no Avatar World): quadros desenhados pelo Gemini (poses.json 'andar'),
+  // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
+  walkSpriteOk() {
+    const Wk = POSES[this.name] && POSES[this.name].andar;
+    if (!Wk || this.posing || this.held || this.noWalkSprite) return null;
+    for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
+    return Wk;
+  }
+  walkSprite(on, Wk, frame = 0) {
+    if (on && !this.walkEl) {
+      const r = this.rig, e = this.walkEl = div('part walk', this.el);
+      Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${IMG}${Wk.src}?v=1)`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
+    }
+    if (!this.walkEl) return;
+    const mine = ITEMS.filter(it => it.home && it.home.pup === this);
+    if (on !== !!this.walkOn) {
+      this.walkOn = on; this.body.style.visibility = on ? 'hidden' : ''; this.walkEl.style.display = on ? 'block' : 'none';
+      for (const it of mine) {
+        if (on) { it.walkCss = it.el.style.cssText; this.walkEl.appendChild(it.el); }
+        else if (it.walkCss != null) { this.parts[it.home.part].appendChild(it.el); it.el.style.cssText = it.walkCss; it.walkCss = null; }
+      }
+    }
+    if (!on) return;
+    this.walkEl.style.backgroundPosition = `${-frame * Wk.w}px 0`;
+    this.walkEl.style.transform = `scaleX(${this.walkDir || 1})`;
+    const RG = this.rig, [hx, hy] = Wk.hands[frame];
+    for (const it of mine) {
+      const h = it.home; if (it.walkCss == null) { it.walkCss = it.el.style.cssText; this.walkEl.appendChild(it.el); }
+      let x, y;
+      if (h.part === 'foreL' || h.part === 'foreR') { // segura na mão da frente, no mesmo ponto em que segurava
+        const f = RG.parts[h.part], hs = RG.hand[h.part === 'foreL' ? 'L' : 'R'];
+        x = hx - h.lw / 2 + (h.lx - (hs[0] - f.x)) * .3; y = hy - ((hs[1] - f.y) - h.ly);
+      } else { x = Wk.ax - h.lw / 2 - 18; y = Wk.ay * .44; } // no corpo (bolsa)
+      Object.assign(it.el.style, { left: x + 'px', top: y + 'px', transform: `rotate(${h.rot || 0}deg)` });
+    }
+  }
   // piscada controlada pelo relógio do quadro (não por timer, que pode atrasar e deixar o olho fechado)
   blink() { this.blinkUntil = performance.now() + 140; }
   lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
@@ -215,19 +252,28 @@ class Puppet {
     // andando
     if (this.walk) {
       const w = this.walk, dx = w.x - this.x, dy = w.y - this.y, d = Math.hypot(dx, dy), sp = (this.walkSpeed || 190) * dt;
-      if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; w.res(); }
+      if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; this.walkSprite(false); w.res(); }
       else {
         this.x += dx / d * sp; this.y += dy / d * sp;
+        const Wk = this.walkSpriteOk();
+        if (Wk) {
+          if (Math.abs(dx) > 2) this.walkDir = dx < 0 ? -1 : 1;
+          const f0 = this.walkFrame | 0; this.walkDist = (this.walkDist || 0) + sp;
+          this.walkFrame = Math.floor(this.walkDist / (this.h * .1)) % Wk.frames;
+          this.walkSprite(true, Wk, this.walkFrame);
+          if (this.walkFrame !== f0 && this.walkFrame % 3 === 0) SFX.play('step');
+        } else if (this.walkOn) this.walkSprite(false);
         const ph = t * 9, sn = Math.sin(ph), fL = Math.max(0, -sn), fR = Math.max(0, sn);
-        a.liftL = Math.max(0, sn); a.liftR = Math.max(0, -sn); a.legL = sn * 2; a.legR = sn * 2;
-        a.upperL += -fL * 3 + fR * 2; a.foreL += -fL * 16; a.upperR += fR * 3 - fL * 2; a.foreR += fR * 16;
+        a.liftL = Math.max(0, sn); a.liftR = Math.max(0, -sn); a.legL = sn * 6; a.legR = sn * 6;
+        a.upperL += -fL * 8 + fR * 6; a.foreL += -fL * 20; a.upperR += fR * 8 - fL * 6; a.foreR += fR * 20;
         // inclina levemente para o lado em que anda (dá a ideia de ir para o lado)
         a.torso = sn * 1.5 + Math.sign(dx) * 3; a.bob = -Math.abs(sn) * 6; a.head = -sn * 1.5 + Math.sign(dx) * 2;
-        if (Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
+        if (!this.walkOn && Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
       }
     }
+    if (!this.walk && this.walkOn) this.walkSprite(false);
     // segurado no ar: pernas balançando
-    if (this.held) { a.legL = Math.sin(t * 7) * 7; a.legR = -Math.sin(t * 7 + 1) * 7; a.liftL = Math.max(0, Math.sin(t * 7)) * .6; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .6; a.upperL += 4 + Math.sin(t * 5) * 3; a.upperR -= 4 + Math.sin(t * 5) * 3; a.foreL += Math.sin(t * 5 + 1) * 4; a.foreR -= Math.sin(t * 5 + 1) * 4; a.bob = 0; }
+    if (this.held) { if (this.walkOn) this.walkSprite(false); const v = Math.min(1, Math.abs(this.heldVX || 0) / 600); a.legL = Math.sin(t * 7) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.legR = -Math.sin(t * 7 + 1) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.liftL = Math.max(0, Math.sin(t * 7)) * .7; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .7; a.upperL += 10 + Math.sin(t * 5) * (6 + 8 * v); a.upperR -= 10 + Math.sin(t * 5 + .8) * (6 + 8 * v); a.foreL += 8 + Math.sin(t * 5 + 1) * 10; a.foreR -= 8 + Math.sin(t * 5 + 1.6) * 10; a.torso = -(this.heldVX || 0) * .006; a.head = Math.sin(t * 3) * 3; a.bob = 0; }
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
@@ -294,7 +340,7 @@ class Item {
   }
   // prende o objeto numa peça do boneco (coordenadas da peça, em pixels do rig)
   attach(pup, part, lx, ly, lw, lh, rot = 0, origin = '50% 0') {
-    this.home = { pup, part }; const pe = pup.parts[part];
+    this.home = { pup, part, lx, ly, lw, lh, rot }; const pe = pup.parts[part];
     pe.appendChild(this.el);
     Object.assign(this.el.style, { left: (lx - lw / 2) + 'px', top: ly + 'px', width: lw + 'px', height: lh + 'px', zIndex: 5, transformOrigin: origin, transform: `rotate(${rot}deg)` });
   }
@@ -377,11 +423,11 @@ stage.addEventListener('pointerdown', e => {
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { davi.x = clamp(q.x + ox, 60, walkMax()); davi.y = clamp(q.y + oy, 200, H); } };
+  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { const nx = clamp(q.x + ox, 60, walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, 200, H); } };
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }
-    davi.held = false; const gy = clamp(davi.y, ground.top, ground.bottom);
+    davi.held = false; davi.heldVX = 0; const gy = clamp(davi.y, ground.top, ground.bottom);
     if (davi.y < gy - 5) { const y0 = davi.y, t0 = performance.now(); while (true) { const k = Math.min(1, (performance.now() - t0) / 380); davi.y = lerp(y0, gy, k * k); if (k >= 1) break; await new Promise(requestAnimationFrame); } SFX.play('drop'); davi.play(k => ({ bob: Math.sin(k * Math.PI) * 14 }), 300); }
     else davi.y = gy;
   };
@@ -660,7 +706,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=3').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
+    fetch(IMG + 'poses.json?v=4').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
