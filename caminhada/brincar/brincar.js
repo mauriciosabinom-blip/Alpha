@@ -542,7 +542,7 @@ async function sceneTenda(tk) {
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
   const wear = {
-    capacete: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=2)'; it.attach(davi, 'head', 137 - hd.x, -112, 222, 235, 0); }, // só a parte de cima (rosto livre); um pouco grande (é do rei)
+    capacete: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 188.5 - hd.x, -204, 295, 540, 0); }, // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
     couraca: it => it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0),
     espada: it => it.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - 248 * .86, 46, 248, 172, '50% 86%'), // cabo na mão, lâmina pra baixo
   };
