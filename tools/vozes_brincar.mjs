@@ -22,7 +22,7 @@ const ELENCO = {
     estilo: 'Você é o narrador de um filme de animação infantil bíblico, em português do Brasil. Voz calorosa, viva e emocionante, como quem conta a melhor história do mundo para crianças pequenas: encantamento nas partes bonitas, um pouquinho de suspense quando aparece o gigante, alegria e vibração na vitória, carinho nas instruções. Nada robótico, nada monótono.',
     falas: [
       'Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.',
-      'As ovelhas se espalharam pelo campo! Dê o cajado ao Davi e leve as 3 até o cercado, lá do outro lado.',
+      'As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.',
       'Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!',
       'O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!',
       'O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.',
@@ -44,7 +44,8 @@ const ELENCO = {
     estilo: 'Você é o Davi, um menino pastor de uns 10 anos, num desenho animado infantil, em português do Brasil. Voz de criança, leve e aguda, cheia de energia, alegria e coragem; fala com emoção de verdade (espanto, esforço, alívio, fé), como um personagem de animação dublado. Cada fala é curta: interprete cada uma com a emoção dela.',
     falas: ['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!', 'Preciso do meu cajado!', 'Agora eu guio as ovelhas!', 'Entra, ovelhinha!', 'Isso! Pra dentro!', 'Todas guardadas!', 'Eu canto para Deus!',
       'Eu vou lutar com o gigante!', 'Uau, que grande!', 'Ufa... pesado!', 'Ih, arrasta no chão!', 'Não consigo andar assim!', 'Está pesado demais!', 'Ufa! Assim é melhor!',
-      'Preciso de pedrinhas lisas!', 'Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!', 'Deus está comigo!', 'Eu confio em Deus!', 'Obrigado, Deus!'],
+      'Preciso de pedrinhas lisas!', 'Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!', 'Deus está comigo!', 'Eu confio em Deus!', 'Obrigado, Deus!',
+      'Vem cá, ovelhinha!', 'Te peguei!', 'Pronto, pode entrar!'], // novas sempre no FIM (o nº do arquivo é a posição)
   },
   golias: {
     voz: 'Algenib',
@@ -112,7 +113,14 @@ const SO = process.argv.slice(2);
 const mapa = {};
 for (const [quem, e] of Object.entries(ELENCO)) {
   const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), t]);
-  if ((!SO.length || SO.includes(quem)) && itens.some(([a]) => !fs.existsSync(a))) {
+  const falta = itens.filter(([a]) => !fs.existsSync(a));
+  if ((!SO.length || SO.includes(quem)) && falta.length && falta.length <= 4 && falta.length < itens.length) { // poucas novas: uma por pedido, sem cortar
+    for (const [a, t] of falta) {
+      const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, await falar(e.estilo, e.voz, t));
+      execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
+      execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', a]); console.log('✓', path.basename(a), t); await dorme(4000);
+    }
+  } else if ((!SO.length || SO.includes(quem)) && falta.length) {
     const texto = itens.map(([, t]) => t).join('\n\n');
     let ok = false;
     for (let t = 0; t < 2 && !ok; t++) {

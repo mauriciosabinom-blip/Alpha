@@ -98,7 +98,7 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=1').then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=2').then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
@@ -212,14 +212,15 @@ class Puppet {
   // ANDAR DE LADO (como no Avatar World): quadros desenhados pelo Gemini (poses.json 'andar'),
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
-    const Wk = POSES[this.name] && POSES[this.name].andar;
-    if (!Wk || this.posing || this.held || this.noWalkSprite) return null;
+    const Wk = POSES[this.name] && POSES[this.name][this.walkKey || 'andar']; // walkKey: outra folha (ex.: andando com a ovelha no braço)
+    if (!Wk || this.posing || (this.held && !this.walkKey) || this.noWalkSprite) return null;
     for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
     return Wk;
   }
   walkSprite(on, Wk, frame = 0) {
+    if (on && this.walkEl && this.walkWk !== Wk) { this.walkSprite(false); this.walkEl.remove(); this.walkEl = null; } // trocou de folha
     if (on && !this.walkEl) {
-      const r = this.rig, e = this.walkEl = div('part walk', this.el);
+      const r = this.rig, e = this.walkEl = div('part walk', this.el); this.walkWk = Wk;
       Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${IMG}${Wk.src}?v=1)`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
     }
     if (!this.walkEl) return;
@@ -234,10 +235,11 @@ class Puppet {
     if (!on) return;
     this.walkEl.style.backgroundPosition = `${-frame * Wk.w}px 0`;
     this.walkEl.style.transform = `scaleX(${this.walkDir || 1})`;
-    const RG = this.rig, [hx, hy] = Wk.hands[frame];
+    const RG = this.rig, [hx, hy] = Wk.hands ? Wk.hands[frame] : [0, 0];
     for (const it of mine) {
       const h = it.home; if (it.walkCss == null) { it.walkCss = it.el.style.cssText; this.walkEl.appendChild(it.el); }
       let x, y;
+      if (!Wk.hands) { it.el.style.visibility = 'hidden'; continue; } // braço ocupado (ovelha): esconde o que estava na mão
       if (h.part === 'foreL' || h.part === 'foreR') { // segura na mão da frente, no mesmo ponto em que segurava
         const f = RG.parts[h.part], hs = RG.hand[h.part === 'foreL' ? 'L' : 'R'];
         x = hx - h.lw / 2 + (h.lx - (hs[0] - f.x)) * .3; y = hy - ((hs[1] - f.y) - h.ly);
@@ -256,7 +258,7 @@ class Puppet {
     // andando
     if (this.walk) {
       const w = this.walk, dx = w.x - this.x, dy = w.y - this.y, d = Math.hypot(dx, dy), sp = (this.walkSpeed || 190) * dt;
-      if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; this.walkSprite(false); w.res(); }
+      if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; if (!this.walkKey) this.walkSprite(false); w.res(); }
       else {
         this.x += dx / d * sp; this.y += dy / d * sp;
         const Wk = this.walkSpriteOk();
@@ -275,9 +277,10 @@ class Puppet {
         if (!this.walkOn && Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
       }
     }
-    if (!this.walk && this.walkOn) this.walkSprite(false);
+    if (!this.walk && this.walkOn && !this.walkKey) this.walkSprite(false);
+    if (!this.walk && this.walkKey) { const Wk = this.walkSpriteOk(); if (Wk) this.walkSprite(true, Wk, 0); } // parado carregando: fica de lado no 1º quadro
     // segurado no ar: pernas balançando
-    if (this.held) { if (this.walkOn) this.walkSprite(false); const v = Math.min(1, Math.abs(this.heldVX || 0) / 600); a.legL = Math.sin(t * 7) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.legR = -Math.sin(t * 7 + 1) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.liftL = Math.max(0, Math.sin(t * 7)) * .7; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .7; a.upperL += 10 + Math.sin(t * 5) * (6 + 8 * v); a.upperR -= 10 + Math.sin(t * 5 + .8) * (6 + 8 * v); a.foreL += 8 + Math.sin(t * 5 + 1) * 10; a.foreR -= 8 + Math.sin(t * 5 + 1.6) * 10; a.torso = -(this.heldVX || 0) * .006; a.head = Math.sin(t * 3) * 3; a.bob = 0; }
+    if (this.held && this.walkKey) { a.bob = 0; } else if (this.held) { if (this.walkOn) this.walkSprite(false); const v = Math.min(1, Math.abs(this.heldVX || 0) / 600); a.legL = Math.sin(t * 7) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.legR = -Math.sin(t * 7 + 1) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.liftL = Math.max(0, Math.sin(t * 7)) * .7; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .7; a.upperL += 10 + Math.sin(t * 5) * (6 + 8 * v); a.upperR -= 10 + Math.sin(t * 5 + .8) * (6 + 8 * v); a.foreL += 8 + Math.sin(t * 5 + 1) * 10; a.foreR -= 8 + Math.sin(t * 5 + 1.6) * 10; a.torso = -(this.heldVX || 0) * .006; a.head = Math.sin(t * 3) * 3; a.bob = 0; }
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
@@ -445,13 +448,17 @@ const bubbleAt = (it, text) => { const b = div('bubble', layer); b.textContent =
 /* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {
   ground = { top: 560, bottom: 695 };
-  const PEN = { x0: 1880, x1: 2300 };
-  const wall = new Item(IMG + 'obj_cercado.webp', { x: 2090, y: 660, ...sized('cercado', 150), drag: false, z: 40 });
+  // aprisco de madeira em 2 camadas (brincar_imgtool/aprisco.js): fundo atrás das ovelhas, cerca da frente por cima
+  const PEN = { x0: 1860, x1: 2380 }, PW = 520, PH = Math.round(PW * 451 / 1280);
+  const penBack = new Item(IMG + 'obj_aprisco_fundo.webp?v=1', { x: 2120, y: 700, w: PW, h: PH, drag: false, z: -200 });
+  const penFront = new Item(IMG + 'obj_aprisco_frente.webp?v=1', { x: 2120, y: 700, w: PW, h: PH, drag: false, z: 60 });
+  for (const p of [penBack, penFront]) p.el.style.pointerEvents = 'none';
   walkMax = () => PEN.x0 - 70; // o Davi fica do lado de fora; quem entra são as ovelhas
-  wall.el.style.pointerEvents = 'none';
+  // perto do cercado a câmera puxa para mostrar o cercado inteiro
+  TICKERS.push(() => { if (!davi || (camMode !== 'davi' && typeof camMode !== 'number')) return; const near = davi.x > PEN.x0 - W * .7; camMode = near ? Math.max(davi.x - W * .42, PEN.x1 + 30 - W) : 'davi'; });
   makeDavi(300, 640);
   let inPen = 0, done = false;
-  const spots = [[1975, 572], [2090, 562], [2205, 572]];
+  const spots = [[1995, 628], [2125, 618], [2255, 628]];
   const sheepAt = [[620, 660], [1150, 690], [1600, 640]];
   const SH = sized('ovelha', 104);
   const sheep = sheepAt.map(([x, y], i) => {
@@ -461,15 +468,32 @@ async function scenePasto(tk) {
       if (it.inPen) return;
       if (it.x > PEN.x0 && it.x < PEN.x1 && it.y < 720) { // chegou no cercado (arrastada ou empurrada pelo Davi)
         it.inPen = true; it.drag = false; const [px, py] = spots[inPen]; inPen++;
-        if (it.pushed) { it.el.style.transition = 'left .7s ease-out, top .7s ease-out'; setTimeout(() => it.el.style.transition = '', 800); davi.say(['Entra, ovelhinha!', 'Isso! Pra dentro!', 'Todas guardadas!'][inPen - 1]); }
+        if (it.pushed) davi.say(['Pronto, pode entrar!', 'Isso! Pra dentro!', 'Todas guardadas!'][inPen - 1]);
         it.x = px; it.y = py; it.w = SH.w * .85; it.h = SH.h * .85; it.z = 0; it.place();
         SFX.bleat(1.2); sparkle(px, py - 50, 6); count(`${inPen}/3`);
         if (inPen === 3 && !done) { done = true; finish(); }
-      } else { it.y = clamp(it.y, 580, 710); it.place(); }
+      } else if (!carrying && !davi.held && overPup(davi, { x: it.x, y: it.y - it.h / 2 }, 40)) pickUp(it);
+      else { it.y = clamp(it.y, 580, 710); it.place(); }
     };
     return s;
   });
-  arrowTo = () => (staff.home ? (sheep.some(s => !s.inPen) ? (sheep.find(s => !s.inPen && Math.abs(s.x - davi.x) > 500) ? null : PEN.x0 + 200) : null) : null);
+  arrowTo = () => (carrying ? PEN.x0 + 200 : null);
+  // PEGAR NO BRAÇO: ovelha arrastada até o Davi, ou o Davi passa encostado nela -> ele anda de lado com ela no braço
+  // (folha "andarOvelha" do Gemini) e, chegando no cercado, põe ela lá dentro. Uma por vez.
+  let carrying = null, putting = false;
+  function pickUp(sh) {
+    if (carrying || sh.inPen) return; carrying = sh; carried.delete(sh);
+    sh.drag = false; sh.el.style.visibility = 'hidden'; SFX.bleat(1.15); davi.walkKey = 'andarOvelha';
+    davi.say(Math.random() < .5 ? 'Vem cá, ovelhinha!' : 'Te peguei!');
+  }
+  async function putInPen() {
+    const sh = carrying; if (!sh || putting) return; putting = true; davi.walk = null;
+    await wait(150); if (!alive(tk)) return;
+    davi.walkKey = null; davi.walkSprite(false); carrying = null;
+    sh.el.style.transform = ''; sh.x = davi.x + 70; sh.y = davi.y - 40; sh.el.style.visibility = ''; sh.place(); SFX.bleat(1.25);
+    const [px, py] = spots[inPen]; await sh.flyTo(px, py, 650, 130);
+    sh.x = PEN.x0 + 40; sh.pushed = true; sh.onDrop(sh); sh.pushed = false; putting = false;
+  }
   // com o CAJADO na mão, o Davi vira um rodo: empurra as ovelhas que encosta e arrasta junto as que já pegou
   const carried = new Set(); let lastX = davi.x, lastY = davi.y, nextHint = 0;
   TICKERS.push((now) => {
@@ -478,6 +502,8 @@ async function scenePasto(tk) {
     const air = davi.held && davi.y < ground.top - 30;
     if (!hasStaff || davi.held) carried.clear();
     if (air) return;
+    if (carrying) { if (!davi.held && davi.x >= PEN.x0 - 160) putInPen(); }
+    else if (!davi.held && !putting) { const near = sheep.find(sh => !sh.inPen && !sh.dragging && Math.abs(sh.x - davi.x) < davi.h * .32 && Math.abs(sh.y - davi.y) < 70); if (near) { pickUp(near); return; } }
     const R = davi.h * (hasStaff ? .42 : .3);
     for (const [i, sh] of sheep.entries()) {
       if (sh.inPen || sh.dragging) { carried.delete(sh); continue; }
@@ -485,7 +511,7 @@ async function scenePasto(tk) {
       if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, WW - 50); sh.y = clamp(sh.y + mvy, ground.top + 10, 705); moved = Math.abs(mvx) > .2; }
       const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
       if (d < R && d > .01) {
-        if (!hasStaff) { if (now > nextHint) { nextHint = now + 5000; davi.say('Preciso do meu cajado!'); staff.el.classList.add('glow'); } continue; }
+        if (!hasStaff || !carrying) continue; // sem a ovelha no braço ele pega; com ela, o cajado empurra as outras
         const nx = dx / d, ny = dy / d; sh.x = clamp(davi.x + nx * R, 50, WW - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top + 10, 705);
         if (!carried.has(sh)) { carried.add(sh); if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); } }
         moved = true;
@@ -498,7 +524,7 @@ async function scenePasto(tk) {
   });
   // anda sozinha de vez em quando
   let nextWander = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s)) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
+  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s) || s === carrying) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
   // harpa e cajado no chão
   const harp = new Item(IMG + 'obj_harpa.webp', { x: 470, y: 650, ...sized('harpa', 96), onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } });
   let playing = false;
@@ -521,8 +547,8 @@ async function scenePasto(tk) {
   davi.play(waveR, 1600);
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
-  if (done) return; count(inPen + '/3'); staff.el.classList.add('glow');
-  await mission('As ovelhas se espalharam pelo campo! Dê o cajado ao Davi e leve as 3 até o cercado, lá do outro lado.');
+  if (done) return; count(inPen + '/3');
+  await mission('As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.');
   async function finish() {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
     SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
@@ -710,7 +736,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=4').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
+    fetch(IMG + 'poses.json?v=5').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

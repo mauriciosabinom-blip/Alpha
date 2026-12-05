@@ -70,6 +70,14 @@
      362
     ]
    ]
+  },
+  "andarOvelha": {
+   "src": "davi_andarOvelha.webp",
+   "w": 258,
+   "h": 551,
+   "ax": 135,
+   "ay": 549,
+   "frames": 6
   }
  }
 }

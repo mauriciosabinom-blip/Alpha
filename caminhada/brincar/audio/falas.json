@@ -1,6 +1,6 @@
 {
  "Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.": "narrador_1.mp3",
- "As ovelhas se espalharam pelo campo! Dê o cajado ao Davi e leve as 3 até o cercado, lá do outro lado.": "narrador_2.mp3",
+ "As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.": "narrador_2.mp3",
  "Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!": "narrador_3.mp3",
  "O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!": "narrador_4.mp3",
  "O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.": "narrador_5.mp3",
@@ -40,6 +40,9 @@
  "Deus está comigo!": "davi_23.mp3",
  "Eu confio em Deus!": "davi_24.mp3",
  "Obrigado, Deus!": "davi_25.mp3",
+ "Vem cá, ovelhinha!": "davi_26.mp3",
+ "Te peguei!": "davi_27.mp3",
+ "Pronto, pode entrar!": "davi_28.mp3",
  "Hahaha! Um menino?!": "golias_1.mp3",
  "Venha lutar comigo!": "golias_2.mp3",
  "Hahaha!": "golias_3.mp3",
