@@ -73,11 +73,12 @@
   },
   "andarOvelha": {
    "src": "davi_andarOvelha.webp",
-   "w": 258,
+   "w": 324,
    "h": 551,
-   "ax": 135,
+   "ax": 133,
    "ay": 549,
-   "frames": 6
+   "frames": 6,
+   "v": 2
   }
  }
 }

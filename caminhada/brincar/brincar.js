@@ -221,7 +221,7 @@ class Puppet {
     if (on && this.walkEl && this.walkWk !== Wk) { this.walkSprite(false); this.walkEl.remove(); this.walkEl = null; } // trocou de folha
     if (on && !this.walkEl) {
       const r = this.rig, e = this.walkEl = div('part walk', this.el); this.walkWk = Wk;
-      Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${IMG}${Wk.src}?v=1)`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
+      Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${IMG}${Wk.src}?v=${Wk.v || 1})`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
     }
     if (!this.walkEl) return;
     const mine = ITEMS.filter(it => it.home && it.home.pup === this);
@@ -538,8 +538,9 @@ async function scenePasto(tk) {
   }
   const staff = new Item(IMG + 'obj_cajado.webp', { x: 150, y: 655, ...sized('cajado', 250), onDrop: (it, p) => { if (overPup(davi, p)) giveStaff(); } });
   staff.onTap = () => { if (Math.abs(staff.x - davi.x) < 260) giveStaff(); };
-  function giveStaff() { const R = RIGS.davi, f = R.parts.foreL; staff.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0); davi.mods.upperL = 6; davi.mods.foreL = 0; staff.el.classList.remove('glow'); davi.say('Agora eu guio as ovelhas!'); }
+  function giveStaff(quiet) { const R = RIGS.davi, f = R.parts.foreL; staff.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0); davi.mods.upperL = 6; davi.mods.foreL = 0; staff.el.classList.remove('glow'); if (!quiet) davi.say('Agora eu guio as ovelhas!'); }
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
+  giveStaff(true); staff.drag = false; // pastor já começa com o cajado (ele aparece na folha andando com a ovelha)
   // passarinho na árvore (a árvore grande do começo)
   const bird = new Item(IMG + 'obj_passaro.webp', { x: 205, y: 300, ...sized('passaro', 48), drag: false, onTap: async it => { SFX.play('bird'); const to = it.x > 600 ? 205 : clamp(davi.x + 300, 700, WW - 200); it.el.style.transform = to < it.x ? 'scaleX(-1)' : ''; await it.flyTo(to, it.x > 600 ? 300 : 260, 1400, 120); } });
   davi.onTap = () => { SFX.play('pop'); davi.say(['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1600); };
@@ -736,7 +737,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=5').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
+    fetch(IMG + 'poses.json?v=6').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + '?v=3'; }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
