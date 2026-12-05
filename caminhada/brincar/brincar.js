@@ -507,16 +507,20 @@ async function scenePasto(tk) {
     else if (!davi.held && !putting) { const near = sheep.find(sh => !sh.inPen && !sh.dragging && Math.abs(sh.x - davi.x) < davi.h * .32 && Math.abs(sh.y - davi.y) < 70); if (near) { pickUp(near); return; } }
     const R = davi.h * (hasStaff ? .42 : .3);
     for (const [i, sh] of sheep.entries()) {
-      if (sh.inPen || sh.dragging) { carried.delete(sh); continue; }
+      if (sh.inPen || sh.dragging) { carried.delete(sh); if (sh.el.style.translate) { sh.el.style.translate = ""; sh.el.style.rotate = ""; } continue; }
       let moved = false;
       if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, WW - 50); sh.y = clamp(sh.y + mvy, ground.top + 10, 705); moved = Math.abs(mvx) > .2; }
       const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
       if (d < R && d > .01) {
         if (!hasStaff || !carrying) continue; // sem a ovelha no braço ele pega; com ela, o cajado empurra as outras
         const nx = dx / d, ny = dy / d; sh.x = clamp(davi.x + nx * R, 50, WW - 50); sh.y = clamp(davi.y + ny * R / 2.2, ground.top + 10, 705);
-        if (!carried.has(sh)) { carried.add(sh); if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); } }
+        if (!carried.has(sh)) { carried.add(sh); sh.kick = now; dust(sh.x + 10, sh.y + 6, 2); if (!sh.lastBleat || now - sh.lastBleat > 1800) { sh.lastBleat = now; SFX.bleat(1 + i * .08); } }
         moved = true;
       }
+      // empurrada pelo cajado: pulinho no toque e trote saltitante enquanto vai na frente do Davi
+      if (carried.has(sh) && moved) { const k = sh.kick ? Math.max(0, 1 - (now - sh.kick) / 380) : 0, ph = now / 85 + i * 2, dir = mvx < 0 ? -1 : 1;
+        sh.el.style.translate = '0 ' + (-(Math.abs(Math.sin(ph)) * 7 + Math.sin(k * Math.PI) * 22)).toFixed(1) + 'px'; sh.el.style.rotate = (Math.sin(ph) * 5 * dir - k * 14 * dir).toFixed(1) + 'deg'; }
+      else if (sh.el.style.translate) { sh.el.style.translate = ''; sh.el.style.rotate = ''; }
       if (!moved && !carried.has(sh)) continue;
       // a ovelha desenhada olha para a direita: espelha quando vai para a esquerda
       sh.el.style.transition = ''; if (Math.abs(mvx) > .2) sh.el.style.transform = mvx < 0 ? 'scaleX(-1)' : ''; sh.place();
