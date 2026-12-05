@@ -8,7 +8,7 @@
    ========================================================= */
 'use strict';
 const $ = s => document.querySelector(s);
-const W = 960, H = 716;
+let W = 960; const H = 716; // W = largura visível: cresce em tela larga (celular deitado) p/ ocupar a tela toda
 const stage = $('#stage'), world = $('#world'), layer = $('#layer'), fxl = $('#fx'), hud = $('#hud');
 const BGL = { far: $('#bgfar'), mid: $('#bgmid'), near: $('#bgnear') };
 const IMG = 'img/';
@@ -17,7 +17,11 @@ let SC = 1, OX = 0, OY = 0;
 /* ---------- tela: encaixa o palco 960x716 em qualquer tela (sempre deitado) ---------- */
 let VT = 0; // topo visível do palco (celular deitado: corta um pouco do céu para a cena ficar maior)
 function fit() {
-  SC = Math.min(innerWidth / W, innerHeight / (H * .8));
+  // preenche a altura (cortando até 20% do céu) e alarga a área visível até a largura da tela — sem faixas dos lados
+  SC = Math.min(innerWidth / 960, innerHeight / (H * .8));
+  W = Math.round(Math.min(1500, Math.max(960, innerWidth / SC)));
+  stage.style.width = hud.style.width = W + 'px';
+  stage.style.borderRadius = W > 960 ? '0' : '';
   OX = (innerWidth - W * SC) / 2;
   OY = innerHeight >= H * SC ? (innerHeight - H * SC) / 2 : innerHeight - H * SC;
   VT = Math.max(0, -OY / SC);
