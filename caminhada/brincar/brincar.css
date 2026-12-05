@@ -82,3 +82,12 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 #rotate .rot { font-size: 70px; animation: rot 1.6s ease-in-out infinite; }
 @keyframes rot { 0%,30% { rotate: 0deg } 60%,100% { rotate: -90deg } }
 @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+
+/* tela de entrada World Bible */
+#start { background: radial-gradient(circle at 30% 40%, #8fd3ff, #3b7fd0 70%, #16233f); }
+.card.entrada { display: flex; align-items: center; gap: 26px; max-width: 760px; text-align: left; }
+.entrada .logo { width: 210px; height: 210px; border-radius: 46px; box-shadow: 0 8px 0 rgba(0,0,0,.2); flex: none; animation: boia 3s ease-in-out infinite; }
+.entrada h1 { font-size: 46px; margin: 0; }
+.entrada h2 { margin: 0 0 8px; color: #5a3a1c; }
+@keyframes boia { 50% { transform: translateY(-8px) rotate(-2deg); } }
+@media (max-height: 430px) { .entrada .logo { width: 150px; height: 150px; border-radius: 34px; } .entrada h1 { font-size: 38px; } .card.entrada { padding: 18px 24px; } .entrada p { font-size: 16px; margin-bottom: 10px; } }

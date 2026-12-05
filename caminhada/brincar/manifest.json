@@ -1,0 +1,29 @@
+{
+ "name": "World Bible",
+ "short_name": "World Bible",
+ "description": "Histórias da Bíblia para brincar",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#16233f",
+ "theme_color": "#16233f",
+ "icons": [
+  {
+   "src": "img/icone_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icone_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icone_512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

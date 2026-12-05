@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#16233f">
-<title>Brincar: Davi e Golias (teste)</title>
+<title>World Bible: Davi e Golias</title>
+<link rel="icon" type="image/png" sizes="192x192" href="img/icone_192.png?v=1">
+<link rel="apple-touch-icon" href="img/icone_180.png?v=1">
+<link rel="manifest" href="manifest.json?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="World Bible">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="brincar.css?v=3">
+<link rel="stylesheet" href="brincar.css?v=4">
 </head>
 <body>
 <div id="wrap">
@@ -27,11 +33,15 @@
     <div id="arrow" hidden>➜</div>
   </div>
   <div id="start" class="cover">
-    <div class="card">
-      <h1>Davi e Golias</h1>
-      <p>Brinque com o Davi! Arraste as coisas, toque nos personagens e ajude o Davi em cada missão.</p>
-      <button id="go">▶ Começar</button>
-      <small>Toque no chão para o Davi andar · jogue com a tela deitada</small>
+    <div class="card entrada">
+      <img class="logo" src="img/icone_512.png?v=1" alt="">
+      <div class="txt">
+        <h1>World Bible</h1>
+        <h2>Davi e Golias</h2>
+        <p>Brinque com o Davi! Arraste as coisas, toque nos personagens e ajude o Davi em cada missão.</p>
+        <button id="go">▶ Jogar</button>
+        <small>Toque no chão para o Davi andar · jogue com a tela deitada</small>
+      </div>
     </div>
   </div>
   <div id="rotate" class="cover"><div class="card"><div class="rot">📱</div><h1>Gire o celular</h1><p>O jogo é para brincar com a tela deitada.</p></div></div>
@@ -46,6 +56,6 @@
   </div>
 </div>
 <script src="bg.js?v=2"></script>
-<script src="brincar.js?v=29"></script>
+<script src="brincar.js?v=30"></script>
 </body>
 </html>
