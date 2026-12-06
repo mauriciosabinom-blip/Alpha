@@ -20,6 +20,7 @@ window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
       { bg: 'tempestade', ww: 2300, name: 'A tempestade', run: sceneTempestade },
       { bg: 'barriga', ww: 1800, name: 'Dentro do peixe', run: sceneBarriga },
       { bg: 'fundomar', ww: 2600, name: 'O grande peixe', run: scenePeixe },
+      { bg: 'praiajonas', ww: 1500, name: 'A praia', run: scenePraiaJonas },
       { bg: 'ninive', ww: 2400, name: 'Nínive', run: sceneNinive },
     ], fim: { h1: 'Deus nos dá uma nova chance.', verso: '"Na minha angústia clamei ao Senhor, e ele me respondeu."', ref: 'Jonas 2:2', perguntas: ['O que o Jonas fez quando estava dentro do peixe?', 'Por que Deus perdoou o povo de Nínive?'] },
   },
@@ -304,21 +305,61 @@ async function scenePeixe(tk) {
   peixe.onTap = () => { SFX.play('bolha'); bolhas(peixe.x, peixe.y - 80, 4); };
   function toque(e) { if (!nadando) return; const it = e.target.closest('.item'); if (it && it !== peixe.el) return; const p = toStage(e.clientX, e.clientY); alvo.x = clamp(p.x, 200, PRAIA + 40); alvo.y = clamp(p.y, 230, 600); }
   stage.addEventListener('pointerdown', toque); CLEANUP.push(() => stage.removeEventListener('pointerdown', toque));
-  async function praia() {
-    arrowTo = null; alvo.x = PRAIA - 220; alvo.y = 430; await wait(900); if (!alive(tk)) return;
-    SFX.play('gulp'); hop(peixe);
-    const jonas = new Puppet('jonas', { x: peixe.x + PX.w * .3, y: 420, h: 230 }); const x0 = jonas.x, t0 = performance.now();
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 900); jonas.x = x0 + k * 60; jonas.y = 420 - Math.sin(k * Math.PI) * 160 + k * 180; if (k >= 1) break; await new Promise(requestAnimationFrame); }
-    if (!alive(tk)) return;
-    segue = false; camMode = clamp(jonas.x - W * .62, 0, WW - W); SFX.play('drop'); dust(jonas.x, jonas.y, 4); sparkle(jonas.x, jonas.y - 160, 8); jonas.say('Obrigado, meu Deus!', 1800);
-    await wait(600); nadando = false; alvo.x = peixe.x - 700; alvo.y = 640; nadando = true; chegou = true;
-    await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
-    if (alive(tk)) showNext(() => goScene(4));
+  async function praia() { // no fim do fundo do mar o peixe vai subindo, subindo... até a superfície (próxima cena: a praia vista de cima d'água)
+    arrowTo = null; count(''); segue = true; alvo.x = peixe.x + 260; alvo.y = -320; bolhas(peixe.x, peixe.y - 60, 8); SFX.play('bolha');
+    await wait(1700); if (!alive(tk)) return;
+    goScene(4);
   }
   await wait(400); if (!alive(tk)) return;
   await narrate('Deus mandou o peixe nadar até a praia.'); if (!alive(tk)) return;
   nadando = true; arrowTo = () => PRAIA;
   await mission('Leve o grande peixe até a praia: toque na água para onde ele deve nadar.');
+}
+
+/* ---------- 5. A PRAIA (o peixe chega na superfície, na beira da praia, e cospe o Jonas na areia) ---------- */
+async function scenePraiaJonas(tk) {
+  sfxJonas(); davi = null; camMode = 0; ground = { top: 600, bottom: 690 };
+  // peixe no mar (lado esquerdo do cenário), um pouco longe: só a parte de cima aparece acima da água
+  const AGUA = 478, SW = 520, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]), FX = 250;
+  const aq = div('', layer); Object.assign(aq.style, { position: 'absolute', left: 0, top: 0, width: WW + 'px', height: AGUA + 'px', overflow: 'hidden', zIndex: 600, pointerEvents: 'none' });
+  const pe = div('', aq); Object.assign(pe.style, { position: 'absolute', width: SW + 'px', height: SH + 'px', left: (FX - SW / 2) + 'px', backgroundImage: `url(${IMG}obj_tubarao.webp)`, backgroundSize: '100% 100%', transform: 'scaleX(-1)', transformOrigin: '50% 60%', transition: 'rotate .35s' });
+  // espuma/ondinha na linha d'água, por cima do corte do peixe (para não parecer um recorte reto)
+  const esp = div('', layer); Object.assign(esp.style, { position: 'absolute', left: (FX - SW / 2 - 60) + 'px', top: (AGUA - 16) + 'px', width: (SW + 120) + 'px', height: '40px', zIndex: 601, pointerEvents: 'none', backgroundSize: '100% 100%', backgroundImage: 'url(' + svgUrl('viewBox="0 0 640 40" preserveAspectRatio="none"><path fill="#62b9e0" opacity=".92" d="M0,22 Q40,8 80,18 T160,18 T240,16 T320,18 T400,16 T480,18 T560,16 T640,20 L640,40 L0,40Z"/><path fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" d="M10,20 Q40,8 80,18 T160,18 T240,16 T320,18 T400,16 T480,18 T560,16 T630,20"/>') + ')' });
+  esp.style.maskImage = esp.style.webkitMaskImage = 'linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)';
+  CLEANUP.push(() => { aq.remove(); esp.remove(); });
+  let py = AGUA + 40, boia = true; const PY = AGUA - SH * .55; // fica com uns 55% do corpo acima d'água
+  TICKERS.push(now => { if (boia) pe.style.top = (py + Math.sin(now / 500) * 5).toFixed(1) + 'px'; });
+  // alvo de toque (o div do peixe está num recorte sem clique)
+  const alvo = div('', layer); Object.assign(alvo.style, { position: 'absolute', left: (FX - SW / 2) + 'px', top: (AGUA - SH * .6) + 'px', width: SW + 'px', height: (SH * .8) + 'px', zIndex: 4000, cursor: 'pointer' });
+  CLEANUP.push(() => alvo.remove());
+  // o peixe chega à superfície
+  { const t0 = performance.now(), y0 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 1200), e = 1 - (1 - k) * (1 - k); py = y0 + (PY - y0) * e; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
+  if (!alive(tk)) return; splashAt(FX, AGUA); splashAt(FX + 120, AGUA + 6); pe.classList.add('glow');
+  let cuspiu = false;
+  alvo.onclick = alvo.onpointerdown = async () => {
+    if (cuspiu) return; cuspiu = true; pe.classList.remove('glow'); count('');
+    // abre a boca virando para cima e PTUI! o Jonas voa e cai na areia
+    pe.style.rotate = '-18deg'; pe.style.backgroundImage = `url(${IMG}obj_tubarao_boca.webp)`; SFX.play('bolha'); await wait(380); if (!alive(tk)) return;
+    const bx = FX + SW * .38, by = AGUA - SH * .2; // boca (o desenho está espelhado: a boca fica à direita)
+    const jonas = new Puppet('jonas', { x: bx, y: by + 40, h: 120, z: -300 }); SFX.play('gulp');
+    const LX = 900, LY = 655, t0 = performance.now();
+    while (alive(tk)) {
+      const k = Math.min(1, (performance.now() - t0) / 1400), e = k;
+      jonas.x = bx + (LX - bx) * e; jonas.y = by + 40 + (LY - by - 40) * e - Math.sin(k * Math.PI) * 300; jonas.h = 120 + (290 - 120) * e; jonas.rootRot = k < .85 ? k * 360 / .85 : 360;
+      if (k > .12) jonas.zAdd = 400; if (k >= 1) break; await new Promise(requestAnimationFrame);
+    }
+    if (!alive(tk)) return;
+    jonas.rootRot = 0; SFX.play('drop'); dust(jonas.x, jonas.y, 5); sparkle(jonas.x, jonas.y - 220, 8);
+    pe.style.backgroundImage = `url(${IMG}obj_tubarao.webp)`; pe.style.rotate = '0deg';
+    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); jonas.play(waveR, 1600);
+    // o peixe volta para o fundo do mar
+    { const t1 = performance.now(), y1 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 1300); py = y1 + (AGUA + 40 - y1) * k * k; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
+    if (!alive(tk)) return; splashAt(FX, AGUA); boia = false;
+    davi = jonas; davi.onTap = () => { SFX.play('pop'); davi.say(sorteia(['Obrigado, meu Deus!', 'Deus me deu uma nova chance!'])); davi.play(waveR, 1400); }; walkMax = () => WW - 120;
+    await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
+    if (alive(tk)) showNext(() => goScene(5));
+  };
+  await mission('Toque no grande peixe para ele levar o Jonas até a praia!');
 }
 
 /* ---------- 5. NÍNIVE (Jonas fala com o povo; o povo volta para Deus) ---------- */
