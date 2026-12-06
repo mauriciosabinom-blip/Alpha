@@ -12,10 +12,11 @@ window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomb
 const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
 // animais (face: para que lado a figura olha: -1 esquerda, 1 direita)
 const BICHOS = {
-  leao: { h: 150, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 135, face: -1, som: 'roar', nome: 'Leoa' },
-  elefante: { h: 210, face: -1, som: 'trumpet', nome: 'Elefante' }, elefanta: { h: 160, face: -1, som: 'trumpet', nome: 'Elefanta' },
-  girafa: { h: 340, face: -1, som: 'hum', nome: 'Girafa' }, girafa2: { h: 320, face: -1, som: 'hum', nome: 'Girafa' },
-  zebra: { h: 175, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 80, face: -1, som: 'squeak', nome: 'Coelho' },
+  // tamanhos perto da vida real (Noé = 290): elefante e girafa bem maiores que ele, leão um pouco maior; coelho pequeno
+  leao: { h: 210, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 185, face: -1, som: 'roar', nome: 'Leoa' },
+  elefante: { h: 380, face: -1, som: 'trumpet', nome: 'Elefante' }, elefanta: { h: 330, face: -1, som: 'trumpet', nome: 'Elefanta' },
+  girafa: { h: 460, face: -1, som: 'hum', nome: 'Girafa' }, girafa2: { h: 440, face: -1, som: 'hum', nome: 'Girafa' },
+  zebra: { h: 255, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 75, face: -1, som: 'squeak', nome: 'Coelho' },
 };
 const PARES = [['leao', 'leoa'], ['elefante', 'elefanta'], ['girafa', 'girafa2'], ['zebra', 'zebra'], ['coelho', 'coelho']];
 
@@ -187,7 +188,7 @@ async function sceneBichos(tk) {
   const ark = arkAt(AX, AY, 1600), door = doorPt(ark); rampa(ark, -1);
   makeNoe(260, 650);
   walkMax = () => door.x - 290;
-  const POS = [[400, 662], [500, 692], [700, 640], [810, 690], [930, 632], [1030, 684], [1140, 650], [1240, 694], [600, 704], [880, 706]];
+  const POS = [[480, 676], [700, 700], [930, 616], [1270, 628], [1560, 648], [1740, 660], [1080, 700], [1370, 704], [380, 706], [1580, 706]]; // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
   PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
@@ -344,7 +345,7 @@ async function sceneArcoiris(tk) {
   for (const [a, b] of PARES) for (const img of [a, b]) {
     if (!alive(tk)) return;
     const it = bicho(img, door.x, door.y + 2); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
-    const tx = 1330 + (i % 5) * 140 + Math.random() * 40, ty = 610 + (i % 3) * 38 + Math.random() * 20, n = i++;
+    const tx = 1180 + (i % 5) * 165 + Math.random() * 30, ty = 604 + (i % 3) * 42 + Math.random() * 16, n = i++;
     it.going = true; somBicho(it);
     (async () => { await andaBicho(it, foot, AY + 2, 700, tk); await andaBicho(it, tx, ty, 900 + n * 60, tk); it.going = false; it.el.style.translate = ''; olha(it, Math.random() < .5 ? -1 : 1); })();
     await wait(520);
