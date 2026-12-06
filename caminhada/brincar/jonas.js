@@ -156,7 +156,7 @@ async function sceneTempestade(tk) {
     if (!alive(tk)) return;
     // 1) os marinheiros jogam o Jonas no mar (para a direita do barco)
     const LX = barco.x + barco.w / 2 + 130, MAR = 570; // onde ele cai / linha d'água
-    camMode = clamp(LX + 170 - W / 2, 0, WW - W);
+    camMode = clamp(LX + 330 - W / 2, 0, WW - W);
     hop(mari); await wait(350); if (!alive(tk)) return;
     jonas.gone = true; jonas.say('Aaaah!', 1100);
     { const x0 = jonas.x, y0 = jonas.y, h0 = jonas.h, t0 = performance.now();
@@ -171,13 +171,13 @@ async function sceneTempestade(tk) {
     const socorro = setInterval(() => { if (boiando) { jonas.play(waveR, 1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
     await wait(500); jonas.say('Socorro!', 1600); jonas.play(waveR, 1200); await wait(1200); if (!alive(tk)) return;
     // 3) a sombra do grande peixe (tubarão-baleia) chega por baixo d'água
-    const SW = 760, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
+    const SW = 640, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
     const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 75 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
     Object.assign(sombra.el.style, { filter: 'brightness(0) blur(2px)', opacity: .45, zIndex: 710 });
     let sombraNada = true;
     TICKERS.push(now => { if (!sombraNada) return; sombra.el.style.zIndex = 710; sombra.el.style.translate = `0 ${(Math.sin(now / 600) * 8).toFixed(1)}px`; });
     const fala = narrate('Mas Deus não abandonou Jonas: ele mandou um peixe enorme!');
-    await sombra.flyTo(LX + 260, sombra.y, 2600, 0); if (!alive(tk)) return;
+    await sombra.flyTo(LX + (W >= 1100 ? 420 : 260), sombra.y, 2600, 0); if (!alive(tk)) return;
     await fala; if (!alive(tk)) return;
     let piscaS = true; TICKERS.push(now => { if (piscaS) sombra.el.style.opacity = (.5 + Math.sin(now / 260) * .12).toFixed(2); }); // pulsa: dá pra tocar
     let foi = false;
@@ -201,33 +201,47 @@ async function sceneTempestade(tk) {
       if (alive(tk)) showNext(() => goScene(2));
     };
     async function salto() {
-      // o desenho olha para a esquerda; aqui ele salta para a direita (espelhado). BOCA = ponto da boca no desenho.
-      const BOCA = TUBARAO_BOCA, ox = (.5 - BOCA[0]) * SW, oy = (BOCA[1] - .5) * SH;
-      const tb = div('', layer); Object.assign(tb.style, { position: 'absolute', width: SW + 'px', height: SH + 'px', backgroundImage: `url(${IMG}obj_tubarao_boca.webp)`, backgroundSize: '100% 100%', zIndex: 690, pointerEvents: 'none' });
-      CLEANUP.push(() => tb.remove());
-      // caminho da boca (curva): sai da água ao lado do Jonas, passa por ele subindo, faz o arco e mergulha
-      const P = [[LX - 140, MAR + 300], [LX + 5, MAR - 270], [LX + 330, MAR - 290], [LX + 500, MAR + 300]];
+      // salto de golfinho: o focinho sai da água ao lado do Jonas (do lado de fora, longe do barco), o corpo sobe na vertical,
+      // faz a parábola no ar para a esquerda, abre a boca e desce de cima para baixo engolindo o Jonas, e mergulha inteiro.
+      // O desenho olha para a ESQUERDA (sem espelhar). Fica num "aquário" recortado na linha d'água: na frente do barco,
+      // e o que está debaixo d'água simplesmente não aparece (nada de peixe atravessando o casco).
+      const BOCA = TUBARAO_BOCA, ox = (BOCA[0] - .5) * SW, oy = (BOCA[1] - .5) * SH;
+      const aq = div('', layer); Object.assign(aq.style, { position: 'absolute', left: 0, top: 0, width: WW + 'px', height: (MAR - 2) + 'px', overflow: 'hidden', zIndex: 950, pointerEvents: 'none' });
+      const tb = div('', aq); Object.assign(tb.style, { position: 'absolute', width: SW + 'px', height: SH + 'px', backgroundImage: `url(${IMG}obj_tubarao.webp)`, backgroundSize: '100% 100%' });
+      CLEANUP.push(() => aq.remove());
+      const P = W >= 1100 ? [[LX + 420, MAR + 90], [LX + 390, MAR - 310], [LX + 240, MAR - 200], [LX, MAR + 40]] // tela larga (celular deitado): arco largo, cai em ~45° (o rabo não sai por cima)
+        : [[LX + 260, MAR + 90], [LX + 250, MAR - 330], [LX + 160, MAR - 230], [LX, MAR + 40]]; // tela mais quadrada (iPad): arco estreito, para o rabo não sair pela direita;
       const bez = (t, i) => { const u = 1 - t; return u * u * u * P[0][i] + 3 * u * u * t * P[1][i] + 3 * u * t * t * P[2][i] + t * t * t * P[3][i]; };
-      const JH = () => [jonas.x, jonas.y - jonas.h * .78]; // cabeça do Jonas
-      let comeu = false, fora = false; const t0 = performance.now(), MS = 2300;
+      const poe = (mx, my, dx, dy) => { // boca em (mx,my), indo na direção (dx,dy)
+        const th = Math.atan2(-dy, -dx), c = Math.cos(th), s = Math.sin(th);
+        const cx = mx - (ox * c - oy * s), cy = my - (ox * s + oy * c);
+        tb.style.left = (cx - SW / 2) + 'px'; tb.style.top = (cy - SH / 2) + 'px'; tb.style.transform = `rotate(${th}rad)`;
+      };
+      const img = n => { tb.style.backgroundImage = `url(${IMG}obj_${n}.webp)`; };
+      const JH = () => [jonas.x, jonas.y - jonas.h * .62]; // cabeça do Jonas (boiando)
+      let comeu = false, fora = false, aberta = false, mx = 0, my = 0, dx = 0, dy = -1; const t0 = performance.now(), MS = 2000;
       SFX.play('onda');
       while (alive(tk)) {
-        const k = Math.min(1, (performance.now() - t0) / MS), t = k < .5 ? .5 * Math.pow(k / .5, .8) : k; // sobe rápido, depois o arco
-        const mx = bez(t, 0), my = bez(t, 1), dx = bez(Math.min(1, t + .01), 0) - bez(Math.max(0, t - .01), 0), dy = bez(Math.min(1, t + .01), 1) - bez(Math.max(0, t - .01), 1);
-        const th = Math.atan2(dy, dx), c = Math.cos(th), s = Math.sin(th);
-        const cx = mx - (ox * c - oy * s), cy = my - (ox * s + oy * c);
-        tb.style.left = (cx - SW / 2) + 'px'; tb.style.top = (cy - SH / 2) + 'px'; tb.style.transform = `rotate(${th}rad) scaleX(-1)`;
-        if (!fora && my < MAR) { fora = true; splashAt(mx, MAR); splashAt(mx + 60, MAR + 10); }
+        const k = Math.min(1, (performance.now() - t0) / MS), t = k;
+        mx = bez(t, 0); my = bez(t, 1);
+        dx = bez(Math.min(1, t + .01), 0) - bez(Math.max(0, t - .01), 0); dy = bez(Math.min(1, t + .01), 1) - bez(Math.max(0, t - .01), 1);
+        poe(mx, my, dx, dy);
+        if (!fora && my < MAR) { fora = true; splashAt(mx, MAR); splashAt(mx + 40, MAR + 8); SFX.play('splash'); }
+        if (!aberta && t > .42) { aberta = true; img('tubarao_boca'); SFX.play('bolha'); } // lá no alto abre a boca
         const [jx, jy] = JH();
-        if (!comeu && Math.hypot(mx - jx, my - jy) < 70 + jonas.h * .3) { // nhoc!
-          comeu = true; boiando = false; jonas.remove(); SFX.play('gulp'); sparkle(mx, my - 20, 10);
-          setTimeout(() => { tb.style.backgroundImage = `url(${IMG}obj_tubarao.webp)`; }, 120);
+        if (!comeu && t > .6 && Math.hypot(mx - jx, my - jy) < 60 + jonas.h * .25) { // nhoc! de cima para baixo
+          comeu = true; boiando = false; jonas.remove(); SFX.play('gulp'); sparkle(jx, jy - 10, 10); splashAt(jx, MAR);
+          setTimeout(() => img('tubarao'), 140);
         }
-        if (fora && t > .6 && my > MAR + 10 && !tb.mergulhou) { tb.mergulhou = true; splashAt(mx, MAR); splashAt(mx - 70, MAR + 10); splashAt(mx + 50, MAR - 5); }
         if (k >= 1) break; await new Promise(requestAnimationFrame);
       }
-      if (!comeu) { boiando = false; jonas.remove(); } // segurança
-      tb.remove(); await wait(500);
+      if (!alive(tk)) return;
+      if (!comeu) { comeu = true; boiando = false; jonas.remove(); SFX.play('gulp'); img('tubarao'); } // segurança
+      // continua mergulhando reto até o rabo sumir na água
+      splashAt(mx, MAR); splashAt(mx - 60, MAR + 8); splashAt(mx + 60, MAR + 4);
+      const L = Math.hypot(dx, dy), vx = dx / L, vy = dy / L, x1 = mx, y1 = my, t1 = performance.now();
+      while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 650); poe(x1 + vx * k * (SW + 80), y1 + vy * k * (SW + 80), dx, dy); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+      splashAt(LX, MAR); aq.remove(); await wait(500);
     }
     await mission('Toque no grande peixe!');
   }
