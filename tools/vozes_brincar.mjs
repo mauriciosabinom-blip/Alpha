@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { limpaRabo } from './limpa_rabo.mjs';
+const INICIO = Date.now();
 
 const OUT = 'caminhada/brincar/audio';
 const KEY = process.env.GEMINI_API_KEY || (process.env.ENV_FILE && (fs.readFileSync(process.env.ENV_FILE, 'utf8').match(/^GEMINI_API_KEY\s*=\s*"?([^"\r\n]+)/m) || [])[1]);
@@ -62,7 +64,7 @@ const ELENCO = {
   noe: {
     voz: 'Gacrux',
     estilo: 'Você é o Noé num desenho animado infantil, em português do Brasil. Um vovô bondoso, sorridente e animado, voz de idoso carinhoso e alegre, falando com crianças pequenas. Cada fala é curta: interprete cada uma com a emoção dela.',
-    falas: ["Uma tábua!","Mais uma!","Toc, toc, toc!","Que arca grande!","Quase lá!","A última!","Eu sou o Noé!","Deus mandou construir uma arca!","Venham comigo!","Vamos para a arca!","Isso, me sigam!","Venham, bichinhos!","Deus cuida de todos!","De dois em dois!","Obrigado, Senhor!","Que dia lindo!","Olha o arco-íris!","Pronta!","Para dentro da arca!","Uma de cada vez!","Vou levar para a arca!","Upa!","Essa é boa!","Vai ficando forte!","Mais madeira!","Toc, toc!","Só mais uma!","Upa! Que pesada!","Essa viga é forte!","Uma viga!","Que viga pesada!","A estrutura está subindo!","Mais uma viga!","A última viga!"],
+    falas: ["Uma tábua!","Mais uma!","Toc, toc, toc!","Que arca grande!","Quase lá!","A última!","Eu sou o Noé!","Deus mandou construir uma arca!","Venham comigo!","Vamos para a arca!","Isso, me sigam!","Venham, bichinhos!","Deus cuida de todos!","De dois em dois!","Obrigado, Senhor!","Que dia lindo!","Olha o arco-íris!","Pronta!","Para dentro da arca!","Uma de cada vez!","Vou levar para a arca!","Upa!","Essa é boa!","Vai ficando forte!","Mais madeira!","Toc, toc!","Só mais uma!","Upa! Que pesada!","Essa viga é forte!","Uma viga!","Que viga pesada!","A estrutura está subindo!","Mais uma viga!","A última viga!","Venham, família! Vamos entrar!"],
   },
   jonasnarra: { // narrador da história do Jonas
     voz: 'Sulafat',
@@ -167,6 +169,12 @@ function separarLongas(pcm, destinos, textos) {
   return true;
 }
 
+// fala gravada SOZINHA: se durar muito mais que o texto, a voz leu junto o pedido ("você é uma voz narrativa...") → apaga
+function confereUma(a, t) {
+  const d = +execFileSync(FP, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', a]).toString().trim();
+  if (d <= 3 + t.length * .12) return true;
+  fs.unlinkSync(a); console.log(`  ✗ ${path.basename(a)} durou ${d.toFixed(1)}s p/ ${t.length} letras — veio texto a mais, descartado`); return false;
+}
 fs.mkdirSync(OUT, { recursive: true });
 const SO = process.argv.slice(2);
 const mapa = {};
@@ -182,7 +190,7 @@ for (const [quem, e] of Object.entries(ELENCO)) {
       for (let tent = 0; tent < 2 && !ok; tent++) {
         let pcm; try { pcm = await falar(e.estilo + (pedaco.length > 1 ? ' Leia cada fala abaixo separadamente. Entre uma fala e a próxima, faça uma pausa LONGA de uns três segundos em silêncio total; dentro da mesma fala, só pausas curtas.' : ''), e.voz, textos.join('\n\n')); }
         catch (err) { if (/cota do dia/.test(err.message)) { console.log('⏸ cota do dia acabou — o resto fica para amanhã'); semCota = true; break; } throw err; }
-        if (pedaco.length === 1) { const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, pcm); execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]); execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', dests[0]]); ok = true; }
+        if (pedaco.length === 1) { const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, pcm); execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]); execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', dests[0]]); ok = confereUma(dests[0], textos[0]); }
         else ok = separarLongas(pcm, dests, textos);
         if (!ok) await dorme(6000);
       }
@@ -195,7 +203,7 @@ for (const [quem, e] of Object.entries(ELENCO)) {
       let pcm; try { pcm = await falar(e.estilo, e.voz, t); } catch (err) { if (/cota do dia/.test(err.message)) { console.log('⏸ cota do dia acabou — o resto fica para amanhã'); semCota = true; break; } throw err; }
       fs.writeFileSync(p, pcm);
       execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
-      execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', a]); console.log('✓', path.basename(a), t); await dorme(4000);
+      execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', a]); if (confereUma(a, t)) console.log('✓', path.basename(a), t); await dorme(4000);
     }
   } else if ((!SO.length || SO.includes(quem)) && falta.length) {
     const texto = itens.map(([, t]) => t).join('\n\n');
@@ -209,6 +217,8 @@ for (const [quem, e] of Object.entries(ELENCO)) {
   }
   for (const [a, t] of itens) if (fs.existsSync(a)) mapa[t] = path.basename(a);
 }
+// tira o estalo/ruído que o Gemini deixa no fim das falas — só nas gravadas AGORA (rodar 2x poderia comer a última sílaba)
+for (const a of fs.readdirSync(OUT).filter(x => x.endsWith('.mp3'))) { const p = path.join(OUT, a); if (fs.statSync(p).mtimeMs >= INICIO && limpaRabo(p)) console.log('  ruído do fim cortado:', a); }
 fs.writeFileSync(path.join(OUT, 'falas.json'), JSON.stringify(mapa, null, 1));
 console.log(`falas.json: ${Object.keys(mapa).length} falas com voz`);
 const faltam = Object.entries(ELENCO).reduce((n, [q, e]) => n + e.falas.filter((t, i) => !fs.existsSync(path.join(OUT, `${q}_${i + 1}.mp3`))).length, 0);

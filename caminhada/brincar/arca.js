@@ -6,7 +6,7 @@
    O "jogador" continua na variável davi (aqui é o Noé, feito por makeNoe).
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho'];
+window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho', 'esposanoe', 'filho1', 'filho2', 'filho3', 'nora1', 'nora2', 'nora3'];
 
 // porta da arca (fração da imagem obj_arca): x0, x1, y0, y1; folha da porta aberta: x0, x1
 const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
@@ -18,6 +18,8 @@ const BICHOS = {
   girafa: { h: 460, face: -1, som: 'hum', nome: 'Girafa' }, girafa2: { h: 440, face: -1, som: 'hum', nome: 'Girafa' },
   zebra: { h: 255, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 75, face: -1, som: 'squeak', nome: 'Coelho' },
 };
+// família de Noé (Gênesis 7:13): a esposa, os 3 filhos (Sem, Cam e Jafé) e as 3 noras
+const FAMILIA = [['esposanoe', 272, 'Esposa de Noé'], ['filho1', 286, 'Sem'], ['filho2', 286, 'Cam'], ['filho3', 280, 'Jafé'], ['nora1', 262, 'Esposa de Sem'], ['nora2', 262, 'Esposa de Cam'], ['nora3', 262, 'Esposa de Jafé']];
 const PARES = [['leao', 'leoa'], ['elefante', 'elefanta'], ['girafa', 'girafa2'], ['zebra', 'zebra'], ['coelho', 'coelho']];
 
 window.EXTRA_STORIES = {
@@ -59,8 +61,8 @@ function arkAt(x, y, w = 900, z = -300) { // x = centro, y = base
 }
 const doorPt = a => ({ x: a.x - a.w / 2 + a.w * (ARK.door[0] + ARK.door[1]) / 2, y: a.y - a.h + a.h * ARK.door[3] });
 // rampa (tábua inclinada) da porta até o chão; lado -1 = desce para a esquerda
-function rampa(a, lado = -1) {
-  const d = doorPt(a), r = new Item(IMG + 'obj_tabua.webp', { x: d.x + lado * 120, y: a.y + 8, w: 270, h: 74, drag: false, z: -280 });
+function rampa(a, lado = -1, esc = 1) {
+  const d = doorPt(a), r = new Item(IMG + 'obj_tabua.webp', { x: d.x + lado * 120 * esc, y: a.y + 8 * esc, w: 270 * esc, h: 74 * esc, drag: false, z: -280 });
   r.el.style.pointerEvents = 'none'; if (lado > 0) r.el.style.transform = 'scaleX(-1)'; return r;
 }
 // fecha a porta da arca: tampa de madeira no vão + remendo onde estava a folha aberta (pedaço do próprio casco)
@@ -71,11 +73,22 @@ function fechaPorta(ark, anima = true) {
   if (!anima) porta.style.transition = 'none'; void porta.offsetWidth; porta.classList.add('fechada');
   return { porta, patch, abre: () => { porta.style.transition = ''; void porta.offsetWidth; porta.classList.remove('fechada'); setTimeout(() => patch.remove(), 500); } };
 }
-function bicho(img, x, y) {
-  const B = BICHOS[img], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, B.h) });
+function bicho(img, x, y, esc = 1) {
+  const B = BICHOS[img], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, B.h * esc) });
   it.kind = img; it.B = B; it.dir = B.face;
   it.onTap = o => { somBicho(o); hop(o); bubbleAt(o, o.B.nome + '!'); };
   return it;
+}
+// uma pessoa da família (figura de frente: não vira de lado)
+function parente(k, x, y, esc = 1) {
+  const [img, h, nome] = FAMILIA[k], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h * esc) });
+  it.kind = img; it.nome = nome; it.onTap = o => { SFX.play('pop'); hop(o); bubbleAt(o, o.nome); };
+  return it;
+}
+async function andaPessoa(it, x, y, ms, tk) {
+  const x0 = it.x, y0 = it.y, t0 = performance.now();
+  while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); trot(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
+  it.el.style.translate = '';
 }
 function olha(it, dir) { if (!dir || it.dir === dir) return; it.dir = dir; it.el.style.transform = dir === it.B.face ? '' : 'scaleX(-1)'; }
 const somBicho = it => SFX.play(it.B.som);
@@ -238,9 +251,17 @@ async function sceneBichos(tk) {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
     await narrate('Todos os animais entraram na arca, de dois em dois! Depois, Noé e a família dele também entraram.');
     if (!alive(tk)) return;
-    walkMax = () => WW - 60; await davi.walkTo(door.x - 250, AY - 2); if (!alive(tk)) return;
+    walkMax = () => WW - 60;
+    // a família chega por trás do Noé e entra na arca com ele
+    const fam = FAMILIA.map((f, k) => { const it = parente(k, davi.x - 150 - k * 95, 640 + (k % 2) * 34); it.drag = false; it.el.style.opacity = '0'; it.el.style.transition = 'opacity .5s'; return it; });
+    void document.body.offsetWidth; fam.forEach(it => it.el.style.opacity = '1');
+    davi.say('Venham, família! Vamos entrar!', 1800); await wait(900); if (!alive(tk)) return;
+    const entraP = async (it, d) => { await wait(d); if (!alive(tk)) return; await andaPessoa(it, door.x - 250, AY - 2, clamp(Math.abs(door.x - 250 - it.x) * 2.6, 300, 2600), tk); if (!alive(tk)) return; await andaPessoa(it, door.x, door.y + 2, 700, tk); it.el.style.transition = 'opacity .35s, scale .35s'; it.el.style.opacity = '0'; it.el.style.scale = '.7'; await wait(360); it.el.style.display = 'none'; sparkle(door.x, door.y - 70, 4); };
+    const vao = fam.map((it, k) => entraP(it, 500 + k * 420));
+    await davi.walkTo(door.x - 250, AY - 2); if (!alive(tk)) return;
     await davi.walkTo(door.x, door.y + 4); if (!alive(tk)) return;
-    davi.el.style.transition = 'opacity .4s'; davi.el.style.opacity = '0'; await wait(450); if (!alive(tk)) return;
+    davi.el.style.transition = 'opacity .4s'; davi.el.style.opacity = '0';
+    await Promise.all(vao); await wait(300); if (!alive(tk)) return;
     fechaPorta(ark); SFX.play('knock'); setTimeout(() => SFX.play('drop'), 700);
     await narrate('E Deus fechou a porta da arca.');
     if (alive(tk)) showNext(() => goScene(2));
@@ -330,9 +351,10 @@ async function sceneDiluvio(tk) {
 /* ---------- 4. O ARCO-ÍRIS (todos saem da arca; tocar no céu pinta o arco-íris) ---------- */
 async function sceneArcoiris(tk) {
   sfxArca(); ground = { top: 595, bottom: 698 };
-  const AX = 640, AY = 680, ark = arkAt(AX, AY, 1280), door = doorPt(ark); rampa(ark, 1);
-  const foot = door.x + 250, pt = fechaPorta(ark, false);
-  makeNoe(door.x, door.y + 4); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
+  // tudo em escala menor (E) para sobrar bastante céu para o arco-íris
+  const E = .58, AX = 520, AY = 690, ark = arkAt(AX, AY, 1280 * E), door = doorPt(ark); rampa(ark, 1, E);
+  const foot = door.x + 170, pt = fechaPorta(ark, false);
+  makeNoe(door.x, door.y + 4, 290 * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
   walkMax = () => WW - 60;
   const all = [];
   davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1400); };
@@ -340,12 +362,15 @@ async function sceneArcoiris(tk) {
   pt.abre(); SFX.play('knock'); await wait(700); if (!alive(tk)) return;
   davi.el.style.opacity = '1'; await davi.walkTo(foot, AY + 6); if (!alive(tk)) return;
   davi.walkTo(foot + 40, 655);
+  // a família sai logo depois do Noé
+  FAMILIA.forEach((f, k) => setTimeout(async () => { if (!alive(tk)) return; const it = parente(k, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; void it.el.offsetWidth; it.el.style.opacity = '1'; all.push(it); it.going = true; await andaPessoa(it, foot, AY + 2, 500, tk); await andaPessoa(it, foot + 60 + k * 62, 640 + (k % 2) * 30, 900, tk); it.going = false; }, 300 + k * 330));
+  await wait(2600); if (!alive(tk)) return;
   const sai = narrate('A água secou, e a arca parou no alto de um monte. Deus disse: podem sair! E todos saíram felizes da arca.');
   let i = 0;
   for (const [a, b] of PARES) for (const img of [a, b]) {
     if (!alive(tk)) return;
-    const it = bicho(img, door.x, door.y + 2); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
-    const tx = 1180 + (i % 5) * 165 + Math.random() * 30, ty = 604 + (i % 3) * 42 + Math.random() * 16, n = i++;
+    const it = bicho(img, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
+    const tx = 1180 + (i % 5) * 150 + Math.random() * 30, ty = 640 + (i % 3) * 26 + Math.random() * 10, n = i++;
     it.going = true; somBicho(it);
     (async () => { await andaBicho(it, foot, AY + 2, 700, tk); await andaBicho(it, tx, ty, 900 + n * 60, tk); it.going = false; it.el.style.translate = ''; olha(it, Math.random() < .5 ? -1 : 1); })();
     await wait(520);
@@ -353,7 +378,7 @@ async function sceneArcoiris(tk) {
   await sai; if (!alive(tk)) return;
   // passeio livre dos animais enquanto pinta
   let nextW = performance.now() + 2000;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), 1300, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
+  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || !s.B || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), 1150, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
   for (const s of all) s.onDrop = it => { it.y = clamp(it.y, ground.top, 706); it.place(); };
   // arco-íris: 7 faixas desenhadas uma a cada toque no céu
   const RX = 1400, RY = 600, R0 = 560, BW = 34, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
@@ -369,7 +394,7 @@ async function sceneArcoiris(tk) {
   count('0/7'); await mission('Toque no céu para pintar o arco-íris!');
   async function final() {
     $('#mission').classList.add('off'); await wait(900); if (!alive(tk)) return;
-    camFollow(); SFX.play('win'); noeCheer(2200); davi.say('Obrigado, Senhor!', 2200); all.forEach((s, k) => setTimeout(() => { if (alive(tk)) { hop(s); if (k % 3 === 0) somBicho(s); } }, k * 120));
+    camFollow(); SFX.play('win'); noeCheer(2200); davi.say('Obrigado, Senhor!', 2200); all.forEach((s, k) => setTimeout(() => { if (alive(tk)) { hop(s); if (k % 3 === 0 && s.B) somBicho(s); } }, k * 120));
     await narrate('Deus colocou o arco-íris no céu e fez uma promessa: nunca mais a água vai cobrir toda a terra. Sempre que você vir um arco-íris, lembre: Deus cumpre o que promete!');
     if (!alive(tk)) return; await wait(500); if (alive(tk)) theEnd();
   }
