@@ -92,7 +92,7 @@ const SFX = (() => {
     bird: () => [2400, 2900, 2500, 3100].forEach((f, i) => tone(f, i * .07, .08, 'sine', .06, f * 1.2)),
     step: () => tone(300, 0, .05, 'triangle', .04, 220),
   };
-  return { play: n => { try { fx[n](); } catch { } }, bleat: p => { try { bleat(p); } catch { } }, unlock: () => { try { ac(); } catch { } } };
+  return { tone, noise, fx, play: n => { try { fx[n](); } catch { } }, bleat: p => { try { bleat(p); } catch { } }, unlock: () => { try { ac(); } catch { } } };
 })();
 
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
@@ -140,7 +140,7 @@ const VOICE = (() => {
 const RIGS = {}; let POSES = {}, BGIMG = {}; // BGIMG: cenários prontos (img/cenarios.json), se houver
 async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json?v=2').then(r => r.json()); }
 // olhos (coordenadas do rig) para a pálpebra que pisca
-const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' } };
+const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' }, noe: { pts: [[100, 140], [164, 140]], rx: 19, ry: 20, skin: '#eeac80' } };
 
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
@@ -200,7 +200,7 @@ class Puppet {
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
     y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
-    if (this.name === 'davi') this.flip = 1; // Davi de frente: só desliza
+    if (this.name === 'davi' || this.name === 'noe') this.flip = 1; // Davi de frente: só desliza
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
   say(text, ms = 2200) {
@@ -302,7 +302,7 @@ class Puppet {
 }
 const PUPS = [];
 // braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
-const REST = { davi: [-16, -6], golias: [-12, -4] };
+const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6] };
 let last = performance.now();
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); requestAnimationFrame(loop); }
 const TICKERS = [];
@@ -397,16 +397,30 @@ function showNext(fn) { const b = $('#next'); b.hidden = false; b.onclick = e =>
    CENAS (cada uma com sua largura de mundo WW)
    ========================================================= */
 let scene = 0, davi = null, token = 0;
-const SCENES = [
-  { bg: 'pasto', ww: 2400, name: 'Pasto', run: scenePasto },
-  { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', run: sceneTenda },
-  { bg: 'riacho', ww: 2400, name: 'Riacho', run: sceneRiacho },
-  { bg: 'vale', ww: 2240, name: 'Vale', run: sceneVale },
-];
+// cada história do mapa tem suas cenas e seu cartão final
+const STORIES = {
+  davi: { titulo: 'Davi e Golias', scenes: [
+    { bg: 'pasto', ww: 2400, name: 'Pasto', run: scenePasto },
+    { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', run: sceneTenda },
+    { bg: 'riacho', ww: 2400, name: 'Riacho', run: sceneRiacho },
+    { bg: 'vale', ww: 2240, name: 'Vale', run: sceneVale },
+  ], fim: { h1: 'Com Deus, a coragem não depende do tamanho.', verso: '"Eu vou contra você em nome do Senhor."', ref: '1 Samuel 17:45', perguntas: ['Qual é um "gigante" (um medo) que você tem?', 'Como Deus pode te ajudar a ter coragem?'] } },
+};
+Object.assign(STORIES, window.EXTRA_STORIES || {}); // outras histórias vêm de arquivos próprios (arca.js), carregados antes
+let story = 'davi', SCENES = STORIES.davi.scenes;
+const CLEANUP = []; // coisas que a cena deixou fora do palco (som de chuva, filtro no céu...)
+function startStory(k, i = 0) {
+  story = k; SCENES = STORIES[k].scenes; document.title = 'World Bible: ' + STORIES[k].titulo;
+  const F = STORIES[k].fim, c = $('#end .card');
+  c.querySelector('h1').textContent = F.h1; c.querySelector('.verse').innerHTML = F.verso + '<br><small>' + F.ref + '</small>';
+  c.querySelector('ul').innerHTML = F.perguntas.map(p => '<li>' + p + '</li>').join('');
+  makeDots(); goScene(i);
+}
+function theEnd() { $('#end').hidden = false; VOICE.say(STORIES[story].fim.h1); }
 function clearScene() {
-  token++; VOICE.stop();
+  token++; VOICE.stop(); for (const f of CLEANUP.splice(0)) try { f(); } catch { }
   for (const p of PUPS.slice()) p.remove(); for (const i of ITEMS.slice()) i.remove();
-  layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
+  layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; onSky = null; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
 }
 function goScene(i) {
   clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60;
@@ -416,12 +430,13 @@ function goScene(i) {
   [...$('#dots').children].forEach((b, k) => b.classList.toggle('on', k === i));
   SCENES[i].run(token);
 }
-function makeDots() { SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name; b.onclick = e => { e.stopPropagation(); goScene(i); }; $('#dots').appendChild(b); }); }
+function makeDots() { $('#dots').innerHTML = ''; SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name; b.onclick = e => { e.stopPropagation(); goScene(i); }; $('#dots').appendChild(b); }); }
 const alive = tk => tk === token;
 
 // toque no chão: Davi anda até lá. Arrastar o Davi: pega ele no colo.
-let ground = { top: 560, bottom: 690 }, walkMax = () => WW - 60;
+let ground = { top: 560, bottom: 690 }, walkMax = () => WW - 60, onSky = null; // onSky(p): toque no céu (cena do arco-íris)
 stage.addEventListener('pointerdown', e => {
+  if (onSky && !e.target.closest('.item') && !(davi && e.target === davi.hitEl)) { const p = toStage(e.clientX, e.clientY); if (p.y < 470 && onSky(p) !== false) return; }
   if (!davi || e.target.closest('.item')) return; SFX.unlock();
   const p = toStage(e.clientX, e.clientY);
   if (e.target === davi.hitEl) return grabDavi(e, p);
@@ -441,6 +456,7 @@ function grabDavi(e, p) {
   };
   stage.addEventListener('pointermove', mv); stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 }
+function makeNoe(x, y, h = 290) { davi = new Puppet('noe', { x, y, h }); davi.walkSpeed = 210; return davi; } // o "jogador" da história da Arca
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
@@ -725,7 +741,7 @@ async function sceneVale(tk) {
     davi.walkSpeed = 230; davi.posePlay('comemora', 2400, cheerJump); davi.say('Obrigado, Deus!', 2400);
     await narrate('A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.');
     if (!alive(tk)) return; await wait(600); if (!alive(tk)) return;
-    $('#end').hidden = false; VOICE.say('Com Deus, a coragem não depende do tamanho.');
+    theEnd();
   }
   // abertura: a câmera mostra o gigante lá longe e volta para o Davi
   await wait(300); if (!alive(tk)) return;
@@ -745,28 +761,28 @@ async function sceneVale(tk) {
 /* ---------- início ---------- */
 (async () => {
   await Promise.all([
-    loadRig('davi'), loadRig('golias'),
+    loadRig('davi'), loadRig('golias'), loadRig('noe'),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=8').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=9').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
-    ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5'].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
+    ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
-  makeDots(); requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
   BG.build('pasto', 2400, W, BGL, BGIMG.pasto); world.style.width = '2400px';
   // MAPA DO MUNDINHO (World Bible): cada lugar é uma história; por enquanto só Davi e Golias está pronta
   const MAPA = { img: 'mapa.webp?v=1', w: 1376, h: 768, lugares: [
-    { nome: 'Davi e Golias', x: .5, y: .46, ok: true, w: 24 },
-    { nome: 'A Arca de Noé', x: .28, y: .23 },
+    { nome: 'Davi e Golias', x: .5, y: .46, ok: 'davi', w: 24 },
+    { nome: 'A Arca de Noé', x: .28, y: .23, ok: 'noe', w: 20 },
     { nome: 'O Nascimento de Jesus', x: .76, y: .27 },
     { nome: 'Jonas e a Baleia', x: .18, y: .77 },
     { nome: 'Daniel e os Leões', x: .52, y: .76 },
     { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68 } ] };
   const mapa = $('#mapa'), mapimg = $('#mapimg');
   mapimg.style.backgroundImage = 'url(' + IMG + MAPA.img + ')';
-  for (const L of MAPA.lugares) { const b = document.createElement('button'); b.className = 'lugar' + (L.ok ? ' ok' : ''); b.style.left = L.x * 100 + '%'; b.style.top = L.y * 100 + '%'; if (L.w) b.style.width = L.w + '%';
+  for (const L of MAPA.lugares) { const b = document.createElement('button'); L.ok = STORIES[L.ok] ? L.ok : null; b.className = 'lugar' + (L.ok ? ' ok' : ''); b.style.left = L.x * 100 + '%'; b.style.top = L.y * 100 + '%'; if (L.w) b.style.width = L.w + '%';
     b.innerHTML = '<span>' + (L.ok ? '▶ ' : '🔒 ') + L.nome + '</span>';
     b.onclick = e => { e.stopPropagation(); SFX.unlock();
-      if (L.ok) { SFX.play('pop'); mapa.hidden = true; walkMax = () => WW - 60; goScene(0); return; }
+      if (L.ok && STORIES[L.ok]) { SFX.play('pop'); mapa.hidden = true; startStory(L.ok); return; }
       SFX.play('pop'); b.classList.remove('nao'); void b.offsetWidth; b.classList.add('nao'); VOICE.say(L.nome + ': essa história vem em breve!'); };
     mapimg.appendChild(b); }
   const fitMapa = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(Math.max(a, c), Math.min(a, c) * 1.12); /* quase inteiro: corta só um pouco das nuvens */ Object.assign(mapimg.style, { width: MAPA.w * s + 'px', height: MAPA.h * s + 'px' }); };
@@ -774,6 +790,6 @@ async function sceneVale(tk) {
   const abreMapa = () => { $('#end').hidden = true; mapa.hidden = false; fitMapa(); VOICE.say('Escolha uma história para brincar!'); };
   $('#tomap').onclick = abreMapa;
   $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } abreMapa(); };
-  $('#again').onclick = () => { $('#end').hidden = true; walkMax = () => WW - 60; goScene(0); };
-  const q = new URLSearchParams(location.search).get('cena'); if (q) { $('#start').hidden = true; goScene(+q); }
+  $('#again').onclick = () => { $('#end').hidden = true; startStory(story); };
+  const qs = new URLSearchParams(location.search), q = qs.get('cena'), qh = qs.get('historia'); if (q || qh) { $('#start').hidden = true; startStory(STORIES[qh] ? qh : 'davi', +(q || 0)); }
 })();

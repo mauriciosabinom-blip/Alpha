@@ -1,0 +1,139 @@
+{
+ "name": "noe",
+ "w": 287,
+ "h": 546,
+ "scale": 0.5,
+ "root": [
+  143.5,
+  546
+ ],
+ "parts": {
+  "legL": {
+   "src": "noe_legL.webp",
+   "x": 58,
+   "y": 453,
+   "w": 74,
+   "h": 94,
+   "pivot": [
+    118,
+    473
+   ],
+   "parent": "torso"
+  },
+  "legR": {
+   "src": "noe_legR.webp",
+   "x": 158,
+   "y": 453,
+   "w": 74,
+   "h": 94,
+   "pivot": [
+    170,
+    473
+   ],
+   "parent": "torso"
+  },
+  "torso": {
+   "src": "noe_torso.webp",
+   "x": 44,
+   "y": 240,
+   "w": 204,
+   "h": 235,
+   "pivot": [
+    144,
+    450
+   ],
+   "parent": null
+  },
+  "upperL": {
+   "src": "noe_upperL.webp",
+   "x": 22,
+   "y": 298,
+   "w": 50,
+   "h": 67,
+   "pivot": [
+    69,
+    306
+   ],
+   "parent": "torso"
+  },
+  "foreL": {
+   "src": "noe_foreL.webp",
+   "x": 0,
+   "y": 326,
+   "w": 64,
+   "h": 82,
+   "pivot": [
+    45,
+    345
+   ],
+   "parent": "upperL"
+  },
+  "upperR": {
+   "src": "noe_upperR.webp",
+   "x": 217,
+   "y": 298,
+   "w": 51,
+   "h": 67,
+   "pivot": [
+    218,
+    306
+   ],
+   "parent": "torso"
+  },
+  "foreR": {
+   "src": "noe_foreR.webp",
+   "x": 224,
+   "y": 325,
+   "w": 64,
+   "h": 83,
+   "pivot": [
+    242,
+    345
+   ],
+   "parent": "upperR"
+  },
+  "head": {
+   "src": "noe_head.webp",
+   "x": 34,
+   "y": 0,
+   "w": 231,
+   "h": 289,
+   "pivot": [
+    144,
+    273
+   ],
+   "parent": "torso"
+  }
+ },
+ "order": [
+  "legL",
+  "legR",
+  "torso",
+  "head",
+  "upperL",
+  "foreL",
+  "upperR",
+  "foreR"
+ ],
+ "eyes": [
+  [
+   100,
+   140
+  ],
+  [
+   164,
+   140
+  ]
+ ],
+ "eyeR": 20,
+ "hand": {
+  "L": [
+   19,
+   382.5
+  ],
+  "R": [
+   268,
+   382.5
+  ]
+ }
+}

@@ -2,7 +2,7 @@
 // 1 pedido por personagem (todas as falas dele juntas, com pausas), depois corta nos silêncios.
 // Saída: caminhada/brincar/audio/<personagem>_<n>.mp3 + audio/falas.json (texto -> arquivo).
 // Uso: ENV_FILE=<arquivo .env com GEMINI_API_KEY> node tools/vozes_brincar.mjs [personagem ...]
-// Já gerados não são refeitos (apague o mp3 para refazer).
+// Já gerados não são refeitos (apague o mp3 para refazer). UMA=1: grava uma fala por pedido (sem cortar; mais seguro, gasta mais pedidos).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,6 +53,16 @@ const ELENCO = {
     voz: 'Algenib',
     estilo: 'Você é o gigante Golias num desenho animado infantil, em português do Brasil. Voz enorme, grossa e trovejante, mas engraçada, como um vilão bobo de desenho para crianças pequenas (nada assustador). Gargalhadas exageradas e teatrais.',
     falas: ['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!', 'Ui!'],
+  },
+  arca: { // narrador da história da Arca de Noé (mesma voz; grupo separado p/ não regravar as falas do Davi)
+    voz: 'Sulafat',
+    estilo: 'Você é o narrador de um filme de animação infantil bíblico, em português do Brasil. Voz calorosa, viva e emocionante, como quem conta a melhor história do mundo para crianças pequenas: encantamento nas partes bonitas, um pouquinho de suspense na tempestade, alegria e vibração no final feliz, carinho nas instruções. Nada robótico, nada monótono.',
+    falas: ["A arca ficou pronta! Grande e forte, do jeito que Deus mandou.","Noé amava a Deus e fazia o que é certo. Um dia, Deus falou: Noé, construa uma arca bem grande, porque vai chover muito! E Noé obedeceu.","Ajude o Noé a construir a arca: ande até as tábuas, ou arraste cada tábua até a arca.","Todos os animais entraram na arca, de dois em dois! Depois, Noé e a família dele também entraram.","E Deus fechou a porta da arca.","Então Deus mandou os animais para a arca: de dois em dois, um macho e uma fêmea de cada tipo.","Leve os animais até a arca: passe com o Noé perto deles e eles vão atrás! Ou arraste cada um até a porta.","Depois de muitos dias, Deus se lembrou de Noé e mandou um vento forte.","Arraste as nuvens de chuva para longe, para fora da tela!","A chuva parou! Noé abriu a janela da arca e soltou uma pomba.","A pomba voltou com um raminho de oliveira no bico! A terra estava secando.","Toque na pomba para ela voar!","Então começou a chover. Choveu quarenta dias e quarenta noites, e a água cobriu tudo. Mas dentro da arca, Noé e os animais estavam seguros.","Toque na arca para espiar os animais lá dentro!","A água secou, e a arca parou no alto de um monte. Deus disse: podem sair! E todos saíram felizes da arca.","Toque no céu para pintar o arco-íris!","Deus colocou o arco-íris no céu e fez uma promessa: nunca mais a água vai cobrir toda a terra. Sempre que você vir um arco-íris, lembre: Deus cumpre o que promete!","Deus cuida de nós e cumpre o que promete."],
+  },
+  noe: {
+    voz: 'Gacrux',
+    estilo: 'Você é o Noé num desenho animado infantil, em português do Brasil. Um vovô bondoso, sorridente e animado, voz de idoso carinhoso e alegre, falando com crianças pequenas. Cada fala é curta: interprete cada uma com a emoção dela.',
+    falas: ["Uma tábua!","Mais uma!","Toc, toc, toc!","Que arca grande!","Quase lá!","A última!","Eu sou o Noé!","Deus mandou construir uma arca!","Venham comigo!","Vamos para a arca!","Isso, me sigam!","Venham, bichinhos!","Deus cuida de todos!","De dois em dois!","Obrigado, Senhor!","Que dia lindo!","Olha o arco-íris!","Pronta!","Para dentro da arca!"],
   },
   saul: {
     voz: 'Orus',
@@ -116,7 +126,7 @@ const mapa = {};
 for (const [quem, e] of Object.entries(ELENCO)) {
   const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), t]);
   const falta = itens.filter(([a]) => !fs.existsSync(a));
-  if ((!SO.length || SO.includes(quem)) && falta.length && falta.length <= 4 && falta.length < itens.length) { // poucas novas: uma por pedido, sem cortar
+  if ((!SO.length || SO.includes(quem)) && falta.length && (process.env.UMA || (falta.length <= 4 && falta.length < itens.length))) { // poucas novas: uma por pedido, sem cortar
     for (const [a, t] of falta) {
       const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, await falar(e.estilo, e.voz, t));
       execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);

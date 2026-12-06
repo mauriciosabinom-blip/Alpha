@@ -61,7 +61,33 @@ const BG = (() => {
     return { far, mid, near };
   }
 
-  const MAKERS = { pasto, acampamento, riacho, vale };
+  // ---------- Arca de Noé ----------
+  const house = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-90" y="-120" width="180" height="120" ${st('#e9d3a8')}/><path ${st('#c98a4a')} d="M-108,-118 L0,-180 L108,-118 Z"/><rect x="-22" y="-70" width="44" height="70" rx="6" ${st('#8a5a32')}/><rect x="-70" y="-92" width="32" height="28" ${st('#5a3a22')}/><rect x="40" y="-92" width="32" height="28" ${st('#5a3a22')}/></g>`;
+  const pile = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})">${[0, 1, 2, 3].map(i => `<rect x="${-80 + i * 8}" y="${-18 - i * 16}" width="${170 - i * 16}" height="16" rx="5" ${st(['#c98f52', '#d9a466', '#bf8448', '#d39c5c'][i])}/>`).join('')}</g>`;
+  function obra(WW) {
+    seed = 61;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a6dcf4"/>${sun(w * .2, 110)}${cloud(420, 120, .9)}${cloud(900, 80, .7)}${cloud(w - 300, 130, 1)}${mountains(w, 420, '#b3c7de', '#9db2cb', Math.ceil(w / 420))}`;
+    const mid = (w) => { let s = hills(w, 470, 110, '#93cc6a', '#aedc86'); for (let x = 90; x < w; x += r(220, 400)) s += rnd() < .6 ? tree(x, 500 + r(-10, 15), r(.4, .55), '#79b955', '#5a9a40') : pine(x, 505, r(.55, .75)); return s; };
+    const near = (w) => { let s = ground(w, 525, '#a9d877', '#80b75a') + path(w, 615, '#e8d3a0'); for (let x = 40; x < w; x += r(60, 140)) s += tuft(x, r(545, 700)); for (let x = 90; x < w; x += r(140, 280)) s += flower(x, r(565, 705), ['#ff8fb0', '#fff1a8', '#ffffff', '#c9a2ff'][Math.floor(rnd() * 4)]); s += house(170, 560, 1) + tree(420, 548, .8) + pile(700, 556, .9) + bush(w - 140, 548, .9) + tree(w - 60, 548, .7); return s; };
+    return { far, mid, near };
+  }
+  function diluvio(WW) {
+    seed = 5;
+    const dark = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path fill="#6f7f93" stroke="#3a4656" stroke-width="5" d="M-70,20 Q-95,20 -88,0 Q-92,-28 -58,-26 Q-48,-58 -10,-50 Q15,-75 45,-50 Q85,-55 82,-20 Q105,-12 92,12 Q90,22 70,20 Z"/></g>`;
+    const far = (w) => `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55667e"/><stop offset="1" stop-color="#8fa3ba"/></linearGradient></defs><rect width="${w}" height="716" fill="url(#gd)"/>${Array.from({ length: Math.ceil(w / 260) }, (_, i) => dark(80 + i * 260 + r(-40, 40), r(70, 170), r(.9, 1.4))).join('')}`;
+    const mid = (w) => { let d = 'M-20,716 L-20,430'; for (let x = -20; x < w + 40; x += 120) d += ` Q${x + 60},${430 - r(10, 30)} ${x + 120},430`; return `<path fill="#4f7fa8" stroke="#2f5272" stroke-width="5" d="${d} L${w + 40},716 Z"/>`; };
+    const near = (w) => { let s = `<rect x="-20" y="500" width="${w + 40}" height="240" fill="#3f6f9a"/>`; for (let x = -40; x < w; x += 90) s += `<path fill="none" stroke="#a9d3f0" stroke-width="6" stroke-linecap="round" d="M${x},${520 + (x % 3) * 50} q22,-14 44,0 q22,14 44,0"/>`; return s; };
+    return { far, mid, near };
+  }
+  function monte(WW) {
+    seed = 17;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a9dcf6"/>${sun(w * .82, 110)}${cloud(300, 130, .8)}${cloud(w * .55, 90, .7)}${mountains(w, 430, '#b8cbe0', '#a2b6cd', Math.ceil(w / 420))}`;
+    const mid = (w) => { let s = `<path ${st('#88c463')} d="M-20,716 L-20,330 Q120,240 300,250 Q470,262 560,380 Q640,470 780,480 L${w + 20},470 L${w + 20},716 Z"/><path fill="#a6d97f" d="M40,300 Q160,250 300,262 Q440,276 520,360 Q380,300 40,320Z" opacity=".7"/>`; for (let x = 900; x < w; x += r(240, 380)) s += tree(x, 500, r(.4, .5), '#79b955', '#5a9a40'); for (let x = 80; x < w; x += r(260, 400)) s += `<ellipse cx="${x}" cy="${r(500, 520)}" rx="${r(60, 110)}" ry="12" fill="#9fd0ea" stroke="#6aa8d0" stroke-width="3"/>`; return s; };
+    const near = (w) => { let s = ground(w, 530, '#a3d872', '#7db658'); for (let x = 40; x < w; x += r(60, 130)) s += tuft(x, r(550, 700)); for (let x = 70; x < w; x += r(120, 240)) s += flower(x, r(560, 705), ['#ff8fb0', '#fff1a8', '#ffffff', '#c9a2ff'][Math.floor(rnd() * 4)]); for (let x = 200; x < w; x += r(300, 500)) s += `<ellipse cx="${x}" cy="${r(640, 690)}" rx="${r(50, 90)}" ry="10" fill="#a9d8f0" stroke="#6aa8d0" stroke-width="3" opacity=".85"/>`; s += rock(w - 200, 560, .7) + bush(w - 420, 550, .8); return s; };
+    return { far, mid, near };
+  }
+
+  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte };
   const SPEED = { far: .2, mid: .55, near: 1 };
   // monta as 3 camadas dentro dos elementos dados; devolve as larguras
   // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado

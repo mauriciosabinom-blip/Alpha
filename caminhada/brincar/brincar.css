@@ -106,3 +106,24 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 .lugar.nao span { animation: nao .4s; }
 @keyframes nao { 25% { translate: calc(-50% - 6px) 0 } 75% { translate: calc(-50% + 6px) 0 } }
 #end .card button + button { margin-left: 10px; background: #bfe6ff; box-shadow: 0 5px 0 #6aa8d6; }
+
+/* ---------- Arca de Noé ---------- */
+.mar { position: absolute; left: 0; top: 548px; height: 200px; pointer-events: none; opacity: .94;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Cpath d='M0,30 Q50,6 100,30 T200,30 T300,30 T400,30 V200 H0Z' fill='%233f6f9a'/%3E%3Cpath d='M0,30 Q50,6 100,30 T200,30 T300,30 T400,30' fill='none' stroke='%232f5272' stroke-width='5'/%3E%3Cpath d='M30,80 q20,-12 40,0 M230,110 q20,-12 40,0 M130,150 q20,-12 40,0' stroke='%23a9d3f0' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;
+  animation: mar 7s linear infinite; }
+@keyframes mar { to { background-position-x: -400px; } }
+.chuva { position: absolute; left: 0; top: 0; height: 716px; pointer-events: none; transition: opacity 1s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='%23dbe9ff' stroke-width='3' stroke-linecap='round' opacity='.75'%3E%3Cpath d='M20,10 l-6,22'/%3E%3Cpath d='M70,50 l-6,22'/%3E%3Cpath d='M105,0 l-6,22'/%3E%3Cpath d='M45,95 l-6,22'/%3E%3Cpath d='M95,120 l-6,22'/%3E%3Cpath d='M10,135 l-6,22'/%3E%3C/g%3E%3C/svg%3E");
+  animation: chuva .45s linear infinite; }
+@keyframes chuva { to { background-position: -40px 160px; } }
+.porta { position: absolute; pointer-events: none; border: 4px solid #5a3414; border-radius: 4px; transform-origin: 100% 50%; transform: scaleX(0); transition: transform .9s cubic-bezier(.3,1.4,.5,1);
+  background: repeating-linear-gradient(0deg, #c98f52 0 22px, #8a5a2e 22px 25px); }
+.porta.fechada { transform: scaleX(1); }
+.sol { position: absolute; top: 170px; width: 130px; height: 130px; margin-left: -65px; border-radius: 50%; background: radial-gradient(circle, #ffe68a 55%, #ffcf4a 56%); border: 5px solid #3b2616; box-shadow: 0 0 60px 30px rgba(255,230,140,.6); animation: solnasce 2.5s ease-out; pointer-events: none; z-index: 1; }
+@keyframes solnasce { from { translate: 0 160px; opacity: 0; } }
+.arco { position: absolute; pointer-events: none; z-index: 5; }
+.arco svg { display: block; overflow: visible; }
+.arco path { stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1s ease-out; stroke-linecap: butt; opacity: .92; }
+.arco path.on { stroke-dashoffset: 0; }
+.item.balanca { animation: glow 1.4s infinite, balanca 2.6s ease-in-out infinite; }
+@keyframes balanca { 50% { translate: 0 -10px; } }
