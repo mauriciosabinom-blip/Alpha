@@ -170,7 +170,52 @@ const BG = (() => {
     return { far, mid, near };
   }
 
-  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive, palacio, quarto, cova, covafora };
+  // ---------- Moisés ----------
+  const palm = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path ${st('#9a6a3d')} d="M-8,0 Q-14,-80 4,-170 L16,-168 Q4,-80 10,0Z"/><g ${st('#5fa646')}><path d="M10,-170 Q-60,-200 -100,-150 Q-50,-180 10,-170Z"/><path d="M10,-170 Q80,-210 116,-152 Q60,-186 10,-170Z"/><path d="M10,-172 Q-20,-240 -70,-240 Q-30,-214 10,-172Z"/><path d="M10,-172 Q40,-240 94,-232 Q50,-212 10,-172Z"/></g></g>`;
+  const dunes = (w, y, col, line) => { let d = `M-20,716 L-20,${y}`; for (let x = -20; x < w + 400; x += 400) d += ` Q${x + 200},${y - r(40, 90)} ${x + 400},${y + r(-10, 10)}`; return `<path ${st(col)} d="${d} L${w + 400},716 Z"/>` + (line ? `<path fill="none" stroke="${line}" stroke-width="8" opacity=".5" d="${d.replace(/^M-20,716 L/, 'M')}" transform="translate(0,18)"/>` : ''); };
+  const pyramid = (x, y, s, c = '#e7c27a') => `<g transform="translate(${x},${y}) scale(${s})"><path ${st(c)} d="M-160,0 L0,-170 L160,0Z"/><path fill="#c9a25e" d="M0,-170 L160,0 L50,0Z"/></g>`;
+  function egito(WW) {
+    seed = 71;
+    const far = (w) => `<rect width="${w}" height="716" fill="#f7dfa8"/>${sun(w * .8, 110)}${cloud(400, 110, .7)}${pyramid(w * .3, 470, 1.3)}${pyramid(w * .45, 480, .9)}${pyramid(w * .7, 470, 1.1)}`;
+    const mid = (w) => { let s = ''; for (let x = 0; x < w; x += r(160, 240)) { const h = r(120, 220); s += `<g transform="translate(${x},520)"><rect x="0" y="${-h}" width="${r(120, 170)}" height="${h}" ${st(['#e2c08a', '#d9b27a', '#ecd2a0'][Math.floor(rnd() * 3)])}/><rect x="30" y="${-h + 30}" width="22" height="30" fill="#7a5234"/></g>`; } for (let x = 120; x < w; x += r(400, 600)) s += palm(x, 530, r(.7, .9)); return s; };
+    const near = (w) => { let s = ground(w, 545, '#e9cf96', '#cdb07a'); for (let x = 80; x < w; x += r(260, 420)) s += `<g transform="translate(${x},${r(600, 690)})">${[0, 1, 2].map(k => `<rect x="${k * 34 - 50}" y="-24" width="32" height="20" ${st('#c46a3a')}/>`).join('')}<rect x="-34" y="-44" width="32" height="20" ${st('#c46a3a')}/></g>`; return s; };
+    return { far, mid, near };
+  }
+  function deserto(WW) {
+    seed = 73;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a9d8f0"/><rect y="300" width="${w}" height="416" fill="#f7d9a0" opacity=".6"/>${sun(w * .3, 120)}${cloud(900, 100, .7)}${cloud(w - 500, 140, .8)}${mountains(w, 440, '#d4a97e', '#bf9268', Math.ceil(w / 450))}`;
+    const mid = (w) => { let s = dunes(w, 500, '#ecc98a', '#f6dca8'); for (let x = 200; x < w; x += r(500, 800)) s += palm(x, 515, r(.5, .7)); return s; };
+    const near = (w) => { let s = ground(w, 545, '#f0d398', '#d6b678'); for (let x = 60; x < w; x += r(160, 300)) s += rock(x, r(600, 700), r(.3, .6), '#c9a77a'); for (let x = 30; x < w; x += r(200, 380)) s += tuft(x, r(590, 700), '#a0a050'); return s; };
+    return { far, mid, near };
+  }
+  const seabed = (x0, x1, y) => { let s = `<path ${st('#cdb98a')} d="M${x0},${y} Q${(x0 + x1) / 2},${y - 14} ${x1},${y} L${x1},740 L${x0},740Z"/>`; for (let x = x0 + 60; x < x1; x += r(110, 220)) s += `<g transform="translate(${x},${r(y + 40, y + 120)})"><path fill="#f5c6c0" stroke="${OL}" stroke-width="3" d="M-12,0 Q0,-22 12,0Z"/></g>` + (rnd() < .4 ? rock(x + 50, r(y + 30, y + 110), r(.25, .4), '#9aa6a8') : ''); return s; };
+  function praia(WW) {
+    seed = 79; const B = 900;
+    const far = (w) => `<rect width="${w}" height="716" fill="#9fd2ee"/>${sun(w * .85, 120)}${cloud(300, 110, .8)}${cloud(w * .6, 150, .7)}${mountains(w, 450, '#c8b5a0', '#b09c86', Math.ceil(w / 450))}`;
+    const mid = (w) => { let s = dunes(w, 520, '#e4c48c'); for (let x = 60; x < w * .35; x += r(160, 260)) s += palm(x, 530, r(.5, .7)); return s; };
+    const near = (w) => { let s = seabed(B - 40, w + 20, 575) + `<path ${st('#ecd29c')} d="M-20,545 L${B - 60},545 Q${B + 20},560 ${B + 40},600 Q${B + 30},660 ${B - 10},740 L-20,740Z"/>`; for (let x = 40; x < B - 100; x += r(90, 180)) s += tuft(x, r(580, 700), '#a0a050'); return s; };
+    return { far, mid, near };
+  }
+  function marmeio(WW) {
+    seed = 83;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a6dcf4"/>${sun(w * .6, 90)}${cloud(300, 80, .7)}${cloud(w - 400, 70, .8)}`;
+    const mid = (w) => '';
+    const near = (w) => { let s = `<path fill="#5aa8d8" stroke="#1f4f7a" stroke-width="6" d="M-20,600 L-20,170 Q100,130 220,160 T460,160 T700,160 T940,160 T1180,160 T1420,160 T1660,160 T1900,160 T2140,160 T2380,160 T2620,160 T2860,160 L${w + 20},170 L${w + 20},600Z"/><rect x="-20" y="260" width="${w + 40}" height="340" fill="#2f6fa6" opacity=".45"/>`;
+      for (let x = 60; x < w; x += r(140, 260)) s += `<path fill="none" stroke="#bfe6f8" stroke-width="6" stroke-linecap="round" opacity=".7" d="M${x},${r(200, 260)} v${r(60, 160)}"/>`;
+      for (let x = 160; x < w; x += r(300, 520)) s += `<g transform="translate(${x},${r(420, 540)})"><path fill="none" stroke="#2f5d46" stroke-width="14" stroke-linecap="round" d="M0,60 q-18,-30 0,-60 t0,-60"/><path fill="none" stroke="#4f9a6a" stroke-width="8" stroke-linecap="round" d="M0,60 q-18,-30 0,-60 t0,-60"/></g>`;
+      s += seabed(-20, w + 20, 585) + `<path fill="#3f8fc4" stroke="#1f4f7a" stroke-width="6" d="M-20,740 L-20,700 Q60,676 140,694 T300,694 T460,694 T620,694 T780,694 T940,694 T1100,694 T1260,694 T1420,694 T1580,694 T1740,694 T1900,694 T2060,694 T2220,694 T2380,694 T2540,694 T2700,694 T2860,694 L${w + 20},700 L${w + 20},740Z"/>`;
+      return s; };
+    return { far, mid, near };
+  }
+  function outrolado(WW) {
+    seed = 89; const B = 760;
+    const far = (w) => `<rect width="${w}" height="716" fill="#ffd9a8"/><rect width="${w}" height="320" fill="#a9d8f0" opacity=".7"/>${sun(w * .2, 150)}${cloud(w * .6, 110, .8)}${mountains(w, 450, '#d4b49a', '#bf9c80', Math.ceil(w / 450))}`;
+    const mid = (w) => { let s = dunes(w, 520, '#e8c88e'); for (let x = w * .55; x < w; x += r(200, 320)) s += palm(x, 530, r(.5, .7)); return s; };
+    const near = (w) => { let s = seabed(-20, B + 40, 575) + `<path ${st('#ecd29c')} d="M${w + 20},545 L${B + 60},545 Q${B - 20},560 ${B - 40},600 Q${B - 30},660 ${B + 10},740 L${w + 20},740Z"/>`; for (let x = B + 100; x < w; x += r(90, 180)) s += tuft(x, r(580, 700), '#a0a050'); return s; };
+    return { far, mid, near };
+  }
+
+  const MAKERS = { egito, deserto, praia, marmeio, outrolado, pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive, palacio, quarto, cova, covafora };
   const SPEED = { far: .2, mid: .55, near: 1 };
   // monta as 3 camadas dentro dos elementos dados; devolve as larguras
   // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado

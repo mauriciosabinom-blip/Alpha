@@ -1,0 +1,139 @@
+{
+ "name": "moises",
+ "w": 287,
+ "h": 543,
+ "scale": 0.5,
+ "root": [
+  143.5,
+  543
+ ],
+ "parts": {
+  "legL": {
+   "src": "moises_legL.webp",
+   "x": 58,
+   "y": 446,
+   "w": 86,
+   "h": 97,
+   "pivot": [
+    113,
+    466
+   ],
+   "parent": "torso"
+  },
+  "legR": {
+   "src": "moises_legR.webp",
+   "x": 144,
+   "y": 446,
+   "w": 88,
+   "h": 97,
+   "pivot": [
+    175,
+    466
+   ],
+   "parent": "torso"
+  },
+  "torso": {
+   "src": "moises_torso.webp",
+   "x": 60,
+   "y": 240,
+   "w": 168,
+   "h": 228,
+   "pivot": [
+    144,
+    450
+   ],
+   "parent": null
+  },
+  "upperL": {
+   "src": "moises_upperL.webp",
+   "x": 35,
+   "y": 260,
+   "w": 45,
+   "h": 77,
+   "pivot": [
+    80,
+    270
+   ],
+   "parent": "torso"
+  },
+  "foreL": {
+   "src": "moises_foreL.webp",
+   "x": 0,
+   "y": 303,
+   "w": 75,
+   "h": 94,
+   "pivot": [
+    50,
+    315
+   ],
+   "parent": "upperL"
+  },
+  "upperR": {
+   "src": "moises_upperR.webp",
+   "x": 208,
+   "y": 260,
+   "w": 47,
+   "h": 77,
+   "pivot": [
+    207,
+    270
+   ],
+   "parent": "torso"
+  },
+  "foreR": {
+   "src": "moises_foreR.webp",
+   "x": 213,
+   "y": 302,
+   "w": 74,
+   "h": 95,
+   "pivot": [
+    237,
+    315
+   ],
+   "parent": "upperR"
+  },
+  "head": {
+   "src": "moises_head.webp",
+   "x": 42,
+   "y": 0,
+   "w": 211,
+   "h": 280,
+   "pivot": [
+    144,
+    245
+   ],
+   "parent": "torso"
+  }
+ },
+ "order": [
+  "legL",
+  "legR",
+  "torso",
+  "head",
+  "upperL",
+  "foreL",
+  "upperR",
+  "foreR"
+ ],
+ "eyes": [
+  [
+   100,
+   135
+  ],
+  [
+   165,
+   135
+  ]
+ ],
+ "eyeR": 20,
+ "hand": {
+  "L": [
+   15,
+   372.5
+  ],
+  "R": [
+   272,
+   372.5
+  ]
+ }
+}

@@ -140,7 +140,7 @@ const VOICE = (() => {
 const RIGS = {}; let POSES = {}, BGIMG = {}; // BGIMG: cenários prontos (img/cenarios.json), se houver
 async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json?v=2').then(r => r.json()); }
 // olhos (coordenadas do rig) para a pálpebra que pisca
-const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' }, noe: { pts: [[100, 140], [164, 140]], rx: 19, ry: 20, skin: '#eeac80' }, jonas: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#e6a77a' }, daniel: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#cb8b63' } };
+const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' }, noe: { pts: [[100, 140], [164, 140]], rx: 19, ry: 20, skin: '#eeac80' }, jonas: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#e6a77a' }, daniel: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#cb8b63' }, moises: { pts: [[100, 135], [165, 135]], rx: 19, ry: 20, skin: '#e3a882' } };
 
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
@@ -200,7 +200,7 @@ class Puppet {
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
     y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
-    if (this.name === 'davi' || this.name === 'noe' || this.name === 'jonas' || this.name === 'daniel') this.flip = 1; // Davi de frente: só desliza
+    if (this.name === 'davi' || this.name === 'noe' || this.name === 'jonas' || this.name === 'daniel' || this.name === 'moises') this.flip = 1; // Davi de frente: só desliza
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
   say(text, ms = 2200) {
@@ -302,7 +302,7 @@ class Puppet {
 }
 const PUPS = [];
 // braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
-const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6], jonas: [-14, -6], daniel: [-14, -6] };
+const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6], jonas: [-14, -6], daniel: [-14, -6], moises: [-14, -6] };
 let last = performance.now();
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); requestAnimationFrame(loop); }
 const TICKERS = [];
@@ -762,9 +762,9 @@ async function sceneVale(tk) {
 /* ---------- início ---------- */
 (async () => {
   await Promise.all([
-    loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }),
+    loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=13').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=14').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
@@ -777,7 +777,7 @@ async function sceneVale(tk) {
     { nome: 'O Nascimento de Jesus', x: .76, y: .27 },
     { nome: 'Jonas e a Baleia', x: .18, y: .77, ok: 'jonas', w: 20 },
     { nome: 'Daniel e os Leões', x: .52, y: .76, ok: 'daniel', w: 20 },
-    { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68 } ] };
+    { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68, ok: 'moises', w: 20 } ] };
   const mapa = $('#mapa'), mapimg = $('#mapimg');
   mapimg.style.backgroundImage = 'url(' + IMG + MAPA.img + ')';
   for (const L of MAPA.lugares) { const b = document.createElement('button'); L.ok = STORIES[L.ok] ? L.ok : null; b.className = 'lugar' + (L.ok ? ' ok' : ''); b.style.left = L.x * 100 + '%'; b.style.top = L.y * 100 + '%'; if (L.w) b.style.width = L.w + '%';
