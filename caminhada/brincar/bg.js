@@ -139,7 +139,38 @@ const BG = (() => {
     return { far, mid, near };
   }
 
-  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive };
+  // ---------- Daniel ----------
+  const coluna = (x, y, h, c = '#efe2c4') => `<g transform="translate(${x},${y})"><rect x="-26" y="${-h}" width="52" height="${h}" ${st(c)}/><rect x="-40" y="${-h - 22}" width="80" height="24" ${st('#d9b765')}/><rect x="-36" y="-16" width="72" height="16" ${st('#d9b765')}/>${[-12, 0, 12].map(dx => `<path stroke="#c9b48e" stroke-width="4" d="M${dx},${-h + 10} v${h - 34}"/>`).join('')}</g>`;
+  function palacio(WW) {
+    seed = 51;
+    const far = (w) => `<rect width="${w}" height="716" fill="#f6dca8"/>${sun(w * .2, 110)}${cloud(w * .55, 90, .7)}`;
+    const mid = (w) => { let s = `<rect x="0" y="150" width="${w}" height="400" ${st('#e7cf9e')}/>`; for (let x = 60; x < w; x += 260) s += `<path ${st('#5aa3c9')} d="M${x},250 L${x + 120},250 L${x + 120},420 L${x},420Z"/><path fill="#ffd35c" stroke="${OL}" stroke-width="4" d="M${x - 10},250 Q${x + 60},170 ${x + 130},250Z"/>`; for (let x = 0; x < w; x += 120) s += `<rect x="${x}" y="130" width="70" height="30" ${st('#d9b765')}/>`; return s; };
+    const near = (w) => { let s = ground(w, 540, '#e6c98f', '#cfae72') + `<rect x="-10" y="560" width="${w + 20}" height="20" fill="#b4523f" opacity=".85"/>`; for (let x = 120; x < w; x += 330) s += coluna(x, 560, 380); s += `<g transform="translate(${w - 420},560)"><rect x="-130" y="-30" width="260" height="30" ${st('#b4523f')}/><rect x="-90" y="-210" width="180" height="180" rx="20" ${st('#d9b765')}/><rect x="-70" y="-150" width="140" height="70" rx="10" ${st('#8f3b5e')}/></g>`; return s; };
+    return { far, mid, near };
+  }
+  function quarto(WW) {
+    seed = 57;
+    const far = (w) => `<rect width="${w}" height="716" fill="#ecd3a6"/>${Array.from({ length: Math.ceil(w / 90) }, (_, i) => `<rect x="${i * 90}" y="${(i % 2) * 40}" width="88" height="40" fill="none" stroke="#d6b984" stroke-width="3"/>`).join('')}`;
+    const mid = (w) => { let s = `<rect x="0" y="0" width="${w}" height="560" fill="#ecd3a6"/>`; for (let y = 40; y < 560; y += 60) for (let x = (y / 60 % 2) * 60; x < w; x += 120) s += `<rect x="${x}" y="${y}" width="118" height="58" fill="none" stroke="#d6b984" stroke-width="3"/>`; s += `<rect x="${w * .15}" y="300" width="160" height="200" rx="10" ${st('#a8744a')}/><rect x="${w * .15 + 20}" y="320" width="120" height="70" ${st('#7a4a26')}/><g transform="translate(${w * .8},420)"><path ${st('#c96a3a')} d="M-50,0 Q-60,-90 0,-110 Q60,-90 50,0Z"/><circle cy="-120" r="12" fill="#ffd35c" stroke="${OL}" stroke-width="3"/></g>`; return s; };
+    const near = (w) => { let s = `<rect x="-10" y="540" width="${w + 20}" height="200" ${st('#c49a64')}/>`; for (let x = 0; x < w; x += 140) s += `<path stroke="#a8804e" stroke-width="4" d="M${x},545 v180"/>`; s += `<rect x="${w / 2 - 330}" y="610" width="660" height="70" rx="12" ${st('#3f7fae')}/><path stroke="#ffd35c" stroke-width="6" fill="none" d="M${w / 2 - 300},645 h600"/>`; return s; };
+    return { far, mid, near };
+  }
+  function cova(WW) {
+    seed = 61;
+    const far = (w) => `<defs><radialGradient id="gc" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#e8d6a8"/><stop offset=".35" stop-color="#8a7258"/><stop offset="1" stop-color="#3a2c22"/></radialGradient></defs><rect width="${w}" height="716" fill="url(#gc)"/><ellipse cx="${w / 2}" cy="-10" rx="200" ry="70" fill="#bfe6f7" stroke="${OL}" stroke-width="6"/>`;
+    const mid = (w) => { let s = ''; for (let x = -40; x < w; x += r(160, 260)) s += `<path ${st(['#6e5a48', '#7d6a58', '#5e4c3e'][Math.floor(rnd() * 3)])} d="M${x},716 L${x + r(-30, 30)},${r(200, 420)} Q${x + 90},${r(120, 300)} ${x + r(170, 240)},${r(220, 440)} L${x + 260},716Z"/>`; return s; };
+    const near = (w) => { let s = `<path ${st('#a48d72')} d="M-20,716 L-20,600 Q${w * .25},570 ${w * .5},590 T${w + 20},585 L${w + 20},716Z"/>`; for (let x = 80; x < w; x += r(160, 300)) s += rock(x, r(640, 700), r(.4, .8), '#8b7a66'); for (let x = 120; x < w; x += r(260, 420)) s += `<path fill="none" stroke="#efe2c4" stroke-width="7" stroke-linecap="round" d="M${x},${r(650, 690)} l30,-6 m-12,-8 l6,22"/>`; return s; };
+    return { far, mid, near };
+  }
+  function covafora(WW) {
+    seed = 67; const HX = 1150, HY = 600;
+    const far = (w) => `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3ea"/><stop offset=".7" stop-color="#ffd9a8"/><stop offset="1" stop-color="#ffb889"/></linearGradient></defs><rect width="${w}" height="716" fill="url(#gd)"/>${sun(w * .75, 420)}${cloud(300, 120, .7)}${mountains(w, 470, '#c7b9d6', '#b2a3c4', Math.ceil(w / 500))}`;
+    const mid = (w) => { let s = hills(w, 500, 70, '#b9c97a', '#cfdc94'); for (let x = 140; x < w; x += r(420, 620)) s += `<g transform="translate(${x},500) scale(.8)"><rect x="-70" y="-120" width="140" height="120" ${st('#e7cf9e')}/><rect x="-80" y="-136" width="160" height="20" ${st('#d9b765')}/></g>`; return s; };
+    const near = (w) => { let s = ground(w, 545, '#d9c28c', '#c2a874'); s += `<ellipse cx="${HX}" cy="${HY}" rx="160" ry="44" fill="#2a1d14" stroke="${OL}" stroke-width="6"/>`; for (let x = 60; x < w; x += r(120, 260)) if (Math.abs(x - HX) > 240) s += tuft(x, r(590, 700), '#8a9a4f'); s += rock(HX - 260, 640, .7) + rock(HX + 250, 655, .6); return s; };
+    return { far, mid, near };
+  }
+
+  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive, palacio, quarto, cova, covafora };
   const SPEED = { far: .2, mid: .55, near: 1 };
   // monta as 3 camadas dentro dos elementos dados; devolve as larguras
   // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado
