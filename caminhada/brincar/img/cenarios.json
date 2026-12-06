@@ -68,5 +68,40 @@
    "w": 1300,
    "h": 716
   }
+ ],
+ "egito": [
+  {
+   "src": "bg_egito.webp?v=405458",
+   "w": 2400,
+   "h": 716
+  }
+ ],
+ "deserto": [
+  {
+   "src": "bg_deserto.webp?v=405753",
+   "w": 2800,
+   "h": 716
+  }
+ ],
+ "marmeio": [
+  {
+   "src": "bg_marmeio.webp?v=406087",
+   "w": 2800,
+   "h": 716
+  }
+ ],
+ "praia": [
+  {
+   "src": "bg_praia.webp?v=406294",
+   "w": 1800,
+   "h": 716
+  }
+ ],
+ "outrolado": [
+  {
+   "src": "bg_outrolado.webp?v=406492",
+   "w": 1800,
+   "h": 716
+  }
  ]
 }

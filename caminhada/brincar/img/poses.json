@@ -287,6 +287,15 @@
      377
     ]
    ]
+  },
+  "cajado": {
+   "src": "moises_pose_cajado.webp",
+   "w": 337,
+   "h": 631,
+   "ax": 175,
+   "ay": 631,
+   "frames": 4,
+   "v": 66049
   }
  }
 }
