@@ -87,7 +87,55 @@ const BG = (() => {
     return { far, mid, near };
   }
 
-  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte };
+  // ----- Jonas -----
+  const waves = (w, y, fill, line, amp = 22, step = 160, ph = 0) => { let d = `M-40,716 L-40,${y}`; for (let x = -40; x < w + 80; x += step) d += ` Q${x + step / 2},${y - amp - r(0, amp * .6)} ${x + step},${y}`; return `<path fill="${fill}" stroke="${line}" stroke-width="5" d="${d} L${w + 80},716 Z"/>`; };
+  function tempestade(WW) {
+    seed = 9;
+    const dark = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><path fill="#5d6b7e" stroke="#323d4b" stroke-width="5" d="M-70,20 Q-95,20 -88,0 Q-92,-28 -58,-26 Q-48,-58 -10,-50 Q15,-75 45,-50 Q85,-55 82,-20 Q105,-12 92,12 Q90,22 70,20 Z"/></g>`;
+    const far = (w) => `<defs><linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f4b5e"/><stop offset="1" stop-color="#7f93aa"/></linearGradient></defs><rect width="${w}" height="716" fill="url(#gt)"/>${Array.from({ length: Math.ceil(w / 200) }, (_, i) => dark(60 + i * 200 + r(-40, 40), r(60, 190), r(1, 1.6))).join('')}`;
+    const mid = (w) => waves(w, 440, '#40698f', '#27486a', 40, 220);
+    const near = (w) => { let s = waves(w, 520, '#35628c', '#203f60', 34, 180); for (let x = -40; x < w; x += 110) s += `<path fill="none" stroke="#cfe6f7" stroke-width="7" stroke-linecap="round" d="M${x},${545 + (x % 4) * 38} q26,-18 52,0 q26,18 52,0"/>`; return s; };
+    return { far, mid, near };
+  }
+  function barriga(WW) {
+    seed = 13;
+    const far = (w) => `<defs><radialGradient id="gb" cx=".5" cy=".55" r=".75"><stop offset="0" stop-color="#d98a8f"/><stop offset=".6" stop-color="#a5545f"/><stop offset="1" stop-color="#5a2430"/></radialGradient></defs><rect width="${w}" height="716" fill="url(#gb)"/>${Array.from({ length: Math.ceil(w / 170) }, (_, i) => `<path fill="none" stroke="#7d3441" stroke-width="22" stroke-linecap="round" opacity=".55" d="M${i * 170 + 40},-20 Q${i * 170 + 120},300 ${i * 170 + 40},560"/>`).join('')}`;
+    const mid = (w) => `<path fill="#c46a74" stroke="#5a2430" stroke-width="5" d="M-20,716 L-20,560 Q${w * .25},520 ${w * .5},555 T${w + 20},545 L${w + 20},716 Z"/>`;
+    const near = (w) => { let s = `<path fill="#3f7fae" opacity=".85" d="M-20,716 L-20,672 Q${w * .3},655 ${w * .55},672 T${w + 20},668 L${w + 20},716 Z"/>`; for (let x = 60; x < w; x += r(120, 220)) s += `<ellipse cx="${x}" cy="${r(600, 650)}" rx="${r(14, 30)}" ry="${r(8, 14)}" fill="#e7a2a8" stroke="#5a2430" stroke-width="3"/>`; return s; };
+    return { far, mid, near };
+  }
+  function fundomar(WW) {
+    seed = 21;
+    const alga = (x, y, h, c = '#4f9a6a') => `<path fill="none" stroke="#2f5d46" stroke-width="16" stroke-linecap="round" d="M${x},${y} q-22,${-h * .25} 0,${-h * .5} t0,${-h * .5}"/><path fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" d="M${x},${y} q-22,${-h * .25} 0,${-h * .5} t0,${-h * .5}"/>`;
+    const coral = (x, y, s, c) => `<g transform="translate(${x},${y}) scale(${s})" fill="none" stroke-linecap="round"><path stroke="#3b2616" stroke-width="22" d="M0,0 L0,-60 M0,-35 L-30,-75 M0,-50 L28,-90"/><path stroke="${c}" stroke-width="13" d="M0,0 L0,-60 M0,-35 L-30,-75 M0,-50 L28,-90"/></g>`;
+    const far = (w) => `<defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ee"/><stop offset=".25" stop-color="#3f9fcf"/><stop offset="1" stop-color="#1d5d8f"/></linearGradient></defs><rect width="${w}" height="716" fill="url(#gm)"/>${Array.from({ length: Math.ceil(w / 300) }, (_, i) => `<path fill="#ffffff" opacity=".09" d="M${i * 300 + 80},0 L${i * 300 + 150},0 L${i * 300 + 60},716 L${i * 300 - 30},716 Z"/>`).join('')}<path fill="#bfe9f8" opacity=".6" d="M0,0 L${w},0 L${w},24 Q${w / 2},40 0,24 Z"/>`;
+    const mid = (w) => { let s = `<path fill="#2e6f8f" stroke="#1d4d68" stroke-width="5" d="M-20,716 L-20,560 Q${w * .2},500 ${w * .4},540 T${w * .8},520 L${w + 20},500 L${w + 20},716 Z"/>`; for (let x = 60; x < w; x += r(160, 300)) s += alga(x, 600, r(120, 220), '#3f8a6a'); return s; };
+    const near = (w) => { const B = w - 520; let s = `<path fill="#e9d29a" stroke="#3b2616" stroke-width="5" d="M-20,716 L-20,660 Q${w * .3},640 ${B},660 Q${B + 260},610 ${B + 380},380 L${w + 20},360 L${w + 20},716 Z"/>`;
+      s += `<path fill="#f2dfa8" d="M${B + 380},380 L${w + 20},360 L${w + 20},400 L${B + 360},420 Z"/><path fill="#9ed0e8" opacity=".55" d="M${B + 300},300 L${w + 20},300 L${w + 20},362 L${B + 382},380 Z"/>`;
+      s += tree(w - 90, 365, .55, '#79b955', '#5a9a40') + bush(w - 260, 372, .7);
+      for (let x = 80; x < B; x += r(140, 260)) s += rnd() < .5 ? alga(x, 690, r(140, 260)) : coral(x, 680, r(.8, 1.2), ['#ff8fa3', '#ffb35c', '#c9a2ff'][Math.floor(rnd() * 3)]);
+      for (let x = 120; x < B; x += r(200, 380)) s += rock(x, 700, r(.5, .8), '#8b98a6');
+      return s; };
+    return { far, mid, near };
+  }
+  function porto(WW) {
+    seed = 33; const C = 1660;
+    const far = (w) => `<rect width="${w}" height="716" fill="#a6dcf4"/>${sun(w * .8, 110)}${cloud(380, 120, .9)}${cloud(w * .5, 80, .7)}${mountains(w, 430, '#b3c7de', '#9db2cb', Math.ceil(w / 480))}`;
+    const mid = (w) => { let s = hills(w, 480, 80, '#93cc6a', '#aedc86'); for (let x = 90; x < w * .55; x += r(180, 300)) s += `<g transform="translate(${x},${r(480, 500)}) scale(${r(.7, 1)})"><rect x="-60" y="-90" width="120" height="90" ${st('#ead7b0')}/><rect x="-66" y="-102" width="132" height="16" ${st('#c9a77a')}/><rect x="-14" y="-50" width="28" height="50" ${st('#8a5a32')}/></g>`; return s; };
+    const near = (w) => { let s = ground(w, 540, '#e4cf9b', '#c9b07a') + `<rect x="${C}" y="560" width="${w - C + 40}" height="200" fill="#3f8fc4"/>`; for (let x = C - 20; x < w; x += 90) s += `<path fill="none" stroke="#bfe3f7" stroke-width="6" stroke-linecap="round" d="M${x},${600 + (x % 3) * 35} q22,-12 44,0 q22,12 44,0"/>`;
+      s += `<rect x="${C - 340}" y="600" width="360" height="26" ${st('#b07a46')}/>` + [C - 330, C - 220, C - 110, C].map(x => `<rect x="${x - 9}" y="600" width="18" height="110" ${st('#8a5a32')}/>`).join('');
+      for (let x = 40; x < C - 360; x += r(70, 150)) s += tuft(x, r(560, 700), '#9a8a4f'); s += pile(C - 560, 590, .8) + house(260, 575, 1.1); return s; };
+    return { far, mid, near };
+  }
+  function ninive(WW) {
+    seed = 41;
+    const far = (w) => `<rect width="${w}" height="716" fill="#f4d9a6"/>${sun(w * .15, 110)}${cloud(600, 110, .8)}${cloud(w - 400, 90, .7)}`;
+    const mid = (w) => { let s = ''; for (let x = 0; x < w; x += r(150, 230)) { const h = r(140, 260); s += `<g transform="translate(${x},500)"><rect x="0" y="${-h}" width="${r(120, 180)}" height="${h}" ${st(['#e2c08a', '#d9b27a', '#ecd2a0'][Math.floor(rnd() * 3)])}/>${Array.from({ length: 3 }, (_, k) => `<rect x="${20 + k * 38}" y="${-h + 30}" width="20" height="26" fill="#7a5234"/>`).join('')}</g>`; } return s; };
+    const near = (w) => { let s = ground(w, 540, '#e9d3a0', '#cdb57d') + path(w, 610, '#d8bf8a'); for (let x = 200; x < w; x += r(380, 560)) s += `<g transform="translate(${x},560)"><path ${st('#8a5a32')} d="M-6,0 L-6,-120 L6,-120 L6,0Z"/><g ${st('#5fa646')}><path d="M0,-120 Q-60,-150 -90,-120 Q-50,-140 0,-120Z"/><path d="M0,-120 Q60,-160 96,-128 Q50,-146 0,-120Z"/><path d="M0,-122 Q-20,-180 -56,-186 Q-24,-160 0,-122Z"/><path d="M0,-122 Q30,-176 66,-176 Q30,-156 0,-122Z"/></g></g>`; return s; };
+    return { far, mid, near };
+  }
+
+  const MAKERS = { pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive };
   const SPEED = { far: .2, mid: .55, near: 1 };
   // monta as 3 camadas dentro dos elementos dados; devolve as larguras
   // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado

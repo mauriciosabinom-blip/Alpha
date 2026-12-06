@@ -1,0 +1,278 @@
+/* =========================================================
+   WORLD BIBLE — JONAS E O GRANDE PEIXE (4 cenas)
+   Carregado depois do arca.js e ANTES do brincar.js (mesmo esquema: só registra
+   a história e a lista de imagens; as cenas usam o que o brincar.js define).
+   O jogador é a variável davi (aqui, o Jonas, feito por makeJonas).
+   ========================================================= */
+'use strict';
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['barco', 'caixa', 'jarro', 'saco', 'peixe', 'peixinho', 'peixinho2', 'marinheiro', 'marinheiro2', 'povo1', 'povo2', 'povo3', 'povo4']);
+
+// barco (fração da imagem obj_barco): altura do convés e faixa do convés (x0, x1)
+const BARCO = { deck: .62, x0: .2, x1: .8 };
+const POVO = [['povo1', 250], ['povo2', 235], ['povo3', 205], ['povo4', 245]];
+
+window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
+  jonas: {
+    titulo: 'Jonas e o Grande Peixe', scenes: [
+      { bg: 'porto', ww: 2400, name: 'O barco', run: scenePorto },
+      { bg: 'tempestade', ww: 1500, name: 'A tempestade', run: sceneTempestade },
+      { bg: 'barriga', ww: 1000, name: 'Dentro do peixe', run: sceneBarriga },
+      { bg: 'fundomar', ww: 2600, name: 'O grande peixe', run: scenePeixe },
+      { bg: 'ninive', ww: 2400, name: 'Nínive', run: sceneNinive },
+    ], fim: { h1: 'Deus nos dá uma nova chance.', verso: '"Na minha angústia clamei ao Senhor, e ele me respondeu."', ref: 'Jonas 2:2', perguntas: ['O que o Jonas fez quando estava dentro do peixe?', 'Por que Deus perdoou o povo de Nínive?'] },
+  },
+});
+
+/* ---------- sons do mar ---------- */
+function sfxJonas() {
+  if (typeof sfxArca === 'function') sfxArca(); // trovão, batida, etc.
+  if (SFX.fx.splash) return; const { tone, noise } = SFX;
+  Object.assign(SFX.fx, {
+    splash: () => { noise(0, .5, .35, 900, .7); tone(300, 0, .25, 'sine', .12, 90); },
+    gulp: () => { tone(220, 0, .18, 'sine', .3, 90); tone(160, .2, .25, 'sine', .3, 60); },
+    bolha: () => { tone(700 + Math.random() * 500, 0, .09, 'sine', .14, 1400); },
+    buzina: () => { tone(110, 0, .9, 'sawtooth', .08, 105); tone(165, 0, .9, 'sine', .1); },
+  });
+}
+
+/* ---------- ajudantes ---------- */
+function barcoAt(x, y, w = 700, z = -200) { // x = centro, y = linha d'água (base do casco)
+  const h = Math.round(w * SIZES.barco[1] / SIZES.barco[0]);
+  const it = new Item(IMG + 'obj_barco.webp', { x, y, w, h, drag: false, z }); it.el.style.pointerEvents = 'none'; return it;
+}
+const deckY = b => b.y - b.h + b.h * BARCO.deck;
+const deckX = (b, f) => b.x - b.w / 2 + b.w * (BARCO.x0 + (BARCO.x1 - BARCO.x0) * f);
+function splashAt(x, y) { SFX.play('splash'); for (let i = 0; i < 9; i++) { const e = div('gota', fxl); e.style.left = x + (i - 4) * 14 + 'px'; e.style.top = y + 'px'; e.style.setProperty('--dx', (i - 4) * 22 + 'px'); setTimeout(() => e.remove(), 900); } }
+function pessoa(img, h, x, y, opts = {}) { const it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h), drag: false, ...opts }); return it; }
+
+/* ---------- 1. O BARCO (Jonas foge: carregar o barco e embarcar) ---------- */
+async function scenePorto(tk) {
+  sfxJonas(); ground = { top: 590, bottom: 695 };
+  const SHIP = { x: 2020, y: 655 }, CAIS = 1660; // cais de madeira até ~CAIS; depois é mar
+  const barco = barcoAt(SHIP.x, SHIP.y, 760, -150);
+  TICKERS.push(now => { barco.el.style.translate = `0 ${(Math.sin(now / 700) * 4).toFixed(1)}px`; });
+  const mar1 = pessoa('marinheiro', 230, deckX(barco, .55), deckY(barco) + 4, { z: -140 });
+  const mar2 = pessoa('marinheiro2', 235, CAIS - 80, 640);
+  for (const m of [mar1, mar2]) m.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, ['Ôô, marujo!', 'Vamos zarpar!', 'Carga no barco!'][Math.floor(Math.random() * 3)]); };
+  makeJonas(300, 650);
+  walkMax = () => CAIS - 30;
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Jonas!', 'Eu não quero ir para Nínive!', 'Vou para bem longe!'][Math.floor(Math.random() * 3)]); };
+  // carga: arrastar até o barco
+  const CARGA = [['caixa', 80, 1150, 670], ['jarro', 95, 1260, 615], ['saco', 75, 1370, 690], ['caixa', 80, 1480, 625]];
+  let carregadas = 0, fase = 'carga';
+  CARGA.forEach(([img, h, x, y], i) => {
+    const c = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h) }); c.el.classList.add('glow');
+    c.onTap = it => { SFX.play('pop'); hop(it); };
+    c.onDrop = async (it, pt) => {
+      if (it.got) return;
+      if (pt.x > CAIS - 60) {
+        it.got = true; it.drag = false; it.el.classList.remove('glow');
+        await it.flyTo(deckX(barco, .15 + carregadas * .12), deckY(barco) + 6, 500, 90); it.z = -145; it.place();
+        SFX.play('knock'); carregadas++; count(`${carregadas}/4`); hop(mar1);
+        bubbleAt(mar1, ['Obrigado!', 'Mais uma!', 'Isso!', 'Pronto!'][carregadas - 1]);
+        if (carregadas === 4 && alive(tk)) embarcar();
+      } else { it.y = clamp(it.y, 600, 700); it.place(); }
+    };
+  });
+  async function embarcar() {
+    fase = 'embarcar'; count(''); await wait(700); if (!alive(tk)) return;
+    arrowTo = () => CAIS - 40;
+    await mission('O barco está pronto! Leve o Jonas até o fim do cais.');
+  }
+  TICKERS.push(() => {
+    if (fase !== 'embarcar' || !davi || davi.held || davi.x < CAIS - 70) return;
+    fase = 'zarpar'; arrowTo = null; zarpar();
+  });
+  async function zarpar() {
+    davi.walk = null; await davi.hopTo ? davi.hopTo(deckX(barco, .45), deckY(barco) + 8) : null;
+    davi.x = deckX(barco, .45); davi.y = deckY(barco) + 8; SFX.play('drop'); walkMax = () => davi.x;
+    davi.say('Vou para bem longe!', 1500); SFX.play('buzina'); await wait(900); if (!alive(tk)) return;
+    camLook(SHIP.x); const x0 = barco.x, t0 = performance.now(), dx = davi.x - barco.x, dm = mar1.x - barco.x;
+    const anda = now => { const k = Math.min(1, (now - t0) / 4500); barco.x = x0 + k * k * 900; barco.place(); davi.x = barco.x + dx; mar1.x = barco.x + dm; mar1.place(); };
+    TICKERS.push(anda);
+    await mission('Jonas fugiu num barco para bem longe de Nínive. Mas ninguém consegue se esconder de Deus!');
+    if (alive(tk)) showNext(() => goScene(1));
+  }
+  await wait(400); if (!alive(tk)) return;
+  davi.play(waveR, 1600);
+  await narrate('Deus falou com Jonas: vá até a grande cidade de Nínive e diga ao povo que pare de fazer coisas más. Mas Jonas não quis ir! Ele foi para o porto, para fugir num barco para o outro lado.');
+  if (!alive(tk)) return; count('0/4'); arrowTo = () => fase === 'carga' ? 1300 : null;
+  await mission('Ajude os marinheiros a carregar o barco: arraste a carga até o barco.');
+}
+
+/* ---------- 2. A TEMPESTADE (jogar a carga no mar; Jonas no mar; o grande peixe) ---------- */
+async function sceneTempestade(tk) {
+  sfxJonas(); camMode = Math.max(0, (WW - W) / 2); const CX = WW / 2, NY = 600;
+  const barco = barcoAt(CX, NY, 900, 0);
+  const mar = div('mar', layer); mar.style.width = WW + 'px'; mar.style.zIndex = 700;
+  const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
+  const rs = chuvaSom(); CLEANUP.push(() => rs.stop());
+  const jonas = new Puppet('jonas', { x: deckX(barco, .72), y: deckY(barco) + 6, h: 170 }); jonas.flip = -1;
+  const mari = pessoa('marinheiro', 175, deckX(barco, .28), deckY(barco) + 6, { z: 1 });
+  let ang = 0, bob = 0, forca = 1, raio = performance.now() + 2000, raios = true;
+  // carga no convés: balança junto com o barco
+  const CARGA = [['caixa', 62, .08], ['jarro', 74, .2], ['saco', 58, .33], ['caixa', 62, .46], ['jarro', 74, .58]];
+  const cargas = CARGA.map(([img, h, f]) => { const c = new Item(IMG + 'obj_' + img + '.webp', { x: deckX(barco, f), y: deckY(barco) + 4, ...sized(img, h), z: 5 }); c.f = f; c.el.classList.add('glow'); return c; });
+  TICKERS.push(now => {
+    const t = now / 1000; bob = Math.sin(t * 1.7) * 14 * forca; ang = Math.sin(t * 1.2) * 4.5 * forca;
+    barco.el.style.translate = `0 ${bob.toFixed(1)}px`; barco.el.style.rotate = ang.toFixed(2) + 'deg';
+    const rad = ang * Math.PI / 180, dy = x => (x - barco.x) * Math.sin(rad) + bob;
+    for (const c of cargas) if (!c.got && !c.dragging) { c.x = deckX(barco, c.f); c.y = deckY(barco) + 4 + dy(c.x); c.place(); }
+    mari.y = deckY(barco) + 6 + dy(mari.x); mari.place();
+    if (!jonas.gone) { jonas.y = deckY(barco) + 6 + dy(jonas.x); }
+    if (raios && now > raio) { raio = now + 4000 + Math.random() * 4500; flash(); SFX.play('thunder'); }
+  });
+  let jogadas = 0;
+  for (const c of cargas) {
+    c.onTap = it => { SFX.play('knock'); hop(it); };
+    c.onDrop = async (it, pt) => {
+      if (it.got) return;
+      const fora = pt.x < barco.x - barco.w * .42 || pt.x > barco.x + barco.w * .42 || pt.y > NY + 20;
+      if (!fora) return; // solta de volta no convés (o ticker reposiciona)
+      it.got = true; it.drag = false; it.el.classList.remove('glow');
+      await it.flyTo(it.x + (it.x < barco.x ? -60 : 60), NY + 90, 450, 40); splashAt(it.x, NY + 40); it.remove();
+      jogadas++; count(`${jogadas}/5`);
+      if (jogadas === 5 && alive(tk)) culpa();
+    };
+  }
+  async function culpa() {
+    count(''); await wait(600); if (!alive(tk)) return;
+    jonas.say('A culpa é minha!', 1500);
+    await narrate('Mas a tempestade não parava. Então Jonas disse: a culpa é minha, eu fugi de Deus! Joguem-me no mar, e o mar vai se acalmar. Os marinheiros jogaram Jonas no mar...');
+    if (!alive(tk)) return;
+    // Jonas cai no mar
+    jonas.gone = true; const x0 = jonas.x, y0 = jonas.y, t0 = performance.now();
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 900); jonas.x = x0 + k * 260; jonas.y = y0 - Math.sin(k * Math.PI) * 120 + k * (NY + 60 - y0); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    splashAt(jonas.x, NY + 30); jonas.remove();
+    // o mar se acalma
+    raios = false; rs.stop(); chuva.style.transition = 'opacity 2s'; chuva.style.opacity = '0';
+    const t1 = performance.now(); TICKERS.push(now => { forca = Math.max(.15, 1 - (now - t1) / 2500); });
+    for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.4) saturate(1.3)'; }
+    CLEANUP.push(() => { for (const k of ['far', 'mid', 'near']) BGL[k].style.filter = ''; });
+    mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.3) saturate(1.25)';
+    await narrate('... e na mesma hora o mar se acalmou! Mas Deus não abandonou Jonas: ele mandou um peixe enorme.');
+    if (!alive(tk)) return;
+    const PX = sized('peixe', 300), peixe = new Item(IMG + 'obj_peixe.webp', { x: x0 + 300, y: NY + 330, ...PX, drag: false, z: 650 });
+    peixe.el.classList.add('glow');
+    await peixe.flyTo(x0 + 300, NY + 150, 900, 0); if (!alive(tk)) return;
+    let comeu = false;
+    peixe.onTap = async it => {
+      if (comeu) { SFX.play('bolha'); hop(it); return; } comeu = true; it.el.classList.remove('glow');
+      await it.flyTo(x0 + 260, NY + 60, 500, 120); SFX.play('gulp'); sparkle(it.x, it.y - 80, 6);
+      await wait(400); await it.flyTo(x0 + 500, NY + 400, 900, -40); it.remove(); if (!alive(tk)) return;
+      await mission('O grande peixe engoliu o Jonas! Lá dentro, Jonas estava vivo e seguro.');
+      if (alive(tk)) showNext(() => goScene(2));
+    };
+    await mission('Toque no grande peixe!');
+  }
+  await wait(500); if (!alive(tk)) return;
+  await narrate('Mas Deus mandou um vento muito forte, e veio uma grande tempestade! O barco balançava, e os marinheiros ficaram com medo.');
+  if (!alive(tk)) return; count('0/5');
+  await mission('Jogue a carga no mar para o barco ficar mais leve: arraste para fora do barco!');
+}
+
+/* ---------- 3. DENTRO DO PEIXE (escuro; Jonas ora e a barriga do peixe vai clareando) ---------- */
+async function sceneBarriga(tk) {
+  sfxJonas(); ground = { top: 600, bottom: 660 }; camMode = 0;
+  makeJonas(W / 2, 640); walkMax = () => W - 200;
+  const escuro = div('escuro', fxl); escuro.style.width = WW + 'px'; CLEANUP.push(() => escuro.remove());
+  let orou = 0;
+  const bolhaId = setInterval(() => { const e = div('bolha', fxl); e.style.left = (200 + Math.random() * (W - 400)) + 'px'; e.style.top = '640px'; setTimeout(() => e.remove(), 2200); }, 700); CLEANUP.push(() => clearInterval(bolhaId));
+  davi.onTap = async () => {
+    if (orou >= 3 || !davi.podeOrar) { davi.say('Está escuro aqui!', 1200); return; }
+    davi.podeOrar = false; orou++; SFX.play('c' + (orou + 1)); escuro.style.opacity = (1 - orou / 3 * .85).toFixed(2);
+    davi.say(['Senhor, me perdoa!', 'Eu vou obedecer!', 'Obrigado por cuidar de mim!'][orou - 1], 1700);
+    sparkle(davi.x, davi.y - 260, 6); count(orou + '/3');
+    await davi.play(k => ({ upperL: 150, upperR: -150, foreL: 35, foreR: -35, head: 6 * Math.sin(k * Math.PI) }), 1600);
+    if (!alive(tk)) return; davi.podeOrar = true;
+    if (orou === 3) {
+      await narrate('Deus ouviu a oração de Jonas!'); if (!alive(tk)) return;
+      await mission('Jonas orou e pediu perdão, e Deus ouviu. Agora o peixe vai nadar até a praia!');
+      if (alive(tk)) showNext(() => goScene(3));
+    }
+  };
+  await wait(400); if (!alive(tk)) return;
+  await narrate('Jonas ficou dentro do grande peixe três dias e três noites. Lá dentro, Jonas orou a Deus e pediu perdão.');
+  if (!alive(tk)) return; davi.podeOrar = true; count('0/3');
+  await mission('Toque no Jonas para ele orar a Deus.');
+}
+
+/* ---------- 4. O GRANDE PEIXE (nada até a praia e põe o Jonas na areia) ---------- */
+async function scenePeixe(tk) {
+  sfxJonas(); davi = null; const PRAIA = WW - 420;
+  const PX = sized('peixe', 260), peixe = new Item(IMG + 'obj_peixe.webp', { x: 380, y: 470, ...PX, drag: false, z: 600 });
+  peixe.el.style.transform = 'scaleX(-1)'; // a imagem olha para a esquerda; aqui nada para a direita
+  const alvo = { x: peixe.x, y: peixe.y }; let nadando = false, chegou = false;
+  TICKERS.push(now => {
+    const d = Math.hypot(alvo.x - peixe.x, alvo.y - peixe.y), v = 6.5;
+    if (nadando && d > 4) { peixe.x += (alvo.x - peixe.x) / d * Math.min(v, d); peixe.y += (alvo.y - peixe.y) / d * Math.min(v, d); }
+    peixe.el.style.translate = `0 ${(Math.sin(now / 420) * 9).toFixed(1)}px`; peixe.place();
+    camMode = clamp(peixe.x - W * .42, 0, WW - W);
+    if (nadando && !chegou && peixe.x > PRAIA - 80) { chegou = true; praia(); }
+  });
+  // peixinhos e bolhas para brincar
+  const vivos = [];
+  for (let i = 0; i < 7; i++) {
+    const img = i % 2 ? 'peixinho' : 'peixinho2', f = new Item(IMG + 'obj_' + img + '.webp', { x: 700 + i * 260, y: 260 + (i * 97) % 330, ...sized(img, 60), drag: false, z: 500 });
+    f.vx = (i % 3 ? 1 : -1) * (.6 + Math.random() * .6); f.el.style.transform = f.vx > 0 ? 'scaleX(-1)' : '';
+    f.onTap = it => { SFX.play('bolha'); it.vx *= -3; it.el.style.transform = it.vx > 0 ? 'scaleX(-1)' : ''; bolhas(it.x, it.y - 20, 4); };
+    vivos.push(f);
+  }
+  TICKERS.push(() => { for (const f of vivos) { f.x += f.vx; if (Math.abs(f.vx) > 1.4) f.vx *= .97; if (f.x < 200 || f.x > PRAIA - 100) { f.vx = -f.vx; f.el.style.transform = f.vx > 0 ? 'scaleX(-1)' : ''; } f.place(); } });
+  function bolhas(x, y, n = 5) { for (let i = 0; i < n; i++) { const e = div('bolha', fxl); e.style.left = x + (Math.random() - .5) * 60 + 'px'; e.style.top = y + 'px'; e.style.animationDelay = (i * .12) + 's'; setTimeout(() => e.remove(), 2200); } }
+  const bolhaId = setInterval(() => bolhas(peixe.x + PX.w * .4, peixe.y - PX.h * .7, 2), 1600); CLEANUP.push(() => clearInterval(bolhaId));
+  peixe.onTap = () => { SFX.play('bolha'); bolhas(peixe.x, peixe.y - 80, 4); };
+  function toque(e) { if (!nadando) return; const it = e.target.closest('.item'); if (it && it !== peixe.el) return; const p = toStage(e.clientX, e.clientY); alvo.x = clamp(p.x, 200, PRAIA + 40); alvo.y = clamp(p.y, 230, 600); }
+  stage.addEventListener('pointerdown', toque); CLEANUP.push(() => stage.removeEventListener('pointerdown', toque));
+  async function praia() {
+    arrowTo = null; alvo.x = PRAIA + 40; alvo.y = 430; await wait(900); if (!alive(tk)) return;
+    SFX.play('gulp'); hop(peixe);
+    const jonas = new Puppet('jonas', { x: peixe.x + PX.w * .45, y: 420, h: 230 }); const x0 = jonas.x, t0 = performance.now();
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 900); jonas.x = x0 + k * 220; jonas.y = 420 - Math.sin(k * Math.PI) * 160 + k * 180; if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    if (!alive(tk)) return;
+    SFX.play('drop'); dust(jonas.x, jonas.y, 4); sparkle(jonas.x, jonas.y - 160, 8); jonas.say('Obrigado, meu Deus!', 1800);
+    await wait(600); nadando = false; alvo.x = peixe.x - 700; alvo.y = 640; nadando = true; chegou = true;
+    await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
+    if (alive(tk)) showNext(() => goScene(4));
+  }
+  await wait(400); if (!alive(tk)) return;
+  await narrate('Deus mandou o peixe nadar até a praia.'); if (!alive(tk)) return;
+  nadando = true; arrowTo = () => PRAIA;
+  await mission('Leve o grande peixe até a praia: toque na água para onde ele deve nadar.');
+}
+
+/* ---------- 5. NÍNIVE (Jonas fala com o povo; o povo volta para Deus) ---------- */
+async function sceneNinive(tk) {
+  sfxJonas(); ground = { top: 590, bottom: 695 };
+  makeJonas(260, 650);
+  const POS = [[700, 640], [1120, 615], [1540, 660], [1960, 625]];
+  let ouviram = 0;
+  const povo = POVO.map(([img, h], i) => { const p = pessoa(img, h, POS[i][0], POS[i][1]); p.el.style.filter = 'grayscale(.75) brightness(.85)'; p.el.style.transition = 'filter 1s, rotate .4s'; p.ouviu = false; return p; });
+  async function fala(p) {
+    if (p.ouviu) return; p.ouviu = true; davi.walk = null; davi.flip = p.x > davi.x ? 1 : -1;
+    davi.say(['Deus ama vocês!', 'Voltem para Deus!', 'Deus quer perdoar!', 'Parem de fazer o mal!'][ouviram % 4], 1600);
+    await wait(1200); if (!alive(tk)) return;
+    p.el.style.filter = ''; hop(p); SFX.play('c' + (2 + ouviram)); sparkle(p.x, p.y - p.h * .8, 6);
+    bubbleAt(p, ['Perdão, Deus!', 'Vou mudar!', 'Obrigado, Jonas!', 'Deus é bom!'][ouviram % 4] + ' 🙏');
+    ouviram++; count(`${ouviram}/4`);
+    if (ouviram === 4 && alive(tk)) fim();
+  }
+  for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) fala(it); else { SFX.play('pop'); hop(it); } };
+  TICKERS.push(() => { if (!davi || davi.held) return; for (const p of povo) if (!p.ouviu && Math.abs(p.x - davi.x) < 130) fala(p); });
+  arrowTo = () => { const p = povo.find(p => !p.ouviu); return p ? p.x : null; };
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Jonas!', 'Deus me mandou aqui!', 'Agora eu obedeço!'][Math.floor(Math.random() * 3)]); };
+  async function fim() {
+    arrowTo = null; await wait(1200); if (!alive(tk)) return;
+    SFX.play('win'); davi.play((k, t) => ({ upperL: 130 + Math.sin(t * 10) * 12, upperR: -130 - Math.sin(t * 10) * 12, foreL: 25, foreR: -25, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 }), 1800);
+    for (const p of povo) { hop(p); sparkle(p.x, p.y - p.h, 5); }
+    await narrate('O povo de Nínive ouviu Jonas, parou de fazer o mal e voltou para Deus. E Deus perdoou a cidade inteira, porque Deus é bondoso e ama todas as pessoas.');
+    if (!alive(tk)) return;
+    await mission('Deus nos dá uma nova chance, sempre que voltamos para ele.');
+    if (alive(tk)) showNext(() => theEnd());
+  }
+  await wait(400); if (!alive(tk)) return;
+  davi.play(waveR, 1600);
+  await narrate('Então Deus falou de novo com Jonas: vá a Nínive! E dessa vez, Jonas obedeceu.');
+  if (!alive(tk)) return; count('0/4');
+  await mission('Leve o Jonas até as pessoas de Nínive para ele contar a mensagem de Deus.');
+}

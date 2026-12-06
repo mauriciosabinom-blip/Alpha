@@ -127,3 +127,10 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 .arco path.on { stroke-dashoffset: 0; }
 .item.balanca { animation: glow 1.4s infinite, balanca 2.6s ease-in-out infinite; }
 @keyframes balanca { 50% { translate: 0 -10px; } }
+
+/* Jonas */
+.gota { position: absolute; width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #bfe6fa; border: 3px solid #2f6f9a; animation: gota .9s ease-out forwards; }
+@keyframes gota { 40% { translate: calc(var(--dx) * .6) -90px } to { translate: var(--dx) 40px; opacity: 0 } }
+.bolha { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); animation: bolha 2.2s ease-in forwards; pointer-events: none; }
+@keyframes bolha { to { translate: 18px -320px; opacity: 0; scale: 1.4 } }
+.escuro { position: absolute; left: 0; top: 0; height: 716px; background: radial-gradient(ellipse at 50% 70%, rgba(20,5,10,.55), rgba(20,5,10,.95) 60%); transition: opacity 1.2s; pointer-events: none; z-index: 5000; }

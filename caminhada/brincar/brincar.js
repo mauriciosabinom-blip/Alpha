@@ -200,7 +200,7 @@ class Puppet {
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
     y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
-    if (this.name === 'davi' || this.name === 'noe') this.flip = 1; // Davi de frente: só desliza
+    if (this.name === 'davi' || this.name === 'noe' || this.name === 'jonas') this.flip = 1; // Davi de frente: só desliza
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
   say(text, ms = 2200) {
@@ -302,7 +302,7 @@ class Puppet {
 }
 const PUPS = [];
 // braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
-const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6] };
+const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6], jonas: [-14, -6] };
 let last = performance.now();
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); requestAnimationFrame(loop); }
 const TICKERS = [];
@@ -457,6 +457,7 @@ function grabDavi(e, p) {
   stage.addEventListener('pointermove', mv); stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 }
 function makeNoe(x, y, h = 290) { davi = new Puppet('noe', { x, y, h }); davi.walkSpeed = 210; return davi; } // o "jogador" da história da Arca
+function makeJonas(x, y, h = 290) { davi = new Puppet('jonas', { x, y, h }); davi.walkSpeed = 220; return davi; } // jogador da história do Jonas
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
@@ -761,7 +762,7 @@ async function sceneVale(tk) {
 /* ---------- início ---------- */
 (async () => {
   await Promise.all([
-    loadRig('davi'), loadRig('golias'), loadRig('noe'),
+    loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
     fetch(IMG + 'poses.json?v=11').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
