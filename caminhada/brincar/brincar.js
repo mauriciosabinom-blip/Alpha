@@ -787,7 +787,7 @@ async function sceneVale(tk) {
   const MAPA = { img: 'mapa.webp?v=1', w: 1376, h: 768, lugares: [
     { nome: 'Davi e Golias', x: .5, y: .46, ok: 'davi', w: 24 },
     { nome: 'A Arca de Noé', x: .28, y: .23, ok: 'noe', w: 20 },
-    { nome: 'O Nascimento de Jesus', x: .76, y: .27 },
+    { nome: 'O Nascimento de Jesus', x: .76, y: .27, ok: 'jesus', w: 20 },
     { nome: 'Jonas e a Baleia', x: .18, y: .77, ok: 'jonas', w: 20 },
     { nome: 'Daniel e os Leões', x: .52, y: .76, ok: 'daniel', w: 20 },
     { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68, ok: 'moises', w: 20 } ] };
