@@ -435,7 +435,7 @@ function clearScene() {
   layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; onSky = null; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
 }
 function goScene(i) {
-  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60;
+  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60; $('#mission').classList.remove('off');
   world.style.width = WW + 'px'; BGL.near.style.width = WW + 'px';
   BG.build(SCENES[i].bg, WW, W, BGL, BGIMG[SCENES[i].bg]);
   camFollow(); camX = camT = 0;
@@ -802,6 +802,7 @@ async function sceneVale(tk) {
   addEventListener('resize', fitMapa); fitMapa();
   const abreMapa = () => { $('#end').hidden = true; mapa.hidden = false; fitMapa(); VOICE.say('Escolha uma história para brincar!'); };
   $('#tomap').onclick = abreMapa;
+  $('#sair').onclick = e => { e.stopPropagation(); SFX.play('pop'); clearScene(); $('#mtext').textContent = ''; speaking = ''; abreMapa(); }; // sai da história no meio e volta ao mapa
   $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } abreMapa(); };
   $('#again').onclick = () => { $('#end').hidden = true; startStory(story); };
   const qs = new URLSearchParams(location.search), q = qs.get('cena'), qh = qs.get('historia'); if (q || qh) { $('#start').hidden = true; startStory(STORIES[qh] ? qh : 'davi', +(q || 0)); }
