@@ -256,9 +256,9 @@ async function sceneManha(tk) {
 /* ---------- 5. O DEUS VIVO (Daniel conta a todos o que Deus fez) ---------- */
 async function sceneDecreto(tk) {
   sfxDaniel(); ground = { top: 590, bottom: 690 };
-  makeDaniel(260, 650); davi.onTap = danielDiz;
+  makeDaniel(260, 650); davi.onTap = danielDiz; walkMax = () => 1960; // não encosta no rei (x 2150)
   const rei = gente('rei', 280, 2150, 640); rei.onTap = reiDiz;
-  const POS = [[650, 640], [1020, 615], [1400, 662], [1780, 628]], POVO = [['povo1', 250], ['povo2', 235], ['povo3', 205], ['povo4', 245]];
+  const POS = [[650, 640], [1020, 615], [1400, 662], [1780, 628]], POVO = [['povo1', 268], ['povo2', 255], ['povo3', 200], ['povo4', 262]]; // mesmo tamanho do povo do Moisés: adultos ~ Daniel (290), povo3 é o menino
   let ouviram = 0;
   const povo = POVO.map(([img, h], i) => { const p = gente(img, h, POS[i][0], POS[i][1]); p.ouviu = false; return p; });
   async function conta(p) {
