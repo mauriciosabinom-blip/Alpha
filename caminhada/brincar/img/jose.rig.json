@@ -1,0 +1,139 @@
+{
+ "name": "jose",
+ "w": 287,
+ "h": 548,
+ "scale": 0.5,
+ "root": [
+  143.5,
+  547.5
+ ],
+ "parts": {
+  "legL": {
+   "src": "jose_legL.webp",
+   "x": 58,
+   "y": 471,
+   "w": 86,
+   "h": 77,
+   "pivot": [
+    113,
+    491
+   ],
+   "parent": "torso"
+  },
+  "legR": {
+   "src": "jose_legR.webp",
+   "x": 144,
+   "y": 471,
+   "w": 88,
+   "h": 77,
+   "pivot": [
+    175,
+    491
+   ],
+   "parent": "torso"
+  },
+  "torso": {
+   "src": "jose_torso.webp",
+   "x": 48,
+   "y": 234,
+   "w": 211,
+   "h": 259,
+   "pivot": [
+    144,
+    475
+   ],
+   "parent": null
+  },
+  "upperL": {
+   "src": "jose_upperL.webp",
+   "x": 38,
+   "y": 258,
+   "w": 46,
+   "h": 76,
+   "pivot": [
+    84,
+    263
+   ],
+   "parent": "torso"
+  },
+  "foreL": {
+   "src": "jose_foreL.webp",
+   "x": 0,
+   "y": 304,
+   "w": 80,
+   "h": 102,
+   "pivot": [
+    55,
+    315
+   ],
+   "parent": "upperL"
+  },
+  "upperR": {
+   "src": "jose_upperR.webp",
+   "x": 206,
+   "y": 258,
+   "w": 50,
+   "h": 72,
+   "pivot": [
+    203,
+    263
+   ],
+   "parent": "torso"
+  },
+  "foreR": {
+   "src": "jose_foreR.webp",
+   "x": 215,
+   "y": 303,
+   "w": 72,
+   "h": 102,
+   "pivot": [
+    232,
+    315
+   ],
+   "parent": "upperR"
+  },
+  "head": {
+   "src": "jose_head.webp",
+   "x": 41,
+   "y": 0,
+   "w": 214,
+   "h": 234,
+   "pivot": [
+    144,
+    234
+   ],
+   "parent": "torso"
+  }
+ },
+ "order": [
+  "legL",
+  "legR",
+  "torso",
+  "head",
+  "upperL",
+  "foreL",
+  "upperR",
+  "foreR"
+ ],
+ "eyes": [
+  [
+   100,
+   139
+  ],
+  [
+   165,
+   139
+  ]
+ ],
+ "eyeR": 20,
+ "hand": {
+  "L": [
+   15,
+   377.5
+  ],
+  "R": [
+   272,
+   377.5
+  ]
+ }
+}
