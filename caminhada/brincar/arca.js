@@ -6,7 +6,7 @@
    O "jogador" continua na variável davi (aqui é o Noé, feito por makeNoe).
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = ['arca', 'tabua', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho'];
+window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho'];
 
 // porta da arca (fração da imagem obj_arca): x0, x1, y0, y1; folha da porta aberta: x0, x1
 const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
@@ -87,13 +87,17 @@ async function andaBicho(it, x, y, ms, tk) {
 }
 const noeCheer = (ms = 1800) => davi.play((k, t) => ({ upperL: 130 + Math.sin(t * 10) * 12, upperR: -130 - Math.sin(t * 10) * 12, foreL: 25, foreR: -25, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 }), ms);
 
-/* ---------- 1. CONSTRUINDO A ARCA (tábuas -> a arca vai aparecendo de baixo para cima) ---------- */
+/* ---------- 1. CONSTRUINDO A ARCA em 2 fases: ESTRUTURA (vigas grossas) e depois ACABAMENTO (tábuas por fora) ---------- */
 async function sceneObra(tk) {
   sfxArca(); ground = { top: 585, bottom: 695 };
   // arca ENORME (bem maior que o Noé): ocupa quase a tela inteira
-  const AW = 1600, AX = 2150, AY = 690, A0 = AX - AW / 2, N = 10;
-  const ghost = arkAt(AX, AY, AW); ghost.el.style.filter = 'grayscale(1) brightness(1.6)'; ghost.el.style.opacity = '.32';
-  const ark = arkAt(AX, AY, AW, -299), AH = ark.h; ark.el.style.clipPath = 'inset(100% 0 0 0)'; ark.el.style.transition = 'clip-path .7s ease-out';
+  const AW = 1600, AX = 2150, AY = 690, A0 = AX - AW / 2;
+  const ghost = arkAt(AX, AY, AW); ghost.el.style.filter = 'grayscale(1) brightness(1.6)'; ghost.el.style.opacity = '.28';
+  // esqueleto (vigas) aparece de baixo pra cima na fase 1; o casco de tábuas cobre por cima na fase 2
+  const AH = Math.round(AW * SIZES.arca[1] / SIZES.arca[0]);
+  const est = new Item(IMG + 'obj_arca_estrutura.webp?v=1', { x: AX, y: AY, w: AW, h: AH, drag: false, z: -299 }); est.el.style.pointerEvents = 'none';
+  const ark = arkAt(AX, AY, AW, -298);
+  for (const e of [est, ark]) { e.el.style.clipPath = 'inset(100% 0 0 0)'; e.el.style.transition = 'clip-path .7s ease-out'; }
   const ladder = new Item(IMG + 'obj_escada.webp', { x: A0 + 150, y: AY + 2, ...sized('escada', 420), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
   makeNoe(330, 650);
   walkMax = () => WW - 80;
@@ -102,24 +106,35 @@ async function sceneObra(tk) {
   const ham = new Item(IMG + 'obj_martelo.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
   ham.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - hH * .8, hW, hH, 0, '50% 80%');
   const hammer = (n = 2) => { for (let i = 0; i < n; i++) setTimeout(() => SFX.play('knock'), 240 + i * 420); return davi.play(k => { const s = Math.sin(k * Math.PI * 2 * n); return { upperR: -75 + s * 35, foreR: -55 + s * 30, head: 4 }; }, 420 * n); };
-  let built = 0, done = false, carrying = null, putting = false;
-  const TB = sized('tabua', 58);
-  const spots = [[520, 690], [650, 630], [780, 682], [900, 612], [1010, 664], [1130, 700], [1235, 628], [720, 600], [960, 705], [1120, 606]];
-  const planks = spots.map(([x, y], i) => {
-    const p = new Item(IMG + 'obj_tabua.webp', { x, y, ...TB }); p.el.style.rotate = (i % 2 ? 6 : -5) + 'deg'; p.el.classList.add('glow');
-    p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else { SFX.play('pop'); hop(it); } };
-    p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 && pt.y > AY - AH) { it.got = true; it.drag = false; it.el.classList.remove('glow'); fix(it, it.x); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
-    return p;
-  });
-  // PEGAR NO OMBRO (como o Davi pega a ovelha): o Noé anda de lado com a tábua (folha "andarTabua" do Gemini)
+  // as 2 fases: cada uma com seu tipo de madeira, sua folha de caminhada e o que ela revela
+  const FASES = [
+    { nome: 'Estrutura', img: 'viga', h: 74, walk: 'andarViga', reveal: est, spots: [[560, 690], [760, 640], [940, 700], [1100, 632], [1240, 690]],
+      pega: ['Upa! Que pesada!', 'Essa viga é forte!', 'Vou levar para a arca!'],
+      falas: ['Uma viga!', 'Que viga pesada!', 'A estrutura está subindo!', 'Mais uma viga!', 'A última viga!'] },
+    { nome: 'Acabamento', img: 'tabua', h: 58, walk: 'andarTabua', reveal: ark, spots: [[520, 690], [650, 630], [780, 682], [900, 612], [1010, 664], [1130, 700], [1235, 628], [960, 705]],
+      pega: ['Vou levar para a arca!', 'Upa!', 'Essa é boa!'],
+      falas: ['Uma tábua!', 'Mais uma!', 'Toc, toc, toc!', 'Que arca grande!', 'Vai ficando forte!', 'Toc, toc!', 'Só mais uma!', 'A última!'] },
+  ];
+  let fase = null, built = 0, done = false, carrying = null, putting = false, planks = [];
+  function poeMadeira(F) {
+    const N = F.spots.length; built = 0; fase = F;
+    planks = F.spots.map(([x, y], i) => {
+      const p = new Item(IMG + 'obj_' + F.img + '.webp', { x, y, ...sized(F.img, F.h) }); p.el.style.rotate = (i % 2 ? 6 : -5) + 'deg'; p.el.classList.add('glow');
+      p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else { SFX.play('pop'); hop(it); } };
+      p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 && pt.y > AY - AH) { it.got = true; it.drag = false; it.el.classList.remove('glow'); fix(it, it.x); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
+      sparkle(x, y - 20, 4); return p;
+    });
+    count(`${F.nome} 0/${N}`);
+  }
+  // PEGAR NO OMBRO (como o Davi pega a ovelha): o Noé anda de lado com a madeira (folhas "andarViga"/"andarTabua" do Gemini)
   function pick(it) {
-    if (it.got || done) return;
+    if (it.got || done || !fase) return;
     if (carrying || putting) { davi.say('Uma de cada vez!', 1100); return; }
     carrying = it; it.got = true; it.drag = false; it.el.classList.remove('glow'); it.el.style.visibility = 'hidden';
-    if (POSES.noe && POSES.noe.andarTabua) davi.walkKey = 'andarTabua';
-    SFX.play('pop'); davi.say(['Vou levar para a arca!', 'Upa!', 'Essa é boa!'][planks.filter(p => p.got).length % 3], 1200);
+    if (POSES.noe && POSES.noe[fase.walk]) davi.walkKey = fase.walk;
+    SFX.play('pop'); davi.say(fase.pega[planks.filter(p => p.got).length % 3], 1200);
   }
-  // chegou na arca com a tábua: põe no lugar e martela
+  // chegou na arca com a madeira: põe no lugar e martela
   async function deliver() {
     const it = carrying; if (!it || putting) return; putting = true; davi.walk = null;
     await wait(120); if (!alive(tk)) return;
@@ -128,24 +143,31 @@ async function sceneObra(tk) {
     await fix(it, davi.x + 170); putting = false;
   }
   async function fix(it, x) {
-    const tx = clamp(x, A0 + 170, A0 + AW - 170), ty = AY - AH * (built + .5) / N;
+    const F = fase, N = F.spots.length, tx = clamp(x, A0 + 170, A0 + AW - 170), ty = AY - AH * (built + .5) / N;
     await it.flyTo(tx, ty, 600, 150); if (!alive(tk)) return; it.remove();
-    built++; ark.el.style.clipPath = `inset(${(100 - built / N * 100).toFixed(1)}% 0 0 0)`;
-    davi.say(['Uma tábua!', 'Mais uma!', 'Toc, toc, toc!', 'Que arca grande!', 'Vai ficando forte!', 'Mais madeira!', 'Toc, toc!', 'Quase lá!', 'Só mais uma!', 'A última!'][built - 1], 1300);
-    hammer(2); dust(tx, ty + 30, 3); sparkle(tx, ty - 20, 5); count(`${built}/${N}`);
-    if (built === N && !done) { done = true; arrowTo = null; finish(); }
+    built++; F.reveal.el.style.clipPath = `inset(${(100 - built / N * 100).toFixed(1)}% 0 0 0)`;
+    davi.say(F.falas[built - 1], 1300);
+    hammer(2); dust(tx, ty + 30, 3); sparkle(tx, ty - 20, 5); count(`${F.nome} ${built}/${N}`);
+    if (built === N) { if (F === FASES[0]) proxFase(); else if (!done) { done = true; arrowTo = null; finish(); } }
+  }
+  async function proxFase() {
+    fase = null; await wait(900); if (!alive(tk)) return;
+    est.el.style.clipPath = ''; SFX.play('win'); sparkle(AX - 300, AY - 300, 10); noeCheer(1400);
+    await narrate('A estrutura da arca ficou pronta! Agora vem o acabamento: cobrir a arca por fora com tábuas, bem firmes.');
+    if (!alive(tk)) return; poeMadeira(FASES[1]);
+    await mission('Agora o acabamento: leve as tábuas até a arca para cobrir a parte de fora.');
   }
   TICKERS.push(() => {
-    if (!davi || davi.held || done) return;
+    if (!davi || davi.held || done || !fase) return;
     if (carrying) { if (!putting && davi.x >= A0 - 40) deliver(); return; }
     if (putting) return;
     const p = planks.find(p => !p.got && !p.dragging && Math.abs(p.x - davi.x) < 85 && Math.abs(p.y - davi.y) < 75); if (p) pick(p);
   });
-  arrowTo = () => { if (carrying) return A0 + 60; const p = planks.filter(p => !p.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return p ? p.x : null; };
+  arrowTo = () => { if (!fase) return null; if (carrying) return A0 + 60; const p = planks.filter(p => !p.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return p ? p.x : null; };
   davi.onTap = () => { SFX.play('pop'); if (carrying) { davi.say('Vou levar para a arca!'); return; } davi.say(['Eu sou o Noé!', 'Deus mandou construir uma arca!', 'Toc, toc, toc!'][Math.floor(Math.random() * 3)]); hammer(1); };
   async function finish() {
     await wait(800); if (!alive(tk)) return;
-    ghost.remove(); ark.el.style.clipPath = ''; ladder.el.style.transition = 'opacity .8s'; ladder.el.style.opacity = '0';
+    ghost.remove(); est.remove(); ark.el.style.clipPath = ''; ladder.el.style.transition = 'opacity .8s'; ladder.el.style.opacity = '0';
     camLook(A0 + W / 2 - 120); SFX.play('win'); sparkle(davi.x + 300, AY - 300, 12); davi.say('Pronta!', 1500); noeCheer();
     await mission('A arca ficou pronta! Grande e forte, do jeito que Deus mandou.');
     if (alive(tk)) showNext(() => goScene(1));
@@ -153,8 +175,9 @@ async function sceneObra(tk) {
   await wait(400); if (!alive(tk)) return;
   davi.play(waveR, 1600);
   await narrate('Noé amava a Deus e fazia o que é certo. Um dia, Deus falou: Noé, construa uma arca bem grande, porque vai chover muito! E Noé obedeceu.');
-  if (!alive(tk) || done) return; count(built + '/' + N);
-  await mission('Ajude o Noé a construir a arca: leve o Noé até uma tábua, ele põe no ombro e carrega até a arca.');
+  if (!alive(tk) || done) return;
+  poeMadeira(FASES[0]);
+  await mission('Primeiro, a estrutura: leve o Noé até uma viga grossa, ele põe no ombro e carrega até a arca.');
 }
 
 /* ---------- 2. OS ANIMAIS (seguem o Noé em fila e entram na arca, de dois em dois) ---------- */

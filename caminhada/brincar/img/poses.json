@@ -183,6 +183,14 @@
    "ax": 111,
    "ay": 548,
    "frames": 6
+  },
+  "andarViga": {
+   "src": "noe_andarViga.webp",
+   "w": 222,
+   "h": 550,
+   "ax": 105,
+   "ay": 548,
+   "frames": 6
   }
  }
 }
