@@ -88,13 +88,13 @@ function marQueAbre(x0, x1, aberto = 0) {
   async function anima(k0, k1, ms, tk) { const t0 = performance.now(); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms); set(lerp(k0, k1, ease(k))); if (k >= 1) break; await new Promise(requestAnimationFrame); } }
   set(aberto); return { set, anima, mar, tras, frente };
 }
-const POVO_M = [['povo1', 268], ['povo2', 255], ['povo3', 200], ['povo4', 262]]; // adultos ~ do tamanho do Moisés (290); povo3 é o menino
+const POVO_M = POVO_TAM; // tamanhos únicos no brincar.js
 const povoDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Para onde vamos?', 'Deus está com a gente!', 'Estamos livres!'])); };
 
 /* ---------- 1. SAINDO DO EGITO (o povo segue o Moisés para fora) ---------- */
 async function sceneEgito(tk) {
   sfxMoises(); ground = { top: 595, bottom: 695 };
-  const far = gente('farao', 282, 330, 640); far.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Hunf! Eu mando aqui!', 'Vão logo!', 'Eu sou o faraó!'])); };
+  const far = gente('farao', 330, 330, 640); far.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Hunf! Eu mando aqui!', 'Vão logo!', 'Eu sou o faraó!'])); };
   makeMoises(640, 655); cajadoMoises(); walkMax = () => WW - 200; davi.onTap = moisesDiz;
   const POS = [[1050, 640], [1400, 670], [1760, 630], [2050, 665]];
   const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, POS[i][0], POS[i][1]); p.onTap = povoDiz; return p; });
@@ -161,7 +161,7 @@ async function scenePraia(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 }; const BEIRA = 780; camMode = 0; // câmera parada: carro, povo e mar na mesma tela
   const mar = marQueAbre(BEIRA - 20, WW + 40, 0);
   makeMoises(655, 668); cajadoMoises(); walkMax = () => BEIRA - 90; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 335 + i * 65, 622 + (i % 2) * 26); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 315 + i * 80, 622 + (i % 2) * 26); p.onTap = povoDiz; return p; });
   let fase = 'intro', ergueu = 0, ocupado = false;
   davi.onTap = async () => {
     if (fase !== 'erguer' || ocupado) return moisesDiz();
@@ -242,7 +242,7 @@ async function sceneOutroLado(tk) {
     if (!alive(tk)) return; festa();
   };
   async function festa() {
-    const mi = gente('miria', 272, WW + 120, 640); await mi.flyTo(1160, 640, 1300, 30); if (!alive(tk)) return;
+    const mi = gente('miria', 305, WW + 120, 640); await mi.flyTo(1160, 640, 1300, 30); if (!alive(tk)) return;
     mi.onTap = it => { SFX.play('tamborim'); hop(it); };
     SFX.play('tamborim'); hop(mi); fala(mi, 'Cantem ao Senhor, porque ele é maravilhoso!');
     await narrate('Miriã, a irmã de Moisés, pegou o tamborim, e todo o povo cantou e dançou de alegria!');

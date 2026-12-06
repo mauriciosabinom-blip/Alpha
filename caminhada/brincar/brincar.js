@@ -584,7 +584,7 @@ async function scenePasto(tk) {
 async function sceneTenda(tk) {
   ground = { top: 600, bottom: 700 };
   const saul = new Item(IMG + 'obj_saul.webp', { x: 1330, y: 672, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); VOICE.line('Use a minha armadura!'); } });
-  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 930, y: 630, ...sized('soldadoisrael', 250), drag: false, z: -50 });
+  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 930, y: 630, ...sized('soldadoisrael', 300), drag: false, z: -50 });
   makeDavi(260, 680, 270);
   const worn = new Set(); let phase = 'walk';
   const pieces = {
@@ -682,8 +682,8 @@ async function sceneRiacho(tk) {
 async function sceneVale(tk) {
   ground = { top: 610, bottom: 690 };
   walkMax = () => gol ? gol.x - 520 : WW - 60;
-  const isr = [new Item(IMG + 'obj_soldadoisrael.webp', { x: 90, y: 600, ...sized('soldadoisrael', 190), drag: false }), new Item(IMG + 'obj_soldadoisrael.webp', { x: 200, y: 585, ...sized('soldadoisrael', 170), drag: false })];
-  const fil = new Item(IMG + 'obj_soldado.webp', { x: 2000, y: 600, ...sized('soldado', 200), drag: false });
+  const isr = [new Item(IMG + 'obj_soldadoisrael.webp', { x: 90, y: 600, ...sized('soldadoisrael', 240), drag: false }), new Item(IMG + 'obj_soldadoisrael.webp', { x: 200, y: 585, ...sized('soldadoisrael', 215), drag: false })];
+  const fil = new Item(IMG + 'obj_soldado.webp', { x: 2000, y: 600, ...sized('soldado', 255), drag: false });
   fil.el.style.transform = 'scaleX(-1)';
   makeDavi(330, 670, 250);
   var gol = new Puppet('golias', { x: 1720, y: 655, h: 470 });

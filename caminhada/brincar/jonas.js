@@ -9,7 +9,9 @@ window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['barco', 'caixa', 'jarro', '
 
 // barco (fração da imagem obj_barco): altura do convés e faixa do convés (x0, x1)
 const BARCO = { deck: .70, x0: .28, x1: .72 }; // obj_barco.webp 921x618: convés em y≈470, livre de x≈250 a 670
-const POVO = [['povo1', 250], ['povo2', 235], ['povo3', 205], ['povo4', 245]];
+// Tamanho do povo (obj_povo1..4) igual em todas as histórias: topo da cabeça do adulto ~ altura do herói (290); povo3 é o menino.
+var POVO_TAM = [['povo1', 330], ['povo2', 305], ['povo3', 215], ['povo4', 320]];
+const POVO = POVO_TAM;
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jonas: {
@@ -51,8 +53,8 @@ async function scenePorto(tk) {
   const SHIP = { x: 2020, y: 655 }, CAIS = 1660; // cais de madeira até ~CAIS; depois é mar
   const barco = barcoAt(SHIP.x, SHIP.y, 760, -150);
   TICKERS.push(now => { barco.el.style.translate = `0 ${(Math.sin(now / 700) * 4).toFixed(1)}px`; });
-  const mar1 = pessoa('marinheiro', 230, deckX(barco, .55), deckY(barco) + 4, { z: 5 });
-  const mar2 = pessoa('marinheiro2', 235, CAIS - 80, 640);
+  const mar1 = pessoa('marinheiro', 285, deckX(barco, .55), deckY(barco) + 4, { z: 5 });
+  const mar2 = pessoa('marinheiro2', 300, CAIS - 80, 640);
   for (const m of [mar1, mar2]) m.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, ['Ôô, marujo!', 'Vamos zarpar!', 'Carga no barco!'][Math.floor(Math.random() * 3)]); };
   makeJonas(300, 650);
   walkMax = () => CAIS - 30;
@@ -108,7 +110,7 @@ async function sceneTempestade(tk) {
   const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
   const rs = chuvaSom(); CLEANUP.push(() => rs.stop());
   const jonas = new Puppet('jonas', { x: deckX(barco, .72), y: deckY(barco) + 6, h: 170, z: 250 }); jonas.flip = -1;
-  const mari = pessoa('marinheiro', 175, deckX(barco, .28), deckY(barco) + 6, { z: 250 });
+  const mari = pessoa('marinheiro', 167, deckX(barco, .28), deckY(barco) + 6, { z: 250 });
   let ang = 0, bob = 0, forca = 1, raio = performance.now() + 2000, raios = true;
   // carga no convés: balança junto com o barco
   const CARGA = [['caixa', 62, .08], ['jarro', 74, .2], ['saco', 58, .33], ['caixa', 62, .46], ['jarro', 74, .58]];

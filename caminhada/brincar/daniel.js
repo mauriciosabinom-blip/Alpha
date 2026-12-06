@@ -58,8 +58,8 @@ function tinta(cor) { const e = div('', fxl); Object.assign(e.style, { position:
 async function scenePalacio(tk) {
   sfxDaniel(); ground = { top: 590, bottom: 690 };
   const REI = { x: 1950, y: 645 };
-  const rei = gente('rei', 280, REI.x, REI.y); rei.onTap = reiDiz;
-  const of1 = gente('oficial1', 245, 2190, 625), of2 = gente('oficial2', 240, 2290, 668);
+  const rei = gente('rei', 340, REI.x, REI.y); rei.onTap = reiDiz;
+  const of1 = gente('oficial1', 325, 2190, 625), of2 = gente('oficial2', 320, 2290, 668);
   for (const o of [of1, of2]) o.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Hmpf!', 'Esse Daniel...', 'Grrr!'])); };
   makeDaniel(300, 650); walkMax = () => REI.x - 130; davi.onTap = danielDiz;
   let entregues = 0, levando = 0, fase = 'intro', entregando = false;
@@ -137,7 +137,7 @@ async function sceneJanela(tk) {
   };
   async function espioes() {
     count(''); await wait(500); if (!alive(tk)) return;
-    const of1 = gente('oficial1', 230, WW + 150, 640), of2 = gente('oficial2', 225, WW + 260, 665);
+    const of1 = gente('oficial1', 305, WW + 150, 640), of2 = gente('oficial2', 300, WW + 260, 665);
     await Promise.all([of1.flyTo(JX + 330, 640, 900, 20), of2.flyTo(JX + 450, 665, 1000, 20)]); if (!alive(tk)) return;
     hop(of1); fala(of1, 'Peguei! Ele está orando!'); await wait(1300); hop(of2); fala(of2, 'Vamos contar ao rei!');
     await narrate('Os chefes invejosos espiaram e viram Daniel orando. Correram contar ao rei! O rei ficou muito triste, porque gostava do Daniel, mas a lei não podia ser mudada.');
@@ -175,7 +175,7 @@ async function sceneCova(tk) {
   async function anjoVem() {
     const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: (CX - 220) + 'px', top: 0, width: '440px', height: '716px', background: 'linear-gradient(#fff8d0cc, #fff8d000)', opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none', zIndex: 4700 }); CLEANUP.push(() => luz.remove());
     requestAnimationFrame(() => luz.style.opacity = 1); SFX.play('anjo');
-    const anjo = gente('anjo', 250, CX + 120, -40, { drag: true, z: 900 }); anjo.el.classList.add('glow');
+    const anjo = gente('anjo', 290, CX + 120, -40, { drag: true, z: 900 }); anjo.el.classList.add('glow');
     await anjo.flyTo(CX + 150, 520, 1400, -40); if (!alive(tk)) return; sparkle(anjo.x, anjo.y - 120, 10);
     TICKERS.push(now => { if (!anjo.dragging) anjo.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
     anjo.onTap = it => { SFX.play('anjo'); sparkle(it.x, it.y - 120, 6); };
@@ -212,7 +212,7 @@ async function sceneManha(tk) {
   camMode = clamp(HX - W * .55, 0, WW - W);
   const borda = new Item(BORDA, { x: HX, y: HY + 170, w: 340, h: 200, drag: false, z: 120 }); borda.el.style.pointerEvents = 'none';
   const pedra = gente('pedrona', 230, HX, HY + 12, { drag: false, z: 200 });
-  const rei = gente('rei', 270, 300, 650); rei.onTap = reiDiz;
+  const rei = gente('rei', 328, 300, 650); rei.onTap = reiDiz;
   let fase = 'intro', puxou = 0, corda = null;
   pedra.onTap = it => { SFX.play('pedra'); shakeP(it); };
   const shakeP = it => it.el.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 300 });
@@ -257,8 +257,8 @@ async function sceneManha(tk) {
 async function sceneDecreto(tk) {
   sfxDaniel(); ground = { top: 590, bottom: 690 };
   makeDaniel(260, 650); davi.onTap = danielDiz; walkMax = () => 1960; // não encosta no rei (x 2150)
-  const rei = gente('rei', 280, 2150, 640); rei.onTap = reiDiz;
-  const POS = [[650, 640], [1020, 615], [1400, 662], [1780, 628]], POVO = [['povo1', 268], ['povo2', 255], ['povo3', 200], ['povo4', 262]]; // mesmo tamanho do povo do Moisés: adultos ~ Daniel (290), povo3 é o menino
+  const rei = gente('rei', 340, 2150, 640); rei.onTap = reiDiz;
+  const POS = [[650, 640], [1020, 615], [1400, 662], [1780, 628]], POVO = POVO_TAM; // tamanhos únicos no brincar.js (topo da cabeça do adulto ~ altura do herói)
   let ouviram = 0;
   const povo = POVO.map(([img, h], i) => { const p = gente(img, h, POS[i][0], POS[i][1]); p.ouviu = false; return p; });
   async function conta(p) {
