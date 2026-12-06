@@ -81,7 +81,8 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 #rotate { display: none; z-index: 9500; }
 #rotate .rot { font-size: 70px; animation: rot 1.6s ease-in-out infinite; }
 @keyframes rot { 0%,30% { rotate: 0deg } 60%,100% { rotate: -90deg } }
-@media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+@media (max-aspect-ratio: 21/20) { #rotate { display: flex; } } /* qualquer tela em pé (celular, iPad, tablet) */
+.cover > .card { zoom: var(--ui, 1); }
 
 /* tela de entrada World Bible */
 #start { background: radial-gradient(circle at 30% 40%, #8fd3ff, #3b7fd0 70%, #16233f); }

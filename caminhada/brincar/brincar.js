@@ -14,22 +14,34 @@ const BGL = { far: $('#bgfar'), mid: $('#bgmid'), near: $('#bgnear') };
 const IMG = 'img/';
 let SC = 1, OX = 0, OY = 0;
 
-/* ---------- tela: encaixa o palco 960x716 em qualquer tela (sempre deitado) ---------- */
-let VT = 0; // topo visível do palco (celular deitado: corta um pouco do céu para a cena ficar maior)
+/* ---------- tela: encaixa o palco em QUALQUER tela deitada (celular, tablet/iPad, notebook, monitor largo) ----------
+   O palco tem altura fixa H=716; a largura visível W se adapta (760..1500) ao formato da tela:
+   - bem largo (celular deitado, >= ~16:9.5): enche a largura, corta até 20% do céu;
+   - 16:10 / 3:2 / 4:3 (notebook, iPad deitado): W=960 e corta só um pouco do céu;
+   - mais quadrado (iPad em tela dividida, janela estreita): enche a altura e mostra menos dos lados.
+   Em pé (retrato) aparece o aviso "gire a tela". */
+let VT = 0; // topo visível do palco (corta um pouco do céu quando precisa)
 function fit() {
-  // preenche a altura (cortando até 20% do céu) e alarga a área visível até a largura da tela — sem faixas dos lados
-  SC = Math.min(innerWidth / 960, innerHeight / (H * .8));
-  W = Math.round(Math.min(1500, Math.max(960, innerWidth / SC)));
+  const iw = innerWidth, ih = innerHeight, asp = iw / ih;
+  if (asp >= 960 / (H * .8)) SC = ih / (H * .8);
+  else if (asp >= 960 / H) SC = iw / 960;
+  else SC = Math.min(ih / H, iw / 760);
+  W = Math.round(Math.min(1500, Math.max(760, iw / SC)));
   stage.style.width = hud.style.width = W + 'px';
-  stage.style.borderRadius = W > 960 ? '0' : '';
-  OX = (innerWidth - W * SC) / 2;
-  OY = innerHeight >= H * SC ? (innerHeight - H * SC) / 2 : innerHeight - H * SC;
+  stage.style.borderRadius = W * SC >= iw - 2 ? '0' : '';
+  OX = (iw - W * SC) / 2;
+  OY = ih >= H * SC ? (ih - H * SC) / 2 : ih - H * SC;
   VT = Math.max(0, -OY / SC);
   stage.style.transform = `translate(${OX}px,${OY}px) scale(${SC})`;
   hud.style.height = (H - VT) + 'px';
   hud.style.transform = `translate(${OX}px,${Math.max(0, OY)}px) scale(${SC})`;
+  // cartões (entrada, fim, gire a tela): crescem em tela grande, encolhem em tela pequena
+  document.documentElement.style.setProperty('--ui', Math.max(.7, Math.min(1.8, iw / 900, ih / 560)).toFixed(3));
 }
 addEventListener('resize', fit); fit();
+// iPad/iPhone: ao girar, o tamanho novo às vezes só chega depois do evento
+addEventListener('orientationchange', () => { for (const t of [100, 350, 800]) setTimeout(() => { fit(); dispatchEvent(new Event('fitou')); }, t); });
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 
 /* ---------- câmera ---------- */
 let WW = W, camX = 0, camT = 0, camMode = 'davi';
