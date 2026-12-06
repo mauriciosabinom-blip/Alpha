@@ -45,20 +45,7 @@ function tempestadeSom() { // vento uivando + ondas batendo no casco
   return { stop: () => { clearInterval(v); clearInterval(o); } };
 }
 
-const TUBARAO_BOCA = [.06, .56]; // ponto da boca (fração do desenho obj_tubarao, que olha p/ a esquerda)
-// boca do peixe (obj_peixe 1312x522, virado p/ esquerda): a mandíbula de baixo é a mesma imagem recortada, girando na dobradiça
-function bocaPeixe(it) {
-  const P = pts => 'polygon(' + pts.map(([x, y]) => `${(x / 13.12).toFixed(2)}% ${(y / 5.22).toFixed(2)}%`).join(',') + ')';
-  const LAB = [[0, 324], [25, 347], [75, 357], [150, 367], [225, 367], [300, 352], [350, 332], [400, 307]]; // lábio (um pouco abaixo do contorno)
-  const src = it.el.style.backgroundImage; it.el.style.backgroundImage = 'none';
-  const cam = cls => { const d = div('', it.el); Object.assign(d.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', backgroundImage: src, backgroundSize: '100% 100%' }); return d; };
-  const dentro = div('', it.el); Object.assign(dentro.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', background: 'radial-gradient(ellipse at 22% 72%, #e0707f 0 9%, #8e2a3c 10% 30%, #5a1624 31%)', clipPath: P([[20, 335], [400, 312], [410, 385], [220, 412], [80, 393], [40, 370]]) });
-  const cima = cam(); cima.style.clipPath = P([[0, 0], [1312, 0], [1312, 522], [430, 522], ...LAB.slice().reverse()]);
-  const baixo = cam(); baixo.style.clipPath = P([...LAB, [430, 522], [0, 522]]); baixo.style.transformOrigin = `${400 / 13.12}% ${307 / 5.22}%`;
-  let ang = 0;
-  return { abre: async (k, ms) => { const a0 = ang, t0 = performance.now(); while (true) { const q = Math.min(1, (performance.now() - t0) / ms); ang = a0 + (k - a0) * q; baixo.style.rotate = (-34 * ang).toFixed(2) + 'deg'; if (q >= 1) break; await new Promise(requestAnimationFrame); } } };
-}
-
+const TUBARAO_BOCA = [.10, .70]; // ponto da boca (fração do desenho obj_tubarao, que olha p/ a esquerda)
 /* ---------- ajudantes ---------- */
 function barcoAt(x, y, w = 700, z = -200) { // x = centro, y = linha d'água (base do casco)
   const h = Math.round(w * SIZES.barco[1] / SIZES.barco[0]);
@@ -184,15 +171,15 @@ async function sceneTempestade(tk) {
     const socorro = setInterval(() => { if (boiando) { jonas.play(waveR, 1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
     await wait(500); jonas.say('Socorro!', 1600); jonas.play(waveR, 1200); await wait(1200); if (!alive(tk)) return;
     // 3) a sombra do grande peixe (tubarão-baleia) chega por baixo d'água
-    const SW = 660, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
-    const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 95 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
-    Object.assign(sombra.el.style, { filter: 'brightness(0) blur(2px)', opacity: .32, zIndex: 710 });
+    const SW = 760, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
+    const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 75 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
+    Object.assign(sombra.el.style, { filter: 'brightness(0) blur(2px)', opacity: .45, zIndex: 710 });
     let sombraNada = true;
     TICKERS.push(now => { if (!sombraNada) return; sombra.el.style.zIndex = 710; sombra.el.style.translate = `0 ${(Math.sin(now / 600) * 8).toFixed(1)}px`; });
     const fala = narrate('Mas Deus não abandonou Jonas: ele mandou um peixe enorme!');
     await sombra.flyTo(LX + 260, sombra.y, 2600, 0); if (!alive(tk)) return;
     await fala; if (!alive(tk)) return;
-    let piscaS = true; TICKERS.push(now => { if (piscaS) sombra.el.style.opacity = (.34 + Math.sin(now / 260) * .12).toFixed(2); }); // pulsa: dá pra tocar
+    let piscaS = true; TICKERS.push(now => { if (piscaS) sombra.el.style.opacity = (.5 + Math.sin(now / 260) * .12).toFixed(2); }); // pulsa: dá pra tocar
     let foi = false;
     sombra.onTap = async it => {
       if (foi) return; foi = true; count(''); sombraNada = false; piscaS = false;
@@ -279,7 +266,7 @@ async function sceneBarriga(tk) {
 /* ---------- 4. O GRANDE PEIXE (nada até a praia e põe o Jonas na areia) ---------- */
 async function scenePeixe(tk) {
   sfxJonas(); davi = null; const PRAIA = WW - 420;
-  const PX = sized('peixe', 260), peixe = new Item(IMG + 'obj_peixe.webp', { x: 380, y: 470, ...PX, drag: false, z: 600 });
+  const PX = sized('tubarao', 250), peixe = new Item(IMG + 'obj_tubarao.webp', { x: 380, y: 470, ...PX, drag: false, z: 600 });
   peixe.el.style.transform = 'scaleX(-1)'; // a imagem olha para a esquerda; aqui nada para a direita
   const alvo = { x: peixe.x, y: peixe.y }; let nadando = false, chegou = false, segue = true;
   TICKERS.push(now => {
