@@ -37,6 +37,8 @@ const ELENCO = {
       'Toque no Davi para ele girar a funda!',
       'A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.',
       'Com Deus, a coragem não depende do tamanho.',
+      'Escolha uma história para brincar!',
+      'A Arca de Noé: essa história vem em breve!', 'O Nascimento de Jesus: essa história vem em breve!', 'Jonas e a Baleia: essa história vem em breve!', 'Daniel e os Leões: essa história vem em breve!', 'Moisés e o Mar Vermelho: essa história vem em breve!',
     ],
   },
   davi: {

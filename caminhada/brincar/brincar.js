@@ -98,7 +98,7 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=2').then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=3').then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
@@ -753,7 +753,27 @@ async function sceneVale(tk) {
   ]);
   makeDots(); requestAnimationFrame(loop);
   BG.build('pasto', 2400, W, BGL, BGIMG.pasto); world.style.width = '2400px';
-  $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } goScene(0); };
+  // MAPA DO MUNDINHO (World Bible): cada lugar é uma história; por enquanto só Davi e Golias está pronta
+  const MAPA = { img: 'mapa.webp?v=1', w: 1376, h: 768, lugares: [
+    { nome: 'Davi e Golias', x: .5, y: .46, ok: true, w: 24 },
+    { nome: 'A Arca de Noé', x: .28, y: .23 },
+    { nome: 'O Nascimento de Jesus', x: .76, y: .27 },
+    { nome: 'Jonas e a Baleia', x: .18, y: .77 },
+    { nome: 'Daniel e os Leões', x: .52, y: .76 },
+    { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68 } ] };
+  const mapa = $('#mapa'), mapimg = $('#mapimg');
+  mapimg.style.backgroundImage = 'url(' + IMG + MAPA.img + ')';
+  for (const L of MAPA.lugares) { const b = document.createElement('button'); b.className = 'lugar' + (L.ok ? ' ok' : ''); b.style.left = L.x * 100 + '%'; b.style.top = L.y * 100 + '%'; if (L.w) b.style.width = L.w + '%';
+    b.innerHTML = '<span>' + (L.ok ? '▶ ' : '🔒 ') + L.nome + '</span>';
+    b.onclick = e => { e.stopPropagation(); SFX.unlock();
+      if (L.ok) { SFX.play('pop'); mapa.hidden = true; walkMax = () => WW - 60; goScene(0); return; }
+      SFX.play('pop'); b.classList.remove('nao'); void b.offsetWidth; b.classList.add('nao'); VOICE.say(L.nome + ': essa história vem em breve!'); };
+    mapimg.appendChild(b); }
+  const fitMapa = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(Math.max(a, c), Math.min(a, c) * 1.12); /* quase inteiro: corta só um pouco das nuvens */ Object.assign(mapimg.style, { width: MAPA.w * s + 'px', height: MAPA.h * s + 'px' }); };
+  addEventListener('resize', fitMapa); fitMapa();
+  const abreMapa = () => { $('#end').hidden = true; mapa.hidden = false; fitMapa(); VOICE.say('Escolha uma história para brincar!'); };
+  $('#tomap').onclick = abreMapa;
+  $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } abreMapa(); };
   $('#again').onclick = () => { $('#end').hidden = true; walkMax = () => WW - 60; goScene(0); };
   const q = new URLSearchParams(location.search).get('cena'); if (q) { $('#start').hidden = true; goScene(+q); }
 })();
