@@ -150,15 +150,50 @@ function separar(pcm, destinos, textos, nome) {
   return true;
 }
 
+// LOTE=n: grava só as falas que FALTAM, n por pedido (rende n vezes mais com a mesma cota), cortando só nas pausas LONGAS
+// (a voz é instruída a dar ~3s entre falas). Confere cada pedaço: duração proporcional ao texto; se não bater, descarta o lote
+// inteiro (fica para o próximo dia) — nunca salva voz trocada.
+function separarLongas(pcm, destinos, textos) {
+  const p = path.join(TMP, 'brincar_lote.pcm'), w = path.join(TMP, 'brincar_lote.wav'); fs.writeFileSync(p, pcm);
+  execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
+  const precisa = destinos.length - 1, r = silencios(w).filter(x => x.d >= .9).sort((a, b) => b.d - a.d);
+  if (r.length < precisa) { console.log(`  só ${r.length} pausas longas, precisava de ${precisa}`); return false; }
+  const total = +execFileSync(FP, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', w]).toString().trim();
+  const pz = r.slice(0, precisa).sort((a, b) => a.ini - b.ini); // corta na BORDA das pausas (com folguinha), não no meio
+  const ini = [0, ...pz.map(x => Math.max(0, x.ini + x.d - .12))], fim = [...pz.map(x => x.ini + .18), total];
+  const taxa = textos.map((t, i) => (fim[i] - ini[i]) / (t.length + 12)), med = taxa.slice().sort((a, b) => a - b)[Math.floor(taxa.length / 2)];
+  if (taxa.some(x => x < med * .45 || x > med * 2.2)) { console.log('  cortes não batem com o tamanho das falas: ' + taxa.map(x => x.toFixed(3)).join(' ')); return false; }
+  destinos.forEach((d, i) => execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-ss', String(ini[i]), '-to', String(fim[i]), '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', d]));
+  return true;
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 const SO = process.argv.slice(2);
 const mapa = {};
+let semCota = false; // cota do dia acabou: para de pedir, mas SEMPRE regrava o falas.json no fim (senão o que já gravou não toca no jogo)
 for (const [quem, e] of Object.entries(ELENCO)) {
   const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), t]);
   const falta = itens.filter(([a]) => !fs.existsSync(a));
-  if ((!SO.length || SO.includes(quem)) && falta.length && (process.env.UMA || (falta.length <= 4 && falta.length < itens.length))) { // poucas novas: uma por pedido, sem cortar
+  const LOTE = +process.env.LOTE || 0;
+  if (semCota) { } else if ((!SO.length || SO.includes(quem)) && falta.length && LOTE > 1) {
+    for (let k = 0; k < falta.length && !semCota; k += LOTE) {
+      const pedaco = falta.slice(k, k + LOTE), dests = pedaco.map(([a]) => a), textos = pedaco.map(([, t]) => t);
+      let ok = false;
+      for (let tent = 0; tent < 2 && !ok; tent++) {
+        let pcm; try { pcm = await falar(e.estilo + (pedaco.length > 1 ? ' Leia cada fala abaixo separadamente. Entre uma fala e a próxima, faça uma pausa LONGA de uns três segundos em silêncio total; dentro da mesma fala, só pausas curtas.' : ''), e.voz, textos.join('\n\n')); }
+        catch (err) { if (/cota do dia/.test(err.message)) { console.log('⏸ cota do dia acabou — o resto fica para amanhã'); semCota = true; break; } throw err; }
+        if (pedaco.length === 1) { const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, pcm); execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]); execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', dests[0]]); ok = true; }
+        else ok = separarLongas(pcm, dests, textos);
+        if (!ok) await dorme(6000);
+      }
+      if (ok) pedaco.forEach(([a, t]) => console.log('✓', path.basename(a), t)); else if (!semCota) console.log(`✗ ${quem}: lote de ${pedaco.length} descartado (fica para depois)`);
+      await dorme(4000);
+    }
+  } else if ((!SO.length || SO.includes(quem)) && falta.length && (process.env.UMA || (falta.length <= 4 && falta.length < itens.length))) { // poucas novas: uma por pedido, sem cortar
     for (const [a, t] of falta) {
-      const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, await falar(e.estilo, e.voz, t));
+      const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav');
+      let pcm; try { pcm = await falar(e.estilo, e.voz, t); } catch (err) { if (/cota do dia/.test(err.message)) { console.log('⏸ cota do dia acabou — o resto fica para amanhã'); semCota = true; break; } throw err; }
+      fs.writeFileSync(p, pcm);
       execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
       execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', a]); console.log('✓', path.basename(a), t); await dorme(4000);
     }
@@ -176,3 +211,5 @@ for (const [quem, e] of Object.entries(ELENCO)) {
 }
 fs.writeFileSync(path.join(OUT, 'falas.json'), JSON.stringify(mapa, null, 1));
 console.log(`falas.json: ${Object.keys(mapa).length} falas com voz`);
+const faltam = Object.entries(ELENCO).reduce((n, [q, e]) => n + e.falas.filter((t, i) => !fs.existsSync(path.join(OUT, `${q}_${i + 1}.mp3`))).length, 0);
+console.log(`faltam gravar: ${faltam} falas`);
