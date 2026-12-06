@@ -255,6 +255,23 @@
      378
     ]
    ]
+  },
+  "orar": {
+   "src": "daniel_pose_orar.webp",
+   "w": 292,
+   "h": 546,
+   "ax": 150,
+   "ay": 546,
+   "frames": 3,
+   "v": 1432
+  },
+  "andarPergaminhos": {
+   "src": "daniel_andarPergaminhos.webp",
+   "w": 225,
+   "h": 550,
+   "ax": 113,
+   "ay": 548,
+   "frames": 5
   }
  },
  "moises": {

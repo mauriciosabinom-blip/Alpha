@@ -39,7 +39,14 @@ const fala = (it, t) => { bubbleAt(it, t); VOICE.line(t); };
 const sorteia = a => a[Math.floor(Math.random() * a.length)];
 const danielDiz = () => { SFX.play('pop'); davi.say(sorteia(['Eu sou o Daniel!', 'Eu amo a Deus!', 'Eu oro todos os dias!'])); };
 const reiDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou o rei Dario!', 'Daniel é meu melhor ajudante!', 'Que bom trabalho!'])); };
-const orar = (k) => ({ upperL: 150, upperR: -150, foreL: 35, foreR: -35, head: 6 * Math.sin(k * Math.PI) });
+// oração com as poses prontas do Gemini (img/daniel_pose_orar.webp): 0 em pé de mãos juntas, 1 um joelho no chão, 2 ajoelhado
+async function oracao(ms, tk) {
+  davi.walk = null; davi.walkKey = null; davi.walkSprite(false); davi.setPose('orar');
+  for (const q of [0, 1, 2]) { davi.poseFrame(q); await wait(230); if (!alive(tk)) return; }
+  await wait(ms); if (!alive(tk)) return;
+  for (const q of [1, 0]) { davi.poseFrame(q); await wait(200); if (!alive(tk)) return; }
+  davi.setPose(null);
+}
 // janela (fechada / aberta para Jerusalém)
 const JAN_F = svgUrl(`viewBox="0 0 260 300"><rect x="8" y="8" width="244" height="284" rx="14" fill="#8a5a32" stroke="#3b2616" stroke-width="8"/><rect x="26" y="26" width="100" height="248" fill="#c8955c" stroke="#3b2616" stroke-width="6"/><rect x="134" y="26" width="100" height="248" fill="#c8955c" stroke="#3b2616" stroke-width="6"/><path stroke="#8a5a32" stroke-width="5" d="M40,70h72M40,120h72M40,170h72M40,220h72M148,70h72M148,120h72M148,170h72M148,220h72"/><circle cx="116" cy="150" r="7" fill="#ffd35c" stroke="#3b2616" stroke-width="3"/><circle cx="144" cy="150" r="7" fill="#ffd35c" stroke="#3b2616" stroke-width="3"/>`);
 const JAN_A = svgUrl(`viewBox="0 0 260 300"><rect x="8" y="8" width="244" height="284" rx="14" fill="#8a5a32" stroke="#3b2616" stroke-width="8"/><rect x="26" y="26" width="208" height="248" fill="#a6dcf4"/><path fill="#e9d29a" stroke="#3b2616" stroke-width="4" d="M26,274 L26,200 Q90,180 130,196 T234,190 L234,274Z"/><g fill="#f2e3c0" stroke="#3b2616" stroke-width="4"><rect x="70" y="160" width="40" height="40"/><rect x="112" y="140" width="50" height="60"/><rect x="164" y="166" width="34" height="34"/><path d="M112,140 L137,118 L162,140Z" fill="#ffd35c"/></g><g fill="#fff6c8" opacity=".55"><path d="M130,26 L60,274 L90,274Z"/><path d="M130,26 L170,274 L200,274Z"/></g><rect x="-2" y="18" width="30" height="264" fill="#c8955c" stroke="#3b2616" stroke-width="6"/><rect x="232" y="18" width="30" height="264" fill="#c8955c" stroke="#3b2616" stroke-width="6"/>`);
@@ -55,22 +62,38 @@ async function scenePalacio(tk) {
   const of1 = gente('oficial1', 245, 2190, 625), of2 = gente('oficial2', 240, 2290, 668);
   for (const o of [of1, of2]) o.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Hmpf!', 'Esse Daniel...', 'Grrr!'])); };
   makeDaniel(300, 650); walkMax = () => REI.x - 130; davi.onTap = danielDiz;
-  let entregues = 0, fase = 'intro';
+  let entregues = 0, levando = 0, fase = 'intro', entregando = false;
+  // o Daniel PEGA os pergaminhos (passando por eles, tocando neles ou arrastando até ele) e anda com todos no braço
+  // (folha "andarPergaminhos" do Gemini); com os 3, leva até o rei de uma vez.
   const pergs = [[1250, 625], [1430, 600], [1610, 640]].map(([x, y]) => {
     const p = new Item(IMG + 'obj_pergaminho.webp', { x, y, ...sized('pergaminho', 64) }); p.el.classList.add('glow');
-    p.onTap = it => { if (fase === 'levar' && Math.abs(davi.x - it.x) < 320) entrega(it); else { SFX.play('pop'); hop(it); } };
-    p.onDrop = (it, pt) => { if (fase === 'levar' && pt.x > REI.x - 300) entrega(it); else { it.y = clamp(it.y, 595, 645); it.place(); } };
+    p.onTap = it => { if (fase !== 'levar') { SFX.play('pop'); hop(it); return; } davi.walkTo(it.x - 40, clamp(it.y + 20, ground.top, 680)); };
+    p.onDrop = (it, pt) => { if (fase === 'levar' && overPup(davi, pt, 60)) pega(it); else { it.y = clamp(it.y, 595, 645); it.place(); } };
     return p;
   });
-  async function entrega(it) {
-    if (it.got) return; it.got = true; it.drag = false; it.el.classList.remove('glow');
-    if (Math.abs(davi.x - it.x) < 320 && !it.dragging) { davi.walk = null; davi.say('Eu levo!', 900); }
-    await it.flyTo(rei.x - 70, rei.y - 150, 700, 120); it.remove(); if (!alive(tk)) return;
-    entregues++; count(`${entregues}/3`); hop(rei); SFX.play('c' + (entregues + 1));
-    fala(rei, ['Obrigado, Daniel!', 'Muito bem!', 'Excelente trabalho!'][entregues - 1]);
-    if (entregues === 3) fim();
+  function pega(it) {
+    if (it.got) return; it.got = true; it.drag = false; it.el.classList.remove('glow'); it.remove();
+    levando++; count(`${levando}/3`); SFX.play('c' + (levando + 1)); davi.walkKey = 'andarPergaminhos';
+    davi.say(['Eu levo!', 'Mais um pergaminho!', 'Peguei todos!'][levando - 1], 1100);
+    if (levando === 3) mission('Agora leve todos os pergaminhos até o rei!');
   }
-  arrowTo = () => { const p = pergs.find(p => !p.got); return p ? p.x : null; };
+  TICKERS.push(() => {
+    if (!davi || fase !== 'levar') return;
+    for (const p of pergs) if (!p.got && !p.dragging && Math.abs(p.x - davi.x) < 90 && Math.abs(p.y - davi.y) < 90) pega(p);
+    if (levando === 3 && !entregando && davi.x >= walkMax() - 40) entrega();
+  });
+  async function entrega() {
+    entregando = true; davi.walk = null; await wait(250); if (!alive(tk)) return;
+    davi.walkKey = null; davi.walkSprite(false); davi.say('Aqui estão, meu rei!', 1300);
+    for (let k = 0; k < 3; k++) {
+      const it = new Item(IMG + 'obj_pergaminho.webp', { x: davi.x + 40, y: davi.y - 120, ...sized('pergaminho', 64), drag: false });
+      await it.flyTo(rei.x - 70, rei.y - 150, 600, 90); it.remove(); if (!alive(tk)) return;
+      entregues++; count(`${entregues}/3`); hop(rei); SFX.play('c' + (entregues + 1));
+      fala(rei, ['Obrigado, Daniel!', 'Muito bem!', 'Excelente trabalho!'][entregues - 1]); await wait(700); if (!alive(tk)) return;
+    }
+    fim();
+  }
+  arrowTo = () => { const p = pergs.find(p => !p.got); return p ? p.x : (fase === 'levar' && !entregando ? REI.x - 160 : null); };
   async function fim() {
     fase = 'fim'; arrowTo = null; count(''); await wait(900); if (!alive(tk)) return;
     sparkle(rei.x, rei.y - 240, 8); fala(rei, 'Você vai cuidar do meu reino!');
@@ -85,7 +108,7 @@ async function scenePalacio(tk) {
   davi.play(waveR, 1600);
   await narrate('Daniel era um jovem que amava a Deus. Ele morava na Babilônia e trabalhava no palácio do rei Dario. Daniel fazia tudo com capricho e honestidade.');
   if (!alive(tk) || fase !== 'intro') return; fase = 'levar'; count('0/3');
-  await mission('Ajude o Daniel a levar os pergaminhos até o rei: arraste até o rei, ou toque neles com o Daniel pertinho.');
+  await mission('Passe com o Daniel pelos pergaminhos para ele pegar todos, e depois leve tudo até o rei!');
 }
 
 /* ---------- 2. A JANELA (Daniel continua orando três vezes por dia) ---------- */
@@ -106,8 +129,8 @@ async function sceneJanela(tk) {
     if (!aberta || ocupado || orou >= 3) return danielDiz();
     if (Math.abs(davi.x - JX) > 230) { davi.say('Vou até a janela!', 1200); davi.walkTo(JX - 60, 650); return; }
     ocupado = true; davi.walk = null; orou++; count(`${orou}/3`); arrowTo = null;
-    davi.say(reza[orou - 1], 1800); sparkle(JX, 280, 5); SFX.play('c' + (orou + 1));
-    await davi.play(orar, 1800); if (!alive(tk)) return;
+    davi.say(reza[orou - 1], 2200); sparkle(JX, 280, 5); SFX.play('c' + (orou + 1));
+    await oracao(1500, tk); if (!alive(tk)) return;
     tom.style.background = hora[orou - 1][0]; tom.style.opacity = hora[orou - 1][1];
     await narrate(['Daniel orou de manhã...', '... orou de tarde...', '... e orou de noite, como sempre fazia.'][orou - 1]);
     ocupado = false; if (orou === 3 && alive(tk)) espioes();
@@ -145,8 +168,8 @@ async function sceneCova(tk) {
   if (!alive(tk)) return; SFX.play('drop'); dust(davi.x, davi.y, 4); corda.fallTo(-40, 600).then(() => corda.remove());
   davi.onTap = async () => {
     if (fase !== 'orar') return danielDiz();
-    fase = 'anjo'; davi.walk = null; davi.say('Senhor, eu confio em ti!', 1800); SFX.play('c3');
-    await davi.play(orar, 1800); if (!alive(tk)) return;
+    fase = 'anjo'; davi.walk = null; davi.say('Senhor, eu confio em ti!', 2200); SFX.play('c3');
+    await oracao(1500, tk); if (!alive(tk)) return;
     davi.onTap = danielDiz; anjoVem();
   };
   async function anjoVem() {
