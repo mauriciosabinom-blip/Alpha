@@ -5,7 +5,7 @@
    O jogador é a variável davi (aqui, o Jonas, feito por makeJonas).
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['barco', 'caixa', 'jarro', 'saco', 'peixe', 'peixinho', 'peixinho2', 'marinheiro', 'marinheiro2', 'povo1', 'povo2', 'povo3', 'povo4']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['barco', 'caixa', 'jarro', 'saco', 'peixe', 'peixinho', 'peixinho2', 'marinheiro', 'marinheiro_medo', 'marinheiro2', 'povo1', 'povo2', 'povo3', 'povo4']);
 
 // barco (fração da imagem obj_barco): altura do convés e faixa do convés (x0, x1)
 const BARCO = { deck: .70, x0: .28, x1: .72 }; // obj_barco.webp 921x618: convés em y≈470, livre de x≈250 a 670
@@ -28,13 +28,21 @@ window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
 /* ---------- sons do mar ---------- */
 function sfxJonas() {
   if (typeof sfxArca === 'function') sfxArca(); // trovão, batida, etc.
-  if (SFX.fx.splash) return; const { tone, noise } = SFX;
+  if (SFX.fx.trovao) return; const { tone, noise } = SFX;
   Object.assign(SFX.fx, {
     splash: () => { noise(0, .5, .35, 900, .7); tone(300, 0, .25, 'sine', .12, 90); },
     gulp: () => { tone(220, 0, .18, 'sine', .3, 90); tone(160, .2, .25, 'sine', .3, 60); },
     bolha: () => { tone(700 + Math.random() * 500, 0, .09, 'sine', .14, 1400); },
+    trovao: () => { noise(0, .22, .55, 2600, .5); noise(.05, .5, .5, 700, .6); noise(.15, 2.8, .5, 110, .7); tone(48, .1, 2.4, 'sine', .35, 28); }, // estalo + ronco longo
+    onda: () => { noise(0, 1.3, .22, 500, .5); noise(.3, .9, .12, 1400, .6); },
     buzina: () => { tone(110, 0, .9, 'sawtooth', .08, 105); tone(165, 0, .9, 'sine', .1); },
   });
+}
+
+function tempestadeSom() { // vento uivando + ondas batendo no casco
+  const v = setInterval(() => { try { SFX.noise(0, 2.2, .09 + Math.random() * .06, 320 + Math.random() * 260, 3); } catch { } }, 1400);
+  const o = setInterval(() => { try { SFX.play('onda'); } catch { } }, 2600);
+  return { stop: () => { clearInterval(v); clearInterval(o); } };
 }
 
 /* ---------- ajudantes ---------- */
@@ -108,21 +116,24 @@ async function sceneTempestade(tk) {
   const barco = barcoAt(CX, NY, 900, 0);
   const mar = div('mar', layer); mar.style.width = WW + 'px'; mar.style.zIndex = 700;
   const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
-  const rs = chuvaSom(); CLEANUP.push(() => rs.stop());
-  const jonas = new Puppet('jonas', { x: deckX(barco, .72), y: deckY(barco) + 6, h: 170, z: 250 }); jonas.flip = -1;
-  const mari = pessoa('marinheiro', 167, deckX(barco, .28), deckY(barco) + 6, { z: 250 });
+  const rs = chuvaSom(), ts = tempestadeSom(); CLEANUP.push(() => { rs.stop(); ts.stop(); });
+  const frente = barcoAt(CX, NY, 900, 220); frente.el.style.clipPath = 'polygon(0 77.4%, 100% 77.4%, 100% 90%, 0 90%)'; // amurada da frente: cobre as pernas
+  const FUNDO = barco.h * .115, FUNDOC = barco.h * .095; // pés no meio do convés (não na amurada de trás)
+  const jonas = new Puppet('jonas', { x: deckX(barco, .78), y: deckY(barco) + FUNDO, h: 170, z: 250 }); jonas.flip = -1;
+  jonas.parts.head.style.backgroundImage = `url(${IMG}jonas_head_medo.webp?v=1)`; // na tempestade todo mundo está com medo
+  const mari = pessoa('marinheiro_medo', 172, deckX(barco, .3), deckY(barco) + FUNDO, { z: 250 });
   let ang = 0, bob = 0, forca = 1, raio = performance.now() + 2000, raios = true;
   // carga no convés: balança junto com o barco
-  const CARGA = [['caixa', 62, .08], ['jarro', 74, .2], ['saco', 58, .33], ['caixa', 62, .46], ['jarro', 74, .58]];
-  const cargas = CARGA.map(([img, h, f]) => { const c = new Item(IMG + 'obj_' + img + '.webp', { x: deckX(barco, f), y: deckY(barco) + 4, ...sized(img, h), z: 250 }); c.f = f; c.el.classList.add('glow'); return c; });
+  const CARGA = [['caixa', 62, .04], ['jarro', 74, .15], ['saco', 58, .45], ['caixa', 62, .57], ['jarro', 74, .67]]; // nenhuma atrás das pessoas (o saco ficava preso atrás do marinheiro)
+  const cargas = CARGA.map(([img, h, f]) => { const c = new Item(IMG + 'obj_' + img + '.webp', { x: deckX(barco, f), y: deckY(barco) + FUNDOC, ...sized(img, h), z: 320 }); c.f = f; c.el.classList.add('glow'); return c; });
   TICKERS.push(now => {
     const t = now / 1000; bob = Math.sin(t * 1.7) * 14 * forca; ang = Math.sin(t * 1.2) * 4.5 * forca;
-    barco.el.style.translate = `0 ${bob.toFixed(1)}px`; barco.el.style.rotate = ang.toFixed(2) + 'deg';
+    for (const b of [barco, frente]) { b.el.style.translate = `0 ${bob.toFixed(1)}px`; b.el.style.rotate = ang.toFixed(2) + 'deg'; }
     const rad = ang * Math.PI / 180, dy = x => (x - barco.x) * Math.sin(rad) + bob;
-    for (const c of cargas) if (!c.got && !c.dragging) { c.x = deckX(barco, c.f); c.y = deckY(barco) + 4 + dy(c.x); c.place(); }
-    mari.y = deckY(barco) + 6 + dy(mari.x); mari.place();
-    if (!jonas.gone) { jonas.y = deckY(barco) + 6 + dy(jonas.x); }
-    if (raios && now > raio) { raio = now + 4000 + Math.random() * 4500; flash(); SFX.play('thunder'); }
+    for (const c of cargas) if (!c.got && !c.dragging) { c.x = deckX(barco, c.f); c.y = deckY(barco) + FUNDOC + dy(c.x); c.place(); }
+    mari.y = deckY(barco) + FUNDO + dy(mari.x); mari.place();
+    if (!jonas.gone) { jonas.y = deckY(barco) + FUNDO + dy(jonas.x); }
+    if (raios && now > raio) { raio = now + 4000 + Math.random() * 4500; flash(); SFX.play('trovao'); }
   });
   let jogadas = 0;
   for (const c of cargas) {
@@ -147,7 +158,7 @@ async function sceneTempestade(tk) {
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 900); jonas.x = x0 + k * 260; jonas.y = y0 - Math.sin(k * Math.PI) * 120 + k * (NY + 60 - y0); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     splashAt(jonas.x, NY + 30); jonas.remove();
     // o mar se acalma
-    raios = false; rs.stop(); chuva.style.transition = 'opacity 2s'; chuva.style.opacity = '0';
+    raios = false; rs.stop(); ts.stop(); chuva.style.transition = 'opacity 2s'; chuva.style.opacity = '0';
     const t1 = performance.now(); TICKERS.push(now => { forca = Math.max(.15, 1 - (now - t1) / 2500); });
     for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.4) saturate(1.3)'; }
     CLEANUP.push(() => { for (const k of ['far', 'mid', 'near']) BGL[k].style.filter = ''; });
