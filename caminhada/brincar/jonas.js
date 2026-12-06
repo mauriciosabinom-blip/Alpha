@@ -45,6 +45,19 @@ function tempestadeSom() { // vento uivando + ondas batendo no casco
   return { stop: () => { clearInterval(v); clearInterval(o); } };
 }
 
+// boca do peixe (obj_peixe 1312x522, virado p/ esquerda): a mandíbula de baixo é a mesma imagem recortada, girando na dobradiça
+function bocaPeixe(it) {
+  const P = pts => 'polygon(' + pts.map(([x, y]) => `${(x / 13.12).toFixed(2)}% ${(y / 5.22).toFixed(2)}%`).join(',') + ')';
+  const LAB = [[0, 324], [25, 347], [75, 357], [150, 367], [225, 367], [300, 352], [350, 332], [400, 307]]; // lábio (um pouco abaixo do contorno)
+  const src = it.el.style.backgroundImage; it.el.style.backgroundImage = 'none';
+  const cam = cls => { const d = div('', it.el); Object.assign(d.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', backgroundImage: src, backgroundSize: '100% 100%' }); return d; };
+  const dentro = div('', it.el); Object.assign(dentro.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', background: 'radial-gradient(ellipse at 22% 72%, #e0707f 0 9%, #8e2a3c 10% 30%, #5a1624 31%)', clipPath: P([[20, 335], [400, 312], [410, 385], [220, 412], [80, 393], [40, 370]]) });
+  const cima = cam(); cima.style.clipPath = P([[0, 0], [1312, 0], [1312, 522], [430, 522], ...LAB.slice().reverse()]);
+  const baixo = cam(); baixo.style.clipPath = P([...LAB, [430, 522], [0, 522]]); baixo.style.transformOrigin = `${400 / 13.12}% ${307 / 5.22}%`;
+  let ang = 0;
+  return { abre: async (k, ms) => { const a0 = ang, t0 = performance.now(); while (true) { const q = Math.min(1, (performance.now() - t0) / ms); ang = a0 + (k - a0) * q; baixo.style.rotate = (-34 * ang).toFixed(2) + 'deg'; if (q >= 1) break; await new Promise(requestAnimationFrame); } } };
+}
+
 /* ---------- ajudantes ---------- */
 function barcoAt(x, y, w = 700, z = -200) { // x = centro, y = linha d'água (base do casco)
   const h = Math.round(w * SIZES.barco[1] / SIZES.barco[0]);
@@ -151,28 +164,38 @@ async function sceneTempestade(tk) {
   async function culpa() {
     count(''); await wait(600); if (!alive(tk)) return;
     jonas.say('A culpa é minha!', 1500);
-    await narrate('Mas a tempestade não parava. Então Jonas disse: a culpa é minha, eu fugi de Deus! Joguem-me no mar, e o mar vai se acalmar. Os marinheiros jogaram Jonas no mar...');
+    await narrate('Mas a tempestade não parava. Então Jonas disse: a culpa é minha, eu fugi de Deus! Joguem-me no mar, e o mar vai se acalmar.');
     if (!alive(tk)) return;
-    // Jonas cai no mar
-    jonas.gone = true; const x0 = jonas.x, y0 = jonas.y, t0 = performance.now();
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 900); jonas.x = x0 + k * 260; jonas.y = y0 - Math.sin(k * Math.PI) * 120 + k * (NY + 60 - y0); if (k >= 1) break; await new Promise(requestAnimationFrame); }
-    splashAt(jonas.x, NY + 30); jonas.remove();
-    // o mar se acalma
-    raios = false; rs.stop(); ts.stop(); chuva.style.transition = 'opacity 2s'; chuva.style.opacity = '0';
-    const t1 = performance.now(); TICKERS.push(now => { forca = Math.max(.15, 1 - (now - t1) / 2500); });
-    for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.4) saturate(1.3)'; }
-    CLEANUP.push(() => { for (const k of ['far', 'mid', 'near']) BGL[k].style.filter = ''; });
-    mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.3) saturate(1.25)';
-    await narrate('... e na mesma hora o mar se acalmou! Mas Deus não abandonou Jonas: ele mandou um peixe enorme.');
-    if (!alive(tk)) return;
-    const PX = sized('peixe', 300), peixe = new Item(IMG + 'obj_peixe.webp', { x: x0 + 300, y: NY + 330, ...PX, drag: false, z: 650 });
-    peixe.el.classList.add('glow');
-    await peixe.flyTo(x0 + 300, NY + 150, 900, 0); if (!alive(tk)) return;
+    // 1) Deus manda o grande peixe: ele sobe ao lado do barco (de boca fechada)
+    camMode = Math.max(0, WW - W); // a câmera vai para a direita, onde o peixe aparece
+    const PX = sized('peixe', 180), FX = WW - PX.w / 2 - 15, FY = NY;
+    const peixe = new Item(IMG + 'obj_peixe.webp', { x: FX, y: NY + 260, ...PX, drag: false, z: 0 }); const boca = bocaPeixe(peixe);
+    await peixe.flyTo(FX, FY, 1300, 0); if (!alive(tk)) return; sparkle(FX, FY - 150, 8); peixe.el.classList.add('glow');
+    TICKERS.push(now => { if (!peixe.saiu) peixe.el.style.translate = `0 ${(Math.sin(now / 420) * 6).toFixed(1)}px`; });
+    await narrate('Mas Deus não abandonou Jonas: ele mandou um peixe enorme!'); if (!alive(tk)) return;
     let comeu = false;
     peixe.onTap = async it => {
-      if (comeu) { SFX.play('bolha'); hop(it); return; } comeu = true; it.el.classList.remove('glow');
-      await it.flyTo(x0 + 260, NY + 60, 500, 120); SFX.play('gulp'); sparkle(it.x, it.y - 80, 6);
-      await wait(400); await it.flyTo(x0 + 500, NY + 400, 900, -40); it.remove(); if (!alive(tk)) return;
+      if (comeu) { SFX.play('bolha'); hop(it); return; } comeu = true; it.el.classList.remove('glow'); count('');
+      // 2) o peixe abre a boca e os marinheiros jogam o Jonas, que vai ficando pequeno até caber na boca
+      SFX.play('bolha'); await boca.abre(1, 450); if (!alive(tk)) return;
+      jonas.gone = true; const x0 = jonas.x, y0 = jonas.y, h0 = jonas.h, t0 = performance.now();
+      const bx = it.x - it.w / 2 + it.w * .13, by = it.y - it.h + it.h * .66; // meio da boca aberta
+      while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 1300), e = k * k * (3 - 2 * k);
+        jonas.x = x0 + (bx - x0) * e; jonas.y = y0 + (by + 18 - y0) * e - Math.sin(k * Math.PI) * 170; jonas.h = h0 * (1 - .68 * e); jonas.rootRot = k * 200;
+        if (k >= 1) break; await new Promise(requestAnimationFrame); }
+      if (!alive(tk)) return;
+      // 3) nhoc! fecha a boca, engole e mergulha
+      await boca.abre(0, 160); jonas.remove(); SFX.play('gulp'); sparkle(bx, by - 30, 8); hop(it); await wait(700); if (!alive(tk)) return;
+      peixe.saiu = true; await it.flyTo(it.x + 120, NY + 320, 1100, -60); splashAt(it.x, NY + 20); it.remove(); if (!alive(tk)) return;
+      // 4) o mar se acalma
+      raios = false; rs.stop(); ts.stop(); chuva.style.transition = 'opacity 2s'; chuva.style.opacity = '0';
+      const t1 = performance.now(); TICKERS.push(now => { forca = Math.max(.15, 1 - (now - t1) / 2500); });
+      for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.4) saturate(1.3)'; }
+      CLEANUP.push(() => { for (const k of ['far', 'mid', 'near']) BGL[k].style.filter = ''; });
+      mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.3) saturate(1.25)';
+      mari.el.style.backgroundImage = `url(${IMG}obj_marinheiro.webp)`; // o marinheiro se acalma também
+      await narrate('Os marinheiros jogaram Jonas no mar, e o grande peixe engoliu ele! Na mesma hora, o mar se acalmou.');
+      if (!alive(tk)) return;
       await mission('O grande peixe engoliu o Jonas! Lá dentro, Jonas estava vivo e seguro.');
       if (alive(tk)) showNext(() => goScene(2));
     };
