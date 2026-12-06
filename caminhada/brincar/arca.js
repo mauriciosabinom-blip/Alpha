@@ -22,8 +22,8 @@ const PARES = [['leao', 'leoa'], ['elefante', 'elefanta'], ['girafa', 'girafa2']
 window.EXTRA_STORIES = {
   noe: {
     titulo: 'A Arca de Noé', scenes: [
-      { bg: 'obra', ww: 2400, name: 'Construindo a arca', run: sceneObra },
-      { bg: 'obra', ww: 2400, name: 'Os animais', run: sceneBichos },
+      { bg: 'obra', ww: 3000, name: 'Construindo a arca', run: sceneObra },
+      { bg: 'obra', ww: 3000, name: 'Os animais', run: sceneBichos },
       { bg: 'diluvio', ww: 1500, name: 'O dilúvio', run: sceneDiluvio },
       { bg: 'monte', ww: 2000, name: 'O arco-íris', run: sceneArcoiris },
     ], fim: { h1: 'Deus cuida de nós e cumpre o que promete.', verso: '"Coloquei o meu arco-íris nas nuvens como sinal da minha promessa."', ref: 'Gênesis 9:13', perguntas: ['Que promessa de Deus você conhece?', 'Como você pode cuidar dos animais que Deus criou?'] },
@@ -90,42 +90,63 @@ const noeCheer = (ms = 1800) => davi.play((k, t) => ({ upperL: 130 + Math.sin(t 
 /* ---------- 1. CONSTRUINDO A ARCA (tábuas -> a arca vai aparecendo de baixo para cima) ---------- */
 async function sceneObra(tk) {
   sfxArca(); ground = { top: 585, bottom: 695 };
-  const AX = 1850, AY = 690, N = 6;
-  const ghost = arkAt(AX, AY); ghost.el.style.filter = 'grayscale(1) brightness(1.6)'; ghost.el.style.opacity = '.32';
-  const ark = arkAt(AX, AY, 900, -299); ark.el.style.clipPath = 'inset(100% 0 0 0)'; ark.el.style.transition = 'clip-path .7s ease-out';
-  const ladder = new Item(IMG + 'obj_escada.webp', { x: AX - 380, y: AY + 2, ...sized('escada', 270), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
+  // arca ENORME (bem maior que o Noé): ocupa quase a tela inteira
+  const AW = 1600, AX = 2150, AY = 690, A0 = AX - AW / 2, N = 10;
+  const ghost = arkAt(AX, AY, AW); ghost.el.style.filter = 'grayscale(1) brightness(1.6)'; ghost.el.style.opacity = '.32';
+  const ark = arkAt(AX, AY, AW, -299), AH = ark.h; ark.el.style.clipPath = 'inset(100% 0 0 0)'; ark.el.style.transition = 'clip-path .7s ease-out';
+  const ladder = new Item(IMG + 'obj_escada.webp', { x: A0 + 150, y: AY + 2, ...sized('escada', 420), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
   makeNoe(330, 650);
-  walkMax = () => AX - 450 - 30;
+  walkMax = () => WW - 80;
   // martelo na mão direita
   const R = RIGS.noe, fr = R.parts.foreR, hH = 96, hW = Math.round(hH * SIZES.martelo[0] / SIZES.martelo[1]);
   const ham = new Item(IMG + 'obj_martelo.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
   ham.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - hH * .8, hW, hH, 0, '50% 80%');
   const hammer = (n = 2) => { for (let i = 0; i < n; i++) setTimeout(() => SFX.play('knock'), 240 + i * 420); return davi.play(k => { const s = Math.sin(k * Math.PI * 2 * n); return { upperR: -75 + s * 35, foreR: -55 + s * 30, head: 4 }; }, 420 * n); };
-  let built = 0, done = false;
-  const TB = sized('tabua', 58), spots = [[640, 640], [860, 690], [1010, 612], [1180, 675], [760, 598], [1320, 630]];
+  let built = 0, done = false, carrying = null, putting = false;
+  const TB = sized('tabua', 58);
+  const spots = [[520, 690], [650, 630], [780, 682], [900, 612], [1010, 664], [1130, 700], [1235, 628], [720, 600], [960, 705], [1120, 606]];
   const planks = spots.map(([x, y], i) => {
     const p = new Item(IMG + 'obj_tabua.webp', { x, y, ...TB }); p.el.style.rotate = (i % 2 ? 6 : -5) + 'deg'; p.el.classList.add('glow');
-    p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) install(it); else { SFX.play('pop'); hop(it); } };
-    p.onDrop = (it, pt) => { if ((pt.x > AX - 470 && pt.y > AY - 330) || overPup(davi, pt, 30)) install(it); else { it.y = clamp(it.y, 595, 705); it.place(); } };
+    p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else { SFX.play('pop'); hop(it); } };
+    p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 && pt.y > AY - AH) { it.got = true; it.drag = false; it.el.classList.remove('glow'); fix(it, it.x); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
     return p;
   });
-  // passou perto da tábua: o Noé pega e leva
-  TICKERS.push(() => { if (!davi || davi.held) return; const p = planks.find(p => !p.got && !p.dragging && Math.abs(p.x - davi.x) < 85 && Math.abs(p.y - davi.y) < 75); if (p) install(p); });
-  async function install(it) {
-    if (it.got || done) return; it.got = true; it.drag = false; it.el.classList.remove('glow');
-    const k = planks.filter(p => p.got).length - 1, tx = AX - 300 + (k % 3) * 300, ty = AY - 50 - k * 38;
-    SFX.play('pop'); davi.say(['Uma tábua!', 'Mais uma!', 'Toc, toc, toc!', 'Que arca grande!', 'Quase lá!', 'A última!'][k], 1300);
-    it.el.style.rotate = '0deg'; await it.flyTo(tx, ty, 650, 170); if (!alive(tk)) return; it.remove();
+  // PEGAR NO OMBRO (como o Davi pega a ovelha): o Noé anda de lado com a tábua (folha "andarTabua" do Gemini)
+  function pick(it) {
+    if (it.got || done) return;
+    if (carrying || putting) { davi.say('Uma de cada vez!', 1100); return; }
+    carrying = it; it.got = true; it.drag = false; it.el.classList.remove('glow'); it.el.style.visibility = 'hidden';
+    if (POSES.noe && POSES.noe.andarTabua) davi.walkKey = 'andarTabua';
+    SFX.play('pop'); davi.say(['Vou levar para a arca!', 'Upa!', 'Essa é boa!'][planks.filter(p => p.got).length % 3], 1200);
+  }
+  // chegou na arca com a tábua: põe no lugar e martela
+  async function deliver() {
+    const it = carrying; if (!it || putting) return; putting = true; davi.walk = null;
+    await wait(120); if (!alive(tk)) return;
+    davi.walkKey = null; davi.walkSprite(false); carrying = null;
+    it.el.style.rotate = '0deg'; it.x = davi.x + 40; it.y = davi.y - 190; it.el.style.visibility = ''; it.place();
+    await fix(it, davi.x + 170); putting = false;
+  }
+  async function fix(it, x) {
+    const tx = clamp(x, A0 + 170, A0 + AW - 170), ty = AY - AH * (built + .5) / N;
+    await it.flyTo(tx, ty, 600, 150); if (!alive(tk)) return; it.remove();
     built++; ark.el.style.clipPath = `inset(${(100 - built / N * 100).toFixed(1)}% 0 0 0)`;
+    davi.say(['Uma tábua!', 'Mais uma!', 'Toc, toc, toc!', 'Que arca grande!', 'Vai ficando forte!', 'Mais madeira!', 'Toc, toc!', 'Quase lá!', 'Só mais uma!', 'A última!'][built - 1], 1300);
     hammer(2); dust(tx, ty + 30, 3); sparkle(tx, ty - 20, 5); count(`${built}/${N}`);
     if (built === N && !done) { done = true; arrowTo = null; finish(); }
   }
-  arrowTo = () => { const p = planks.filter(p => !p.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return p ? p.x : null; };
-  davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Noé!', 'Deus mandou construir uma arca!', 'Toc, toc, toc!'][Math.floor(Math.random() * 3)]); hammer(1); };
+  TICKERS.push(() => {
+    if (!davi || davi.held || done) return;
+    if (carrying) { if (!putting && davi.x >= A0 - 40) deliver(); return; }
+    if (putting) return;
+    const p = planks.find(p => !p.got && !p.dragging && Math.abs(p.x - davi.x) < 85 && Math.abs(p.y - davi.y) < 75); if (p) pick(p);
+  });
+  arrowTo = () => { if (carrying) return A0 + 60; const p = planks.filter(p => !p.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return p ? p.x : null; };
+  davi.onTap = () => { SFX.play('pop'); if (carrying) { davi.say('Vou levar para a arca!'); return; } davi.say(['Eu sou o Noé!', 'Deus mandou construir uma arca!', 'Toc, toc, toc!'][Math.floor(Math.random() * 3)]); hammer(1); };
   async function finish() {
     await wait(800); if (!alive(tk)) return;
     ghost.remove(); ark.el.style.clipPath = ''; ladder.el.style.transition = 'opacity .8s'; ladder.el.style.opacity = '0';
-    camLook(AX - 150); SFX.play('win'); sparkle(AX, AY - 160, 12); davi.say('Pronta!', 1500); noeCheer();
+    camLook(A0 + W / 2 - 120); SFX.play('win'); sparkle(davi.x + 300, AY - 300, 12); davi.say('Pronta!', 1500); noeCheer();
     await mission('A arca ficou pronta! Grande e forte, do jeito que Deus mandou.');
     if (alive(tk)) showNext(() => goScene(1));
   }
@@ -133,24 +154,24 @@ async function sceneObra(tk) {
   davi.play(waveR, 1600);
   await narrate('Noé amava a Deus e fazia o que é certo. Um dia, Deus falou: Noé, construa uma arca bem grande, porque vai chover muito! E Noé obedeceu.');
   if (!alive(tk) || done) return; count(built + '/' + N);
-  await mission('Ajude o Noé a construir a arca: ande até as tábuas, ou arraste cada tábua até a arca.');
+  await mission('Ajude o Noé a construir a arca: leve o Noé até uma tábua, ele põe no ombro e carrega até a arca.');
 }
 
 /* ---------- 2. OS ANIMAIS (seguem o Noé em fila e entram na arca, de dois em dois) ---------- */
 async function sceneBichos(tk) {
   sfxArca(); ground = { top: 592, bottom: 698 };
-  const AX = 1850, AY = 690, TOT = PARES.length * 2;
-  const ark = arkAt(AX, AY), door = doorPt(ark); rampa(ark, -1);
+  const AX = 2150, AY = 690, TOT = PARES.length * 2;
+  const ark = arkAt(AX, AY, 1600), door = doorPt(ark); rampa(ark, -1);
   makeNoe(260, 650);
   walkMax = () => door.x - 290;
-  const POS = [[440, 662], [560, 692], [790, 640], [920, 690], [1070, 632], [1180, 684], [1320, 650], [1430, 694], [660, 704], [1010, 706]];
+  const POS = [[400, 662], [500, 692], [700, 640], [810, 690], [930, 632], [1030, 684], [1140, 650], [1240, 694], [600, 704], [880, 706]];
   const all = [];
   PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
   function segue(it) { if (it.in || fila.includes(it)) return; fila.push(it); somBicho(it); hop(it); davi.say(['Venham comigo!', 'Vamos para a arca!', 'Isso, me sigam!'][fila.length % 3], 1300); }
   for (const it of all) {
     it.onPick = () => { somBicho(it); const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1); it.el.style.translate = ''; };
-    it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 520 && pt.y > AY - 330) entra(o); else { o.y = clamp(o.y, ground.top, 706); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
+    it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 800 && pt.y > AY - 540) entra(o); else { o.y = clamp(o.y, ground.top, 706); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
   }
   // rastro do Noé: a fila vai pisando onde ele pisou
   const trail = [];
@@ -209,7 +230,7 @@ async function sceneBichos(tk) {
 /* ---------- 3. O DILÚVIO (a arca balança na água; espiar, tirar as nuvens, soltar a pomba) ---------- */
 async function sceneDiluvio(tk) {
   sfxArca(); camMode = Math.max(0, (WW - W) / 2);
-  const CX = WW / 2, AY = 635, ark = arkAt(CX, AY, 760, 0), roof = AY - ark.h; fechaPorta(ark, false);
+  const CX = WW / 2, AY = 660, ark = arkAt(CX, AY, 1100, 0), roof = AY - ark.h; fechaPorta(ark, false);
   ark.el.style.pointerEvents = 'auto'; ark.el.style.cursor = 'pointer';
   const mar = div('mar', layer); mar.style.width = WW + 'px'; mar.style.zIndex = 700;
   const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
@@ -285,7 +306,7 @@ async function sceneDiluvio(tk) {
 /* ---------- 4. O ARCO-ÍRIS (todos saem da arca; tocar no céu pinta o arco-íris) ---------- */
 async function sceneArcoiris(tk) {
   sfxArca(); ground = { top: 595, bottom: 698 };
-  const AX = 560, AY = 680, ark = arkAt(AX, AY, 820), door = doorPt(ark); rampa(ark, 1);
+  const AX = 640, AY = 680, ark = arkAt(AX, AY, 1280), door = doorPt(ark); rampa(ark, 1);
   const foot = door.x + 250, pt = fechaPorta(ark, false);
   makeNoe(door.x, door.y + 4); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
   walkMax = () => WW - 60;
@@ -300,7 +321,7 @@ async function sceneArcoiris(tk) {
   for (const [a, b] of PARES) for (const img of [a, b]) {
     if (!alive(tk)) return;
     const it = bicho(img, door.x, door.y + 2); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
-    const tx = 1090 + (i % 5) * 175 + Math.random() * 50, ty = 610 + (i % 3) * 38 + Math.random() * 20, n = i++;
+    const tx = 1330 + (i % 5) * 140 + Math.random() * 40, ty = 610 + (i % 3) * 38 + Math.random() * 20, n = i++;
     it.going = true; somBicho(it);
     (async () => { await andaBicho(it, foot, AY + 2, 700, tk); await andaBicho(it, tx, ty, 900 + n * 60, tk); it.going = false; it.el.style.translate = ''; olha(it, Math.random() < .5 ? -1 : 1); })();
     await wait(520);
@@ -308,10 +329,10 @@ async function sceneArcoiris(tk) {
   await sai; if (!alive(tk)) return;
   // passeio livre dos animais enquanto pinta
   let nextW = performance.now() + 2000;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), 1050, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
+  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), 1300, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
   for (const s of all) s.onDrop = it => { it.y = clamp(it.y, ground.top, 706); it.place(); };
   // arco-íris: 7 faixas desenhadas uma a cada toque no céu
-  const RX = 1260, RY = 600, R0 = 560, BW = 34, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
+  const RX = 1400, RY = 600, R0 = 560, BW = 34, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
   const arco = div('arco', layer); arco.style.left = (RX - R0 - 10) + 'px'; arco.style.top = (RY - R0 - 10) + 'px';
   arco.innerHTML = `<svg width="${2 * R0 + 20}" height="${R0 + 10}" viewBox="${RX - R0 - 10} ${RY - R0 - 10} ${2 * R0 + 20} ${R0 + 10}">` + CORES.map((c, k) => { const r = R0 - BW / 2 - k * BW; return `<path d="M${RX - r},${RY} A${r},${r} 0 0 1 ${RX + r},${RY}" stroke="${c}" stroke-width="${BW + 1}" fill="none" pathLength="100"/>`; }).join('') + '</svg>';
   const bands = [...arco.querySelectorAll('path')]; let pintadas = 0, fim = false;

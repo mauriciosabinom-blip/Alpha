@@ -175,6 +175,14 @@
      372
     ]
    ]
+  },
+  "andarTabua": {
+   "src": "noe_andarTabua.webp",
+   "w": 234,
+   "h": 550,
+   "ax": 111,
+   "ay": 548,
+   "frames": 6
   }
  }
 }
