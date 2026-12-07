@@ -193,7 +193,8 @@ async function sceneEstabulo(tk) {
     troca(burro, 'burro', 300); vira(burro, true); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
     const maria = gente('mariadesce', 312, burro.x + 150, 652); maria.onTap = mariaDiz; await aparece(maria, 250); if (!alive(tk)) return;
     await wait(500); if (!alive(tk)) return;
-    troca(maria, 'mariagravida', 270); await trota(maria, MJ.x - 210, 660, 1400, tk); if (!alive(tk)) return;
+    maria.h = 262; usaFolha(maria, 'maria'); await trota(maria, MJ.x - 210, 660, 2200, tk); if (!alive(tk)) return;
+    troca(maria, 'mariagravida', 270);
     await narrate('Ela estava muito cansada, e deitou no feno macio para descansar.');
     if (!alive(tk)) return;
     troca(maria, 'mariadeitada', 163); maria.y = 672; maria.place(); dust(maria.x, maria.y - 20, 3);

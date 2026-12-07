@@ -165,7 +165,7 @@ const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2a
 // — quando houver quadros de caminhada do Gemini para a figura, trocar por eles
 function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el.style.rotate = ''; return; } const ph = now / 150; it.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3.5).toFixed(1)}px`; it.el.style.rotate = (Math.sin(ph) * 2.4).toFixed(2) + 'deg'; it.el.style.transformOrigin = '50% 100%'; }
 // FOLHAS DE PASSOS para figuras inteiras (Item): quadros do Gemini numa fileira, olhando para a DIREITA (brincar_imgtool/folha_grade.js)
-const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 } };
+const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 }, maria: { src: 'obj_maria_andar.webp', n: 6, fw: 146, fh: 342, passo: 20 } };
 function usaFolha(it, nome) { // troca a imagem parada pela folha (quadro 0), mesma altura
   const F = FOLHAS_ANDAR[nome]; if (!F) return it; it.folha = F; it.passoDist = 0; it.olhaEsq = false;
   it.w = Math.round(it.h * F.fw / F.fh); it.el.style.backgroundImage = `url(${IMG}${F.src}?v=1)`; it.el.style.backgroundSize = `${F.n * 100}% 100%`; it.el.style.backgroundPosition = '0% 0'; it.place(); return it;
