@@ -89,7 +89,7 @@ async function sceneBelem(tk) {
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Maria ia ter um bebê muito especial: o filho de Deus! Mas o rei mandou todo mundo ir para a sua cidade, e José e Maria tiveram que viajar até Belém.');
   if (!alive(tk)) return; fase = 'andar'; count('0/3');
   await mission('Leve o José e o burrinho com a Maria até Belém. Toque nas pedras do caminho para tirar!');
@@ -184,7 +184,7 @@ async function sceneEstabulo(tk) {
     fala(burro, 'Nosso bebê!');
     await narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
     if (!alive(tk)) return;
-    davi.play(waveR, 1600); davi.say('Obrigado, meu Deus!', 1600);
+    davi.tchau(1600); davi.say('Obrigado, meu Deus!', 1600);
     await mission('Jesus nasceu! O filho de Deus veio morar com a gente.');
     if (alive(tk)) showNext(() => goScene(3));
   }
@@ -303,7 +303,7 @@ async function sceneMagos(tk) {
   async function fim() {
     fase = 'fim'; count(''); await wait(700); if (!alive(tk)) return;
     SFX.play('win'); SFX.play('coro'); sparkle(MB.x, MB.y - 200, 12); for (const m of magos) hop(m);
-    davi.play(waveR, 1600); davi.say('Glória a Deus!', 1600);
+    davi.tchau(1600); davi.say('Glória a Deus!', 1600);
     await narrate('Os magos trouxeram presentes, mas o maior presente de todos é o próprio Jesus! Deus mandou o seu filho porque ama muito a gente.');
     if (!alive(tk)) return;
     await mission('Jesus é o maior presente de Deus para nós.');

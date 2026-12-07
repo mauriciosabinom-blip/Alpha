@@ -209,8 +209,22 @@ class Puppet {
   async posePlay(name, ms, fn) { this.setPose(name); await this.play(fn || (() => ({})), ms); if (this.posing === name) this.setPose(null); }
   // ação temporária: fn(k, t) devolve ângulos; dura ms
   play(fn, ms) { return new Promise(res => { if (this.action) this.action.res(); this.action = { fn, ms, t0: performance.now(), res }; }); }
+  // GESTOS com desenho pronto do Gemini (poses.json 'gestos': 0 parado, 1-2 tchau, 3 comemora) no lugar de girar o braço recortado
+  // (o braço recortado girado ficava "cortado"/sumia atrás do corpo). Sem a folha, segurando algo ou andando: só um pulinho.
+  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this); }
+  gesto(frameFn, ms, fn) {
+    if (!this.podeGesto()) return this.play((k, t) => (fn ? fn(k, t) : { jump: Math.abs(Math.sin(k * Math.PI * 2)) * 14 }), Math.min(ms, 900));
+    const tok = this.gestoTok = (this.gestoTok || 0) + 1;
+    this.setPose('gestos'); this.poseFrame(frameFn(0));
+    return this.play((k, t) => { if (this.posing === 'gestos') this.poseFrame(frameFn(k)); return fn ? fn(k, t) : {}; }, ms)
+      .then(() => { if (this.gestoTok === tok && this.posing === 'gestos') this.setPose(null); });
+  }
+  tchau(ms = 1600) { return this.gesto(k => k > .88 ? 0 : 1 + (Math.floor(k * ms / 230) % 2), ms); }
+  festa(ms = 1800) { return this.gesto(k => k > .92 ? 0 : 3, ms, k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 })); }
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
+    if (this.posing === 'orar') return Promise.resolve(); // ajoelhado orando: não sai deslizando de joelhos
+    if (this.posing === 'gestos') { this.gestoTok++; this.setPose(null); if (this.action) { const ac = this.action; this.action = null; ac.res(); } } // tocou no chão no meio do tchau: anda já
     y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
     if (this.name === 'davi' || this.name === 'noe' || this.name === 'jonas' || this.name === 'daniel' || this.name === 'moises' || this.name === 'jose') this.flip = 1; // Davi de frente: só desliza
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
@@ -578,9 +592,9 @@ async function scenePasto(tk) {
   giveStaff(true); staff.drag = false; // pastor já começa com o cajado (ele aparece na folha andando com a ovelha)
   // passarinho na árvore (a árvore grande do começo)
   const bird = new Item(IMG + 'obj_passaro.webp', { x: 205, y: 300, ...sized('passaro', 48), drag: false, onTap: async it => { SFX.play('bird'); const to = it.x > 600 ? 205 : clamp(davi.x + 300, 700, WW - 200); it.el.style.transform = to < it.x ? 'scaleX(-1)' : ''; await it.flyTo(to, it.x > 600 ? 300 : 260, 1400, 120); } });
-  davi.onTap = () => { SFX.play('pop'); davi.say(['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1600); };
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!'][Math.floor(Math.random() * 3)]); davi.tchau(1600); };
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
   if (done) return; count(inPen + '/3');
@@ -627,7 +641,7 @@ async function sceneTenda(tk) {
       if (worn.size === 0) free();
     };
   }
-  davi.onTap = () => { if (phase === 'remove') return; SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.play(waveR, 1500); };
+  davi.onTap = () => { if (phase === 'remove') return; SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.tchau(1500); };
   async function heavy() {
     phase = 'heavy'; davi.walkSpeed = 0; davi.walk = null;
     davi.mods.rootRot = t => Math.sin(t * 2.6) * 6; davi.mods.legL = t => Math.sin(t * 2.6) * 6; davi.mods.legR = t => Math.sin(t * 2.6) * 6; davi.mods.upperL = 10; davi.mods.upperR = -10;
@@ -679,7 +693,7 @@ async function sceneRiacho(tk) {
     if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); arrowTo = null; finish(); }
   }
   arrowTo = () => { const s = stones.filter(s => !s.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return s ? s.x : null; };
-  davi.onTap = () => { SFX.play('pop'); davi.say('Preciso de pedrinhas lisas!'); davi.play(waveR, 1400); };
+  davi.onTap = () => { SFX.play('pop'); davi.say('Preciso de pedrinhas lisas!'); davi.tchau(1400); };
   async function finish() {
     await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump);
     await mission('Cinco pedrinhas na bolsa! Agora o Davi está pronto.');
@@ -777,7 +791,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=17').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=18').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

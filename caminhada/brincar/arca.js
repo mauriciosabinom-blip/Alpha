@@ -99,7 +99,7 @@ async function andaBicho(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now(); olha(it, x > x0 ? 1 : -1);
   while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); trot(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
 }
-const noeCheer = (ms = 1800) => davi.play((k, t) => ({ upperL: 130 + Math.sin(t * 10) * 12, upperR: -130 - Math.sin(t * 10) * 12, foreL: 25, foreR: -25, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 }), ms);
+const noeCheer = (ms = 1800) => davi.festa(ms);
 
 /* ---------- 1. CONSTRUINDO A ARCA em 2 fases: ESTRUTURA (vigas grossas) e depois ACABAMENTO (tábuas por fora) ---------- */
 async function sceneObra(tk) {
@@ -187,7 +187,7 @@ async function sceneObra(tk) {
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Noé amava a Deus e fazia o que é certo. Um dia, Deus falou: Noé, construa uma arca bem grande, porque vai chover muito! E Noé obedeceu.');
   if (!alive(tk) || done) return;
   poeMadeira(FASES[0]);
@@ -245,7 +245,7 @@ async function sceneBichos(tk) {
     if (all.filter(o => o.par === it.par).every(o => o.in && o.el.style.display === 'none')) { SFX.play('win'); const b = div('bubble', layer); b.textContent = 'De dois em dois! 💕'; b.style.left = door.x + 'px'; b.style.top = (door.y - 150) + 'px'; setTimeout(() => b.remove(), 1600); }
     if (dentro === TOT && !done) { done = true; finish(); }
   }
-  davi.onTap = () => { SFX.play('pop'); davi.say(['Venham, bichinhos!', 'Deus cuida de todos!', 'De dois em dois!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1400); };
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Venham, bichinhos!', 'Deus cuida de todos!', 'De dois em dois!'][Math.floor(Math.random() * 3)]); davi.tchau(1400); };
   arrowTo = () => fila.length ? walkMax() : (() => { const s = all.filter(o => !o.in).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return s ? s.x : null; })();
   async function finish() {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
@@ -357,7 +357,7 @@ async function sceneArcoiris(tk) {
   makeNoe(door.x, door.y + 4, 290 * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
   walkMax = () => WW - 60;
   const all = [];
-  davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.play(waveR, 1400); };
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.tchau(1400); };
   await wait(500); if (!alive(tk)) return;
   pt.abre(); SFX.play('knock'); await wait(700); if (!alive(tk)) return;
   davi.el.style.opacity = '1'; await davi.walkTo(foot, AY + 6); if (!alive(tk)) return;

@@ -110,7 +110,7 @@ async function sceneEgito(tk) {
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('O povo de Deus vivia no Egito e era escravo do faraó. Deus escolheu Moisés para levar o povo embora, e mandou ele dizer ao faraó: Deixe o meu povo ir!');
   if (!alive(tk)) return;
   hop(far); fala(far, 'Está bem! Vão embora daqui!');

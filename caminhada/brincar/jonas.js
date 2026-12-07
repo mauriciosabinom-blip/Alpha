@@ -106,7 +106,7 @@ async function scenePorto(tk) {
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Deus falou com Jonas: vá até a grande cidade de Nínive e diga ao povo que pare de fazer coisas más. Mas Jonas não quis ir! Ele foi para o porto, para fugir num barco para o outro lado.');
   if (!alive(tk) || fase !== 'carga') return; count(carregadas + '/4'); arrowTo = () => fase === 'carga' ? 1300 : null;
   await mission('Ajude os marinheiros a carregar o barco: arraste a carga até o barco.');
@@ -169,8 +169,8 @@ async function sceneTempestade(tk) {
     jonas.rootRot = 0; jonas.zAdd = -120; splashAt(LX, MAR + 5); splashAt(LX + 30, MAR - 5);
     const JY = MAR + 72; let boiando = true;
     TICKERS.push(now => { if (boiando) { jonas.y = JY + Math.sin(now / 380) * 6 * forca; jonas.rootRot = Math.sin(now / 520) * 6; } });
-    const socorro = setInterval(() => { if (boiando) { jonas.play(waveR, 1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
-    await wait(500); jonas.say('Socorro!', 1600); jonas.play(waveR, 1200); await wait(1200); if (!alive(tk)) return;
+    const socorro = setInterval(() => { if (boiando) { jonas.tchau(1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
+    await wait(500); jonas.say('Socorro!', 1600); jonas.tchau(1200); await wait(1200); if (!alive(tk)) return;
     // 3) a sombra do grande peixe (tubarão-baleia) chega por baixo d'água
     const SW = 640, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
     const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 75 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
@@ -264,7 +264,8 @@ async function sceneBarriga(tk) {
     davi.podeOrar = false; orou++; SFX.play('c' + (orou + 1)); escuro.style.opacity = (1 - orou / 3 * .85).toFixed(2);
     davi.say(['Senhor, me perdoa!', 'Eu vou obedecer!', 'Obrigado por cuidar de mim!'][orou - 1], 1700);
     sparkle(davi.x, davi.y - 260, 6); count(orou + '/3');
-    await davi.play(k => ({ upperL: 150, upperR: -150, foreL: 35, foreR: -35, head: 6 * Math.sin(k * Math.PI) }), 1600);
+    davi.walk = null; davi.setPose('orar'); for (const q of [0, 1, 2]) { davi.poseFrame(q); await wait(230); if (!alive(tk)) return; } // pose pronta (de joelhos, mãos juntas), igual à do Daniel
+    await wait(1100); if (!alive(tk)) return; for (const q of [1, 0]) { davi.poseFrame(q); await wait(200); if (!alive(tk)) return; } davi.setPose(null);
     if (!alive(tk)) return; davi.podeOrar = true;
     if (orou === 3) {
       await narrate('Deus ouviu a oração de Jonas!'); if (!alive(tk)) return;
@@ -351,11 +352,11 @@ async function scenePraiaJonas(tk) {
     if (!alive(tk)) return;
     jonas.rootRot = 0; SFX.play('drop'); dust(jonas.x, jonas.y, 5); sparkle(jonas.x, jonas.y - 220, 8);
     pe.style.backgroundImage = `url(${IMG}obj_tubarao.webp)`; pe.style.rotate = '0deg';
-    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); jonas.play(waveR, 1600);
+    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); jonas.tchau(1600);
     // o peixe volta para o fundo do mar
     { const t1 = performance.now(), y1 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 1300); py = y1 + (AGUA + 40 - y1) * k * k; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
     if (!alive(tk)) return; splashAt(FX, AGUA); boia = false;
-    davi = jonas; davi.onTap = () => { SFX.play('pop'); davi.say(sorteia(['Obrigado, meu Deus!', 'Deus me deu uma nova chance!'])); davi.play(waveR, 1400); }; walkMax = () => WW - 120;
+    davi = jonas; davi.onTap = () => { SFX.play('pop'); davi.say(sorteia(['Obrigado, meu Deus!', 'Deus me deu uma nova chance!'])); davi.tchau(1400); }; walkMax = () => WW - 120;
     await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
     if (alive(tk)) showNext(() => goScene(5));
   };
@@ -384,7 +385,7 @@ async function sceneNinive(tk) {
   davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Jonas!', 'Deus me mandou aqui!', 'Agora eu obedeço!'][Math.floor(Math.random() * 3)]); };
   async function fim() {
     arrowTo = null; await wait(1200); if (!alive(tk)) return;
-    SFX.play('win'); davi.play((k, t) => ({ upperL: 130 + Math.sin(t * 10) * 12, upperR: -130 - Math.sin(t * 10) * 12, foreL: 25, foreR: -25, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 }), 1800);
+    SFX.play('win'); davi.festa(1800);
     for (const p of povo) { hop(p); sparkle(p.x, p.y - p.h, 5); }
     await narrate('O povo de Nínive ouviu Jonas, parou de fazer o mal e voltou para Deus. E Deus perdoou a cidade inteira, porque Deus é bondoso e ama todas as pessoas.');
     if (!alive(tk)) return;
@@ -392,7 +393,7 @@ async function sceneNinive(tk) {
     if (alive(tk)) showNext(() => theEnd());
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Então Deus falou de novo com Jonas: vá a Nínive! E dessa vez, Jonas obedeceu.');
   if (!alive(tk)) return; count('0/4');
   await mission('Leve o Jonas até as pessoas de Nínive para ele contar a mensagem de Deus.');

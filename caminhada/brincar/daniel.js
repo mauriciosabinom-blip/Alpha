@@ -105,7 +105,7 @@ async function scenePalacio(tk) {
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('Daniel era um jovem que amava a Deus. Ele morava na Babilônia e trabalhava no palácio do rei Dario. Daniel fazia tudo com capricho e honestidade.');
   if (!alive(tk) || fase !== 'intro') return; fase = 'levar'; count('0/3');
   await mission('Passe com o Daniel pelos pergaminhos para ele pegar todos, e depois leve tudo até o rei!');
@@ -276,7 +276,7 @@ async function sceneDecreto(tk) {
   async function fim() {
     arrowTo = null; await wait(1200); if (!alive(tk)) return;
     hop(rei); fala(rei, 'Todos devem respeitar o Deus de Daniel!');
-    SFX.play('win'); davi.play((k, t) => ({ upperL: 130 + Math.sin(t * 10) * 12, upperR: -130 - Math.sin(t * 10) * 12, foreL: 25, foreR: -25, jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 }), 1800);
+    SFX.play('win'); davi.festa(1800);
     for (const p of povo) { hop(p); sparkle(p.x, p.y - p.h, 5); }
     await narrate('Então o rei Dario escreveu para todo o reino: respeitem o Deus de Daniel, porque ele é o Deus vivo, que salva e faz maravilhas!');
     if (!alive(tk)) return;
@@ -284,7 +284,7 @@ async function sceneDecreto(tk) {
     if (alive(tk)) showNext(() => theEnd());
   }
   await wait(400); if (!alive(tk)) return;
-  davi.play(waveR, 1600);
+  davi.tchau(1600);
   await narrate('A notícia correu pela cidade inteira: os leões não fizeram nada com o Daniel!');
   if (!alive(tk)) return; count('0/4');
   await mission('Leve o Daniel até as pessoas para ele contar o que Deus fez.');
