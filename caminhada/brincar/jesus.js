@@ -40,12 +40,12 @@ const joseDiz = () => { SFX.play('pop'); davi.say(sorteia(['Eu sou o José!', 'V
 const mariaDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou a Maria!', 'Deus é bom!', 'Obrigada, José!'])); };
 const brilha = it => { it.el.classList.add('glow'); };
 const apaga = it => { it.el.classList.remove('glow'); };
-function troca(it, img, h) { it.el.style.backgroundImage = `url(${IMG}obj_${img}.webp)`; Object.assign(it, sized(img, h || it.h)); it.place(); }
+function troca(it, img, h) { if (it.folha) { it.folha = null; it.el.style.backgroundSize = ""; it.el.style.backgroundPosition = ""; it.el.style.transform = ""; } it.el.style.backgroundImage = `url(${IMG}obj_${img}.webp)`; Object.assign(it, sized(img, h || it.h)); it.place(); }
 // anda até um ponto com um trotezinho (sem virar)
 async function trota(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now();
-  while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); passoPessoa(it, performance.now(), k < 1); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
-  passoPessoa(it, 0, false);
+  while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), px = it.x; it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); andaVisual(it, it.x - px, performance.now(), k < 1); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+  andaVisual(it, 0, 0, false);
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 async function aparece(it, ms = 600) { it.el.style.opacity = 0; it.el.style.transition = `opacity ${ms}ms`; await new Promise(requestAnimationFrame); it.el.style.opacity = 1; await wait(ms); }
@@ -61,7 +61,7 @@ async function sceneBelem(tk) {
   const tarde = tinta('#ff8a3d'); requestAnimationFrame(() => tarde.style.opacity = .22);
   makeJose(560, 655); davi.onTap = joseDiz;
   const portao = gente('portaobelem', 360, WW - 300, 596, { z: -300 }); portao.el.style.pointerEvents = 'none'; // base ATRÁS do caminho (pés em 650; antes ficava na linha dos pés e o burrinho parecia em cima do muro); a entrada de Belém no fim do caminho
-  const burro = gente('mariaburrog', 340, 300, 650); burro.onTap = mariaDiz;
+  const burro = usaFolha(gente('mariaburrog', 340, 300, 650), 'mariaburrog'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   const PED = [850, 1300, 1700];
   const pedras = PED.map((x, i) => {
@@ -107,7 +107,7 @@ async function scenePortas(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .12);
   makeJose(330, 655); davi.onTap = joseDiz;
-  const burro = gente('mariaburrog', 340, 120, 650); burro.onTap = mariaDiz;
+  const burro = usaFolha(gente('mariaburrog', 340, 120, 650), 'mariaburrog'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   const XS = [513, 1117, 1719], PY = 573, DONOS = [['morador1', 300, 'Desculpe... não tem lugar! Está tudo cheio!'], ['morador2', 300, 'Sinto muito, aqui também não tem lugar.'], ['morador3', 315, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
   let batidas = 0, fase = 'intro', ocupado = false;
@@ -155,7 +155,7 @@ async function scenePortas(tk) {
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
-  const burro = gente('mariaburrog', 340, 210, 640); burro.onTap = mariaDiz;
+  const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz;
   const MJ = { x: 960, y: 665 };
   const manj = gente('manjedoura', 120, MJ.x, MJ.y); manj.onTap = it => { SFX.play('pop'); hop(it); };
   let feitos = 0, fase = 'intro';

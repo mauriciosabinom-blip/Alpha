@@ -65,7 +65,7 @@ function filaPovo(tk, povo, opts = {}) {
       if (it.dragging) return;
       const p = trail[Math.max(0, trail.length - 1 - back)]; if (!p) return;
       const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (p.y + (i % 2 ? 14 : -6) - it.y) * k;
-      const anda = Math.abs(dx) > 1.2; it.el.style.translate = anda ? `0 ${(-Math.abs(Math.sin(now / 110 + i)) * 10).toFixed(1)}px` : ''; it.place();
+      const anda = Math.abs(dx) > 1.2; andaVisual(it, dx * k, now + i * 70, anda); it.place(); // passada (folha de passos ou balanço), não pulinho
     });
   });
   return { fila, junta, trail };

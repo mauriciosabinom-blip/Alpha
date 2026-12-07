@@ -164,6 +164,21 @@ const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2a
 // PESSOA ANDANDO sem folha de passos (desenho único): balanço de passada (sobe pouco e inclina de um lado pro outro), não pulinho
 // — quando houver quadros de caminhada do Gemini para a figura, trocar por eles
 function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el.style.rotate = ''; return; } const ph = now / 150; it.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3.5).toFixed(1)}px`; it.el.style.rotate = (Math.sin(ph) * 2.4).toFixed(2) + 'deg'; it.el.style.transformOrigin = '50% 100%'; }
+// FOLHAS DE PASSOS para figuras inteiras (Item): quadros do Gemini numa fileira, olhando para a DIREITA (brincar_imgtool/folha_grade.js)
+const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 } };
+function usaFolha(it, nome) { // troca a imagem parada pela folha (quadro 0), mesma altura
+  const F = FOLHAS_ANDAR[nome]; if (!F) return it; it.folha = F; it.passoDist = 0; it.olhaEsq = false;
+  it.w = Math.round(it.h * F.fw / F.fh); it.el.style.backgroundImage = `url(${IMG}${F.src}?v=1)`; it.el.style.backgroundSize = `${F.n * 100}% 100%`; it.el.style.backgroundPosition = '0% 0'; it.place(); return it;
+}
+// mostra o andar: com folha, avança o quadro pela distância andada (passo de verdade) e vira para o lado em que anda; sem folha, balanço de passada
+function andaVisual(it, dx, now, on) {
+  const F = it.folha;
+  if (!F) return passoPessoa(it, now, on);
+  if (Math.abs(dx) > .3) { const esq = dx < 0; if (esq !== it.olhaEsq) { it.olhaEsq = esq; it.el.style.transform = esq ? 'scaleX(-1)' : ''; } }
+  it.passoDist = on ? it.passoDist + Math.abs(dx) : 0;
+  const q = on ? Math.floor(it.passoDist / F.passo) % F.n : 0;
+  it.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; it.el.style.translate = '';
+}
 const EYES_PARADO = {"jose":{"pts":[[118,140],[183,140]],"rx":19,"ry":20,"skin":"#e6a47d"},"jonas":{"pts":[[116,139],[181,139]],"rx":19,"ry":20,"skin":"#e0a174"},"daniel":{"pts":[[118,139],[183,139]],"rx":19,"ry":20,"skin":"#c5825b"},"davi":{"pts":[[116,151],[189,151]],"rx":22,"ry":23,"skin":"#e59c74"},"noe":{"pts":[[103,142],[167,142]],"rx":19,"ry":20,"skin":"#ebab7d"},"moises":{"pts":[[115,135],[180,135]],"rx":19,"ry":20,"skin":"#e6aa84"},"golias":{"pts":[[123,174],[186,174]],"rx":23,"ry":21,"skin":"#ecaa81"}};
 const GESTOS_FORA = new Set(['noe', 'moises', 'golias']); // só o quadro 0 (parado) está no padrão; tchau/comemora desses ainda com outro rosto (Golias nem tem) -> pulinho
 const SO_CORPO = new Set(['jump', 'bob', 'rootRot']); // ação que não mexe braço/perna: a pose parada pode continuar
