@@ -140,3 +140,9 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 .bolha { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); animation: bolha 2.2s ease-in forwards; pointer-events: none; }
 @keyframes bolha { to { translate: 18px -320px; opacity: 0; scale: 1.4 } }
 .escuro { position: absolute; left: 0; top: 0; height: 716px; background: radial-gradient(ellipse at 50% 70%, rgba(20,5,10,.55), rgba(20,5,10,.95) 60%); transition: opacity 1.2s; pointer-events: none; z-index: 5000; }
+
+/* narração: com som, só o alto-falante pequeno e discreto (+ contador); mudo = caixa com o texto */
+body:not(.mudo) #mission { background: none; box-shadow: none; padding: 0; gap: 6px; left: auto; right: 12px; transform: none; pointer-events: none; }
+body:not(.mudo) #mtext { display: none; }
+body:not(.mudo) #say { width: 34px; height: 34px; font-size: 16px; opacity: .55; background: rgba(255,250,235,.85); box-shadow: none; pointer-events: auto; }
+body:not(.mudo) #count { font-size: 16px; opacity: .9; }

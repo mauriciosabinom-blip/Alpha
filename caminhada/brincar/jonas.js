@@ -122,7 +122,7 @@ async function sceneTempestade(tk) {
   const frente = barcoAt(CX, NY, 900, 220); frente.el.style.clipPath = 'polygon(0 77.4%, 100% 77.4%, 100% 90%, 0 90%)'; // amurada da frente: cobre as pernas
   const FUNDO = barco.h * .115, FUNDOC = barco.h * .095; // pés no meio do convés (não na amurada de trás)
   const jonas = new Puppet('jonas', { x: deckX(barco, .78), y: deckY(barco) + FUNDO, h: 170, z: 250 }); jonas.flip = -1;
-  jonas.parts.head.style.backgroundImage = `url(${IMG}jonas_head_medo.webp?v=1)`; // na tempestade todo mundo está com medo
+  jonas.parts.head.style.backgroundImage = `url(${IMG}jonas_head_medo.webp?v=1)`; jonas.noIdle = true; // rosto com medo só existe nas peças // na tempestade todo mundo está com medo
   const mari = pessoa('marinheiro_medo', 172, deckX(barco, .3), deckY(barco) + FUNDO, { z: 250 });
   let ang = 0, bob = 0, forca = 1, raio = performance.now() + 2000, raios = true;
   // carga no convés: balança junto com o barco

@@ -124,8 +124,11 @@ const VOICE = (() => {
     speechSynthesis.speak(u);
   }
   // narrador: espera terminar (a história anda no ritmo da voz)
+  // MUDO (botão 🔊 do topo): sem som; a história espera o tempo de leitura e o texto aparece na tela
+  let mudo = localStorage.getItem('brincar.mudo') === '1';
   function say(text) {
     return new Promise(res => {
+      if (mudo) return setTimeout(res, 1400 + String(text).length * 60);
       const f = falas[key(text)];
       if (!f) return tts(text, res);
       fala.pause(); nar.pause();
@@ -138,10 +141,10 @@ const VOICE = (() => {
   }
   // personagens: só o balão se o narrador estiver falando (não atropela a história)
   function line(text) {
-    const f = falas[key(text)]; if (!f || narOn) return;
+    const f = falas[key(text)]; if (mudo || !f || narOn) return;
     fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
   }
-  return { say, line, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
+  return { say, line, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
 })();
 
 /* =========================================================
@@ -154,6 +157,9 @@ async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json?v=2').the
 // olhos (coordenadas do rig) para a pálpebra que pisca
 const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2af84' }, golias: { pts: [[102.5, 172.5], [165, 172.5]], rx: 18, ry: 15, skin: '#e9a57c' }, noe: { pts: [[100, 140], [164, 140]], rx: 19, ry: 20, skin: '#eeac80' }, jonas: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#e6a77a' }, daniel: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#cb8b63' }, moises: { pts: [[100, 135], [165, 135]], rx: 19, ry: 20, skin: '#e3a882' }, jose: { pts: [[100, 139], [165, 139]], rx: 19, ry: 20, skin: '#e2a47a' } };
 
+// PARADO = desenho inteiro do Gemini (quadro 0 da folha 'gestos'): braços naturais, sem o corte do ombro das peças.
+// Olhos (coordenadas do quadro 0) para a piscada continuar no desenho inteiro.
+const EYES_PARADO = {"davi":{"pts":[[114,147],[187,147]],"rx":19,"ry":21,"skin":"#f3ad80"},"noe":{"pts":[[121,96],[163,96]],"rx":8,"ry":7,"skin":"#d7a178"},"jonas":{"pts":[[120,136],[179,136]],"rx":15,"ry":17,"skin":"#e2a376"},"daniel":{"pts":[[117,135],[180,135]],"rx":16,"ry":17,"skin":"#c7865f"},"moises":{"pts":[[116,132],[180,132]],"rx":17,"ry":19,"skin":"#e4a883"},"jose":{"pts":[[120,135],[182,135]],"rx":15,"ry":16,"skin":"#e7a781"}};
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
     const rig = this.rig = RIGS[name]; this.name = name;
@@ -199,6 +205,7 @@ class Puppet {
   setPose(name) {
     const P = POSES[this.name] && POSES[this.name][name];
     if (this.walkOn) this.walkSprite(false);
+    this.paradoShow(false);
     if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
     Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
@@ -252,6 +259,7 @@ class Puppet {
     }
     if (!this.walkEl) return;
     const mine = ITEMS.filter(it => it.home && it.home.pup === this);
+    if (on) this.paradoShow(false);
     if (on !== !!this.walkOn) {
       this.walkOn = on; this.body.style.visibility = on ? 'hidden' : ''; this.walkEl.style.display = on ? 'block' : 'none';
       for (const it of mine) {
@@ -276,7 +284,25 @@ class Puppet {
   }
   // piscada controlada pelo relógio do quadro (não por timer, que pode atrasar e deixar o olho fechado)
   blink() { this.blinkUntil = performance.now() + 140; }
-  lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
+  lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.concat(this.paradoLids || []).forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
+  // parado de verdade? (nada na mão, sem ação, sem pose, sem andar, sem ajuste de braço)
+  paradoOk() {
+    const G = POSES[this.name] && POSES[this.name].gestos; if (!G || this.noIdle || this.posing || this.walk || this.walkOn || this.held || this.action || this.rootRot) return null;
+    for (const k in this.mods) if (this.mods[k] != null) return null;
+    if (ITEMS.some(it => it.home && it.home.pup === this)) return null;
+    return G;
+  }
+  paradoShow(on) {
+    if (on && !this.paradoEl) {
+      const G = POSES[this.name].gestos, r = this.rig, E = EYES_PARADO[this.name], e = this.paradoEl = div('part parado', this.el);
+      Object.assign(e.style, { display: 'none', left: (r.root[0] - G.ax) + 'px', top: (r.root[1] - G.ay) + 'px', width: G.w + 'px', height: G.h + 'px', backgroundImage: `url(${IMG}${G.src}?v=${G.v || 5})`, backgroundSize: (G.w * G.frames) + 'px ' + G.h + 'px', backgroundPosition: '0 0', transformOrigin: `${G.ax}px ${G.ay}px` });
+      this.paradoLids = E ? E.pts.map(([ex, ey]) => { const l = div('lid', e); Object.assign(l.style, { left: (ex - E.rx) + 'px', top: (ey - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; }) : [];
+      this.lidState = null;
+    }
+    if (!this.paradoEl || on === !!this.paradoOn) return;
+    this.paradoOn = on; this.paradoEl.style.display = on ? 'block' : 'none';
+    if (on) this.body.style.visibility = 'hidden'; else if (!this.posing && !this.walkOn) this.body.style.visibility = '';
+  }
   remove() { this.el.remove(); this.bub && this.bub.remove(); PUPS.splice(PUPS.indexOf(this), 1); }
   tick(now, dt) {
     const t = now / 1000 + this.t0;
@@ -320,6 +346,8 @@ class Puppet {
     P.torso.style.transform = `translateY(${a.bob}px) rotate(${a.torso}deg)`;
     for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR']) P[k].style.transform = `rotate(${a[k]}deg)`;
     P.legL.style.transform = `rotate(${a.legL}deg) scaleY(${1 - .12 * (a.liftL || 0)})`; P.legR.style.transform = `rotate(${a.legR}deg) scaleY(${1 - .12 * (a.liftR || 0)})`;
+    if (this.paradoOk()) { this.paradoDesde = this.paradoDesde || now; if (now - this.paradoDesde > 120) { this.paradoShow(true); this.paradoEl.style.transform = `translateY(${a.bob * .5}px) scaleY(${1 + Math.sin(t * 2.2) * .006})`; } }
+    else { this.paradoDesde = 0; this.paradoShow(false); }
     if (now > this.nextBlink) { this.blink(); this.nextBlink = now + 2200 + Math.random() * 3200; }
     this.lidsTick(now);
     this.place();
@@ -416,7 +444,10 @@ let speaking = '';
 async function narrate(text, show = true) { speaking = text; if (show) $('#mtext').textContent = text; await VOICE.say(text); }
 function mission(text) { $('#mtext').textContent = text; $('#mission').classList.remove('off'); speaking = text; return VOICE.say(text); }
 function count(t) { $('#count').textContent = t || ''; }
-$('#say').addEventListener('click', e => { e.stopPropagation(); VOICE.say(speaking || $('#mtext').textContent); });
+// 🔊 pequeno no topo: com som, só o ícone (o texto atrapalhava o jogo); tocando, fica MUDO e aí o texto aparece
+function mudoUI() { document.body.classList.toggle('mudo', VOICE.mudo); $('#say').textContent = VOICE.mudo ? '🔇' : '🔊'; $('#say').setAttribute('aria-label', VOICE.mudo ? 'Ligar o som' : 'Deixar mudo'); }
+$('#say').addEventListener('click', e => { e.stopPropagation(); VOICE.setMudo(!VOICE.mudo); mudoUI(); SFX.play('pop'); });
+mudoUI();
 function showNext(fn) { const b = $('#next'); b.hidden = false; b.onclick = e => { e.stopPropagation(); b.hidden = true; fn(); }; }
 
 /* =========================================================
@@ -791,7 +822,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=18').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=19').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

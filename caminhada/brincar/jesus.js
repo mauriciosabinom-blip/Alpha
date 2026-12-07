@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1', 'pastor2', 'mago1', 'mago2', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1', 'pastor2', 'mago1', 'mago2', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'dono1', 'dono2', 'dono3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -27,6 +27,7 @@ function sfxJesus() {
   if (typeof sfxMoises === 'function') sfxMoises();
   if (SFX.fx.bate) return; const { tone, noise } = SFX;
   Object.assign(SFX.fx, {
+    toc: () => { noise(0, .06, .5, 500, .05); tone(110, 0, .07, 'square', .09, 70); },
     bate: () => { for (let i = 0; i < 3; i++) { noise(i * .18, .06, .45, 500, .05); tone(110, i * .18, .07, 'square', .08, 70); } },
     mu: () => { tone(140, 0, .9, 'sawtooth', .07, 110); tone(120, .3, .6, 'sawtooth', .05, 100); },
     coro: () => { [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .25, 1.4, 'sine', .06); tone(f / 2, i * .25, 1.4, 'triangle', .03); }); },
@@ -59,8 +60,8 @@ async function sceneBelem(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const tarde = tinta('#ff8a3d'); requestAnimationFrame(() => tarde.style.opacity = .22);
   makeJose(560, 655); davi.onTap = joseDiz;
-  const portao = gente('portaobelem', 400, WW - 300, 640, { z: -300 }); portao.el.style.pointerEvents = 'none'; // a entrada de Belém no fim do caminho
-  const burro = gente('mariaburro', 300, 300, 650); burro.onTap = mariaDiz;
+  const portao = gente('portaobelem', 360, WW - 300, 596, { z: -300 }); portao.el.style.pointerEvents = 'none'; // base ATRÁS do caminho (pés em 650; antes ficava na linha dos pés e o burrinho parecia em cima do muro); a entrada de Belém no fim do caminho
+  const burro = gente('mariaburrog', 340, 300, 650); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   const PED = [850, 1300, 1700];
   const pedras = PED.map((x, i) => {
@@ -95,13 +96,20 @@ async function sceneBelem(tk) {
 }
 
 /* ---------- 2. NÃO TEM LUGAR (bater em 3 portas) ---------- */
+// José batendo na porta: 6 quadros do Gemini (poses.json jose.bater: 0 parado, 1 levanta, 2 bate, 3 recua, 4 bate, 5 baixa)
+async function bateAnim() {
+  const SEQ = [[0, 90], [1, 150], [2, 190, 1], [3, 140], [4, 190, 1], [3, 140], [4, 190, 1], [5, 170], [0, 60]];
+  davi.setPose('bater');
+  for (const [f, ms, toc] of SEQ) { if (davi.posing !== 'bater') return; davi.poseFrame(f); if (toc) SFX.play('toc'); await wait(ms); }
+  if (davi.posing === 'bater') davi.setPose(null);
+}
 async function scenePortas(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .12);
   makeJose(330, 655); davi.onTap = joseDiz;
-  const burro = gente('mariaburro', 300, 120, 650); burro.onTap = mariaDiz;
+  const burro = gente('mariaburrog', 340, 120, 650); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
-  const XS = [513, 1117, 1719], PY = 573, DONOS = [['povo1', 330, 'Não tem lugar! Está tudo cheio!'], ['povo4', 320, 'Aqui também não tem lugar!'], ['hospedeiro', 300, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
+  const XS = [513, 1117, 1719], PY = 573, DONOS = [['dono1', 315, 'Desculpe... não tem lugar! Está tudo cheio!'], ['dono2', 300, 'Sinto muito, aqui também não tem lugar.'], ['dono3', 325, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
   let batidas = 0, fase = 'intro', ocupado = false;
   const portas = XS.map((x, i) => {
     const p = new Item(PORTA_ALVO, { x, y: PY, w: 112, h: 190, drag: false, z: -300 }); p.i = i; p.el.style.opacity = 0;
@@ -114,8 +122,11 @@ async function scenePortas(tk) {
   async function bate(it) {
     if (fase !== 'bater' || ocupado || it.i !== batidas) { SFX.play('pop'); return; }
     if (Math.abs(davi.x - it.x) > 200) { davi.say('Vou bater nessa porta!', 1100); davi.walkTo(it.x - 150, 655); return; }
-    ocupado = true; davi.walk = null; davi.flip = 1; apaga(it); it.el.style.opacity = 0; SFX.play('bate'); davi.say('Toc, toc, toc!', 1000);
-    await wait(1100); if (!alive(tk)) return;
+    ocupado = true; davi.walk = null; davi.flip = 1; apaga(it); it.el.style.opacity = 0;
+    await davi.walkTo(it.x - 98, 655); if (!alive(tk)) return; davi.flip = 1; // chega com a mão na porta
+    davi.say('Toc, toc, toc!', 1400); await bateAnim(); if (!alive(tk)) return;
+    davi.walkTo(it.x - 150, 655); // dá um passo para trás para o dono aparecer
+    await wait(350); if (!alive(tk)) return;
     const luz = new Item(PORTA_LUZ, { x: it.x, y: PY, w: 110, h: 188, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
     const [img, h, txt] = DONOS[it.i], dono = gente(img, h * .78, it.x, PY + 50, { z: -200 }); await aparece(dono, 400); if (!alive(tk)) return;
     hop(dono); fala(dono, txt);
@@ -144,7 +155,7 @@ async function scenePortas(tk) {
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
-  const burro = gente('mariaburro', 290, 210, 640); burro.onTap = mariaDiz;
+  const burro = gente('mariaburrog', 340, 210, 640); burro.onTap = mariaDiz;
   const MJ = { x: 960, y: 665 };
   const manj = gente('manjedoura', 120, MJ.x, MJ.y); manj.onTap = it => { SFX.play('pop'); hop(it); };
   let feitos = 0, fase = 'intro';
@@ -154,7 +165,7 @@ async function sceneEstabulo(tk) {
   palha.onTap = it => { SFX.play('pop'); hop(it); if (fase === 'prep') davi.say('Arraste a palha até a manjedoura!', 1500); };
   palha.onDrop = async it => {
     if (fase !== 'prep') return;
-    if (Math.abs(it.x - MJ.x) < 150 && Math.abs(it.y - MJ.y) < 160) { it.drag = false; apaga(it); await it.flyTo(MJ.x, MJ.y - 70, 300, 40); sparkle(MJ.x, MJ.y - 100, 5); it.remove(); hop(manj); ok('Uma caminha macia!'); }
+    if (Math.abs(it.x - MJ.x) < 150 && Math.abs(it.y - MJ.y) < 160) { it.drag = false; apaga(it); await it.flyTo(MJ.x, MJ.y - 70, 300, 40); sparkle(MJ.x, MJ.y - 100, 5); it.remove(); troca(manj, 'manjedourapalha', 129); hop(manj); dust(MJ.x, MJ.y - 60, 4); ok('Uma caminha macia!'); }
     else { it.y = clamp(it.y, 600, 690); it.place(); }
   };
   // lamparina: tocar para acender
@@ -174,19 +185,33 @@ async function sceneEstabulo(tk) {
     return b;
   });
   async function nasce() {
-    fase = 'fim'; count(''); arrowTo = null; davi.walk = null; await trota(burro, MJ.x - 250, 650, 1500, tk); if (!alive(tk)) return;
-    await narrate('Tudo pronto! E naquela noite tão especial, no meio dos animais, nasceu o bebê Jesus!');
+    fase = 'fim'; count(''); arrowTo = null; davi.walk = null;
+    // o burrinho chega perto do feno; a Maria (grávida) desce com cuidado, vai até o feno e deita para descansar
+    await trota(burro, MJ.x - 470, 650, 1500, tk); if (!alive(tk)) return;
+    await narrate('Tudo pronto! Maria desceu do burrinho com muito cuidado.');
+    if (!alive(tk)) return;
+    troca(burro, 'burro', 300); vira(burro, true); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+    const maria = gente('mariadesce', 312, burro.x + 150, 652); maria.onTap = mariaDiz; await aparece(maria, 250); if (!alive(tk)) return;
+    await wait(500); if (!alive(tk)) return;
+    troca(maria, 'mariagravida', 270); await trota(maria, MJ.x - 210, 660, 1400, tk); if (!alive(tk)) return;
+    await narrate('Ela estava muito cansada, e deitou no feno macio para descansar.');
+    if (!alive(tk)) return;
+    troca(maria, 'mariadeitada', 163); maria.y = 672; maria.place(); dust(maria.x, maria.y - 20, 3);
+    await wait(900); if (!alive(tk)) return;
+    await narrate('E naquela noite tão especial, no meio dos animais, nasceu o bebê Jesus!');
     if (!alive(tk)) return;
     flash(); SFX.play('coro'); sparkle(MJ.x, MJ.y - 120, 12);
+    troca(maria, 'mariasentada', 266); maria.y = 668; maria.place();
     troca(manj, 'manjedourajesus', 150); brilha(manj); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
-    for (const b of bichos) hop(b); hop(burro);
-    fala(burro, 'Nosso bebê!');
+    for (const b of bichos) hop(b); hop(burro); hop(maria);
+    fala(maria, 'Nosso bebê!');
     await narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
     if (!alive(tk)) return;
     davi.tchau(1600); davi.say('Obrigado, meu Deus!', 1600);
     await mission('Jesus nasceu! O filho de Deus veio morar com a gente.');
     if (alive(tk)) showNext(() => goScene(3));
   }
+
   await wait(400); if (!alive(tk)) return;
   await narrate('O estábulo era simples, com cheiro de feno. Mas era ali que o bebê de Deus ia nascer! José preparou tudo com muito carinho.');
   if (!alive(tk)) return; fase = 'prep'; count('0/5');
@@ -200,7 +225,9 @@ async function scenePastores(tk) {
   const ST = 2140; // o estábulo no fim do pasto
   makeJose(ST - 230, 650); davi.onTap = joseDiz; walkMax = () => WW - 120;
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
-  const burro = gente('mariaburro', 280, ST + 60, 640, { z: 4400 }); burro.onTap = mariaDiz; vira(burro, true);
+  // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
+  const burro = gente('burro', 250, ST + 175, 645, { z: 4390 }); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const maria = gente('mariasentada', 235, ST + 45, 668, { z: 4400 }); maria.onTap = mariaDiz;
   const manj = gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 }); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
   const turma = [gente('pastor1', 300, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
@@ -260,47 +287,63 @@ async function scenePastores(tk) {
 
 /* ---------- 5. OS MAGOS (seguem a estrela e dão presentes ao menino Jesus) ---------- */
 async function sceneMagos(tk) {
-  sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
-  makeJose(560, 650); davi.onTap = joseDiz;
-  const MB = { x: 800, y: 672 }; davi.x = 470; camMode = 230; // câmera parada: José, Maria e os 3 magos na mesma tela
+  sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => 1090;
+  // câmera parada mostrando de Maria até a porta do estábulo (a porta pintada no cenário, folha da esquerda x 1110..1230)
+  const PORTA = { x: 1170, y: 585, w: 124, h: 300 };
+  TICKERS.push(() => { camMode = clamp(1300 - W, 0, WW - W); });
+  makeJose(980, 650); davi.onTap = joseDiz;
+  const MB = { x: 680, y: 672 };
   const maria = gente('mariabebe', 240, MB.x, MB.y); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
-  const lamp = gente('lamparinaacesa', 80, 620, 600);
+  gente('lamparinaacesa', 80, 540, 600);
   const estrela = gente('estrela', 110, MB.x + 30, 330, { z: 300 }); estrela.el.classList.add('glow');
   TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
   estrela.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 50, 6); };
-  const MAGOS = [['mago1', 320, 'ouro'], ['mago2', 315, 'incenso'], ['mago3', 320, 'mirra']];
-  const LUG = [[990, 650], [1130, 680], [1265, 650]];
-  let fase = 'intro', entraram = 0, dados = 0;
-  const presentes = [];
-  const magos = MAGOS.map(([img, h, pres], i) => {
-    const m = gente(img, h, 1480 + i * 90, 640 + (i % 2) * 26); m.el.style.opacity = 0;
-    m.onTap = async it => {
-      if (fase !== 'entrar' || it.entrou) { SFX.play('pop'); hop(it); fala(it, sorteia(['Viemos de longe!', 'Seguimos a estrela!', 'Viemos adorar o rei!'])); return; }
-      it.entrou = true; apaga(it); SFX.play('pop'); await trota(it, LUG[i][0], LUG[i][1], 1300, tk); if (!alive(tk)) return;
-      hop(it); fala(it, ['Viemos adorar o rei!', 'Que menino lindo!', 'Seguimos a estrela!'][i]);
-      const p = gente(pres, pres === 'ouro' ? 78 : 70, it.x - 70, it.y + 6, { drag: true, z: 40 }); brilha(p); p.pres = pres; presentes.push(p);
-      p.onTap = q => { SFX.play('pop'); hop(q); if (fase === 'dar') davi.say('Arraste o presente até o menino Jesus!', 1500); };
-      p.onDrop = async q => {
-        if (fase !== 'dar' || q.dado) return;
-        if (Math.abs(q.x - MB.x) < 190 && Math.abs(q.y - (MB.y - 60)) < 200) {
-          q.dado = true; q.drag = false; apaga(q); const k = dados; await q.flyTo(MB.x - 110 + k * 70, MB.y + 10, 350, 50); sparkle(q.x, q.y - 40, 6); SFX.play('brilho');
-          dados++; count(`${dados}/3`); hop(maria); fala(magos[MAGOS.findIndex(x => x[2] === q.pres)], { ouro: 'Ouro para o rei!', incenso: 'Incenso para adorar a Deus!', mirra: 'Mirra, um perfume especial!' }[q.pres]);
-          if (dados === 3) fim();
-        } else { q.y = clamp(q.y, 600, 690); q.place(); }
-      };
-      entraram++; count(`${entraram}/3`); SFX.play('c' + (entraram + 1));
-      if (entraram === 3) dar();
+  const MAGOS = [['mago1', 320, 'ouro', 'Viemos adorar o rei!'], ['mago2', 315, 'incenso', 'Que menino lindo!'], ['mago3', 320, 'mirra', 'Seguimos a estrela!']];
+  const LUG = [[850, 660], [940, 688], [1030, 655]]; // cada um fica onde entregou (perto da Maria)
+  const DEU = { ouro: 'Ouro para o rei!', incenso: 'Incenso para adorar a Deus!', mirra: 'Mirra, um perfume especial!' };
+  let fase = 'intro', vez = 0;
+  const magos = [];
+  // a porta: contorno de toque por cima da porta pintada; aberta = luz da noite por trás
+  const alvo = new Item(PORTA_ALVO, { x: PORTA.x, y: PORTA.y, w: PORTA.w, h: PORTA.h, drag: false, z: -300 }); alvo.el.style.opacity = 0;
+  alvo.onTap = () => abre();
+  let luz = null;
+  async function batem() {
+    if (!alive(tk)) return;
+    fase = 'porta'; SFX.play('bate'); bubbleAt({ x: PORTA.x, y: PORTA.y - 40, h: PORTA.h - 60 }, 'Toc, toc, toc!');
+    alvo.el.style.opacity = 1; brilha(alvo); arrowTo = () => fase === 'porta' ? PORTA.x : null;
+    if (vez === 0) await mission('Alguém bateu na porta! Toque na porta para o José abrir.');
+    else davi.say('Bateram de novo! Vou abrir!', 1500);
+  }
+  async function abre() {
+    if (fase !== 'porta') { SFX.play('pop'); return; }
+    fase = 'abrindo'; arrowTo = null; apaga(alvo); alvo.el.style.opacity = 0;
+    await davi.walkTo(PORTA.x - 150, 655); if (!alive(tk)) return; davi.flip = 1;
+    SFX.play('pop');
+    luz = new Item(PORTA_LUZ, { x: PORTA.x, y: PORTA.y, w: PORTA.w, h: PORTA.h, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
+    const [img, h, pres, oi] = MAGOS[vez], i = vez;
+    const m = gente(img, h, PORTA.x, PORTA.y + 55, { z: -200 }); magos.push(m); await aparece(m, 450); if (!alive(tk)) return;
+    fala(m, oi); davi.say(['Entrem, por favor!', 'Sejam bem-vindos!', 'Pode entrar!'][i], 1300);
+    davi.walkTo(PORTA.x - 70, 690); // fica ao lado da porta, na frente, e deixa o mago passar
+    await trota(m, LUG[i][0], LUG[i][1], 1500, tk); if (!alive(tk)) return;
+    m.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Viemos de longe!', 'Seguimos a estrela!', 'Viemos adorar o rei!'])); };
+    some(luz, 300); luz = null;
+    // o presente aparece na frente do mago: arrastar até o menino Jesus
+    const p = gente(pres, pres === 'ouro' ? 78 : 70, m.x - 60, m.y + 8, { drag: true, z: 40 }); brilha(p); hop(p);
+    p.onTap = q => { SFX.play('pop'); hop(q); if (fase === 'dar') davi.say('Arraste o presente até o menino Jesus!', 1500); };
+    p.onDrop = async q => {
+      if (fase !== 'dar' || q.dado) return;
+      if (Math.abs(q.x - MB.x) < 190 && Math.abs(q.y - (MB.y - 60)) < 200) {
+        q.dado = true; q.drag = false; apaga(q); await q.flyTo(MB.x - 110 + i * 70, MB.y + 10, 350, 50); sparkle(q.x, q.y - 40, 6); SFX.play('brilho');
+        vez++; count(`${vez}/3`); hop(maria); hop(m); fala(m, DEU[pres]);
+        await wait(1800); if (!alive(tk)) return;
+        if (vez < 3) { await davi.walkTo(PORTA.x - 190, 655); if (alive(tk)) batem(); } else fim();
+      } else { q.y = clamp(q.y, 600, 690); q.place(); }
     };
-    return m;
-  });
-  async function dar() {
-    fase = 'intro'; count(''); await wait(900); if (!alive(tk)) return;
-    await narrate('Os magos se ajoelharam e adoraram o menino Jesus. Depois abriram os seus tesouros e deram presentes para ele.');
-    if (!alive(tk)) return; fase = 'dar'; count('0/3');
-    await mission('Arraste o ouro, o incenso e a mirra até o menino Jesus!');
+    fase = 'dar';
+    if (i === 0) await mission('Arraste o presente até o menino Jesus!');
   }
   async function fim() {
-    fase = 'fim'; count(''); await wait(700); if (!alive(tk)) return;
+    fase = 'fim'; count(''); await wait(400); if (!alive(tk)) return;
     SFX.play('win'); SFX.play('coro'); sparkle(MB.x, MB.y - 200, 12); for (const m of magos) hop(m);
     davi.tchau(1600); davi.say('Glória a Deus!', 1600);
     await narrate('Os magos trouxeram presentes, mas o maior presente de todos é o próprio Jesus! Deus mandou o seu filho porque ama muito a gente.');
@@ -311,8 +354,6 @@ async function sceneMagos(tk) {
   await wait(400); if (!alive(tk)) return;
   await narrate('Lá do Oriente, uns homens sábios, os magos, viram uma estrela diferente no céu e foram atrás dela para achar o rei que tinha nascido.');
   if (!alive(tk)) return;
-  for (const m of magos) { aparece(m, 700); brilha(m); }
   await narrate('A estrela foi na frente deles e parou bem em cima de onde estava o menino Jesus, com Maria, sua mãe.');
-  if (!alive(tk)) return; fase = 'entrar'; count('0/3'); arrowTo = () => fase === 'entrar' ? 1500 : null;
-  await mission('Toque nos magos para eles entrarem e verem o menino Jesus!');
+  if (!alive(tk)) return; count('0/3'); batem();
 }
