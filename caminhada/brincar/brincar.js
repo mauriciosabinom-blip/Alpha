@@ -159,7 +159,14 @@ const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2a
 
 // PARADO = desenho inteiro do Gemini (quadro 0 da folha 'gestos'): braços naturais, sem o corte do ombro das peças.
 // Olhos (coordenadas do quadro 0) para a piscada continuar no desenho inteiro.
-const EYES_PARADO = {"davi":{"pts":[[114,147],[187,147]],"rx":19,"ry":21,"skin":"#f3ad80"},"noe":{"pts":[[121,96],[163,96]],"rx":8,"ry":7,"skin":"#d7a178"},"jonas":{"pts":[[120,136],[179,136]],"rx":15,"ry":17,"skin":"#e2a376"},"daniel":{"pts":[[117,135],[180,135]],"rx":16,"ry":17,"skin":"#c7865f"},"moises":{"pts":[[116,132],[180,132]],"rx":17,"ry":19,"skin":"#e4a883"},"jose":{"pts":[[120,135],[182,135]],"rx":15,"ry":16,"skin":"#e7a781"}};
+// pose parada (quadro 0 da folha 'gestos', braços caídos, feita a partir do boneco oficial — brincar_imgtool/parado_fit.js); pálpebras na mesma posição
+// Noé e Moisés: a folha 'gestos' deles saiu com OUTRO rosto (fora do padrão) -> sem pose parada/gestos até refazer no Gemini (GESTOS_FORA)
+// PESSOA ANDANDO sem folha de passos (desenho único): balanço de passada (sobe pouco e inclina de um lado pro outro), não pulinho
+// — quando houver quadros de caminhada do Gemini para a figura, trocar por eles
+function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el.style.rotate = ''; return; } const ph = now / 150; it.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3.5).toFixed(1)}px`; it.el.style.rotate = (Math.sin(ph) * 2.4).toFixed(2) + 'deg'; it.el.style.transformOrigin = '50% 100%'; }
+const EYES_PARADO = {"jose":{"pts":[[118,140],[183,140]],"rx":19,"ry":20,"skin":"#e6a47d"},"jonas":{"pts":[[116,139],[181,139]],"rx":19,"ry":20,"skin":"#e0a174"},"daniel":{"pts":[[118,139],[183,139]],"rx":19,"ry":20,"skin":"#c5825b"},"davi":{"pts":[[116,151],[189,151]],"rx":22,"ry":23,"skin":"#e59c74"}};
+const GESTOS_FORA = new Set(['noe', 'moises']);
+const SO_CORPO = new Set(['jump', 'bob', 'rootRot']); // ação que não mexe braço/perna: a pose parada pode continuar
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
     const rig = this.rig = RIGS[name]; this.name = name;
@@ -188,6 +195,7 @@ class Puppet {
     // pálpebras (piscar)
     this.lids = E.pts.map(([ex, ey]) => { const l = div('lid', this.parts.head); Object.assign(l.style, { left: (ex - hd.x - E.rx) + 'px', top: (ey - hd.y - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; });
     this.nextBlink = performance.now() + 1500 + Math.random() * 2500;
+    { const G = POSES[name] && POSES[name].gestos; if (G && EYES_PARADO[name]) { const im = new Image(); im.onload = () => { this.paradoReady = true; }; im.src = `${IMG}${G.src}?v=${G.v || 5}`; } } // só troca para a pose parada depois de carregada (senão o boneco some)
     // área de toque
     const T = P.torso; this.hitEl = div('hit', this.el); this.el.insertBefore(this.hitEl, this.body); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
     // pose pronta (imagem inteira) para gestos grandes; esconde as peças enquanto aparece
@@ -218,7 +226,7 @@ class Puppet {
   play(fn, ms) { return new Promise(res => { if (this.action) this.action.res(); this.action = { fn, ms, t0: performance.now(), res }; }); }
   // GESTOS com desenho pronto do Gemini (poses.json 'gestos': 0 parado, 1-2 tchau, 3 comemora) no lugar de girar o braço recortado
   // (o braço recortado girado ficava "cortado"/sumia atrás do corpo). Sem a folha, segurando algo ou andando: só um pulinho.
-  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this); }
+  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !GESTOS_FORA.has(this.name) && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this); }
   gesto(frameFn, ms, fn) {
     if (!this.podeGesto()) return this.play((k, t) => (fn ? fn(k, t) : { jump: Math.abs(Math.sin(k * Math.PI * 2)) * 14 }), Math.min(ms, 900));
     const tok = this.gestoTok = (this.gestoTok || 0) + 1;
@@ -287,7 +295,7 @@ class Puppet {
   lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.concat(this.paradoLids || []).forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
   // parado de verdade? (nada na mão, sem ação, sem pose, sem andar, sem ajuste de braço)
   paradoOk() {
-    const G = POSES[this.name] && POSES[this.name].gestos; if (!G || this.noIdle || this.posing || this.walk || this.walkOn || this.held || this.action || this.rootRot) return null;
+    const G = POSES[this.name] && POSES[this.name].gestos; if (!G || !this.paradoReady || this.noIdle || this.posing || this.walk || this.walkOn || this.held || this.actionArms) return null;
     for (const k in this.mods) if (this.mods[k] != null) return null;
     if (ITEMS.some(it => it.home && it.home.pup === this)) return null;
     return G;
@@ -337,8 +345,9 @@ class Puppet {
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
+      this.actionArms = Object.keys(o).some(q => !SO_CORPO.has(q));
       Object.assign(a, o);
-      if (k >= 1) { this.action = null; ac.res(); }
+      if (k >= 1) { this.action = null; this.actionArms = false; ac.res(); }
     }
     if (a.rootRot != null) this.rootRot = a.rootRot; else if (!this.lockRoot) this.rootRot = 0;
     if (a.jump != null) this.jump = a.jump; else this.jump = 0;
@@ -346,8 +355,8 @@ class Puppet {
     P.torso.style.transform = `translateY(${a.bob}px) rotate(${a.torso}deg)`;
     for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR']) P[k].style.transform = `rotate(${a[k]}deg)`;
     P.legL.style.transform = `rotate(${a.legL}deg) scaleY(${1 - .12 * (a.liftL || 0)})`; P.legR.style.transform = `rotate(${a.legR}deg) scaleY(${1 - .12 * (a.liftR || 0)})`;
-    if (this.paradoOk()) { this.paradoDesde = this.paradoDesde || now; if (now - this.paradoDesde > 120) { this.paradoShow(true); this.paradoEl.style.transform = `translateY(${a.bob * .5}px) scaleY(${1 + Math.sin(t * 2.2) * .006})`; } }
-    else { this.paradoDesde = 0; this.paradoShow(false); }
+    if (this.paradoOk()) { this.paradoShow(true); this.paradoEl.style.transform = `translateY(${a.bob * .5}px) scaleY(${1 + Math.sin(t * 2.2) * .006})`; }
+    else this.paradoShow(false);
     if (now > this.nextBlink) { this.blink(); this.nextBlink = now + 2200 + Math.random() * 3200; }
     this.lidsTick(now);
     this.place();
@@ -498,7 +507,7 @@ stage.addEventListener('pointerdown', e => {
   const p = toStage(e.clientX, e.clientY);
   if (e.target === davi.hitEl) return grabDavi(e, p);
   if (davi.walkSpeed === 0) { davi.say('Está pesado demais!'); return; }
-  const y = clamp(p.y, ground.top, ground.bottom); davi.walkTo(clamp(p.x, 60, walkMax()), y);
+  const gx = clamp(p.x, 60, walkMax()), y = clamp(p.y, ground.topAt ? ground.topAt(gx) : ground.top, ground.bottom); davi.walkTo(gx, y); // topAt: chão mais baixo na frente de algo grande (ex.: casco da arca), senão o herói 'pisa' no desenho
 });
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
@@ -822,7 +831,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=19').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=20').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

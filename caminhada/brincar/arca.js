@@ -68,8 +68,8 @@ function rampa(a, lado = -1, esc = 1) {
 // fecha a porta da arca: tampa de madeira no vão + remendo onde estava a folha aberta (pedaço do próprio casco)
 function fechaPorta(ark, anima = true) {
   const L = ark.x - ark.w / 2, T = ark.y - ark.h, D = ARK.door, F = ARK.leaf, par = ark.el;
-  const patch = div('', par); Object.assign(patch.style, { position: 'absolute', left: ark.w * F[0] + 'px', top: ark.h * D[2] - 6 + 'px', width: ark.w * (F[1] - F[0]) + 4 + 'px', height: ark.h * (D[3] - D[2]) + 12 + 'px', backgroundImage: 'url(' + IMG + 'obj_arca.webp?v=1)', backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -(ark.w * (F[0] + .1)) + 'px ' + -(ark.h * D[2] - 6) + 'px' });
-  const porta = div('porta', par); Object.assign(porta.style, { left: ark.w * D[0] + 'px', top: ark.h * D[2] + 'px', width: ark.w * (D[1] - D[0]) + 'px', height: ark.h * (D[3] - D[2]) + 'px' });
+  const patch = div('', par); Object.assign(patch.style, { position: 'absolute', left: ark.w * F[0] + 'px', top: ark.h * D[2] - 6 + 'px', width: ark.w * (F[1] - F[0]) + 4 + 'px', height: ark.h * (D[3] - D[2]) + 12 + 'px', backgroundImage: 'url(' + IMG + 'obj_arca.webp?v=1)', backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -(ark.w * (F[0] + .1)) + 'px ' + -(ark.h * D[2] - 6) + 'px', maskImage: 'linear-gradient(90deg, #000 85%, transparent)', webkitMaskImage: 'linear-gradient(90deg, #000 85%, transparent)' });
+  const porta = div('porta', par); Object.assign(porta.style, { left: ark.w * D[0] + 'px', top: ark.h * D[2] + 'px', width: ark.w * (D[1] - D[0]) + 'px', height: ark.h * (D[3] - D[2]) + 'px', backgroundImage: 'url(' + IMG + 'obj_arca.webp?v=1)', backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -(ark.w * (D[0] - (D[1] - D[0]) - .015)) + 'px ' + -(ark.h * D[2]) + 'px' }); // tábuas do próprio casco (pedaço ao lado, mesma altura: as linhas continuam)
   if (!anima) porta.style.transition = 'none'; void porta.offsetWidth; porta.classList.add('fechada');
   return { porta, patch, abre: () => { porta.style.transition = ''; void porta.offsetWidth; porta.classList.remove('fechada'); setTimeout(() => patch.remove(), 500); } };
 }
@@ -87,8 +87,8 @@ function parente(k, x, y, esc = 1) {
 }
 async function andaPessoa(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now();
-  while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); trot(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
-  it.el.style.translate = '';
+  while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); passoPessoa(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
+  passoPessoa(it, 0, false);
 }
 function olha(it, dir) { if (!dir || it.dir === dir) return; it.dir = dir; it.el.style.transform = dir === it.B.face ? '' : 'scaleX(-1)'; }
 const somBicho = it => SFX.play(it.B.som);
@@ -199,6 +199,7 @@ async function sceneBichos(tk) {
   sfxArca(); ground = { top: 592, bottom: 698 };
   const AX = 2150, AY = 690, TOT = PARES.length * 2;
   const ark = arkAt(AX, AY, 1600), door = doorPt(ark); rampa(ark, -1);
+  ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
   makeNoe(260, 650);
   walkMax = () => door.x - 290;
   const POS = [[480, 676], [700, 700], [930, 616], [1270, 628], [1560, 648], [1740, 660], [1080, 700], [1370, 704], [380, 706], [1580, 706]]; // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
