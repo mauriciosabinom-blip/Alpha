@@ -48,6 +48,25 @@ async function trota(it, x, y, ms, tk) {
   andaVisual(it, 0, 0, false);
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
+/* Maria descendo do burrinho quadro a quadro (folha alinhada pelo burro: brincar_imgtool/desce_folha.js escreve esta constante) */
+const FOLHA_DESCE = null;
+async function desceDoBurro(burro, tk) {
+  // todas as medidas (tail = borda de trás da anca, bot = cascos, hgt = altura da anca) foram tiradas com o burro olhando p/ a DIREITA
+  const F = FOLHA_DESCE, esq = !!burro.olhaEsq;
+  const pos = (it, M, s) => { // põe a anca do item (imagem M, escala s) no mesmo ponto da tela
+    it.x = esq ? TX - it.w / 2 + M.tail * s : TX + it.w / 2 - M.tail * s; it.y = DY + (it.h - M.bot * s); it.place(); };
+  const s0 = burro.h / F.mb.fh, DH = F.mb.hgt * s0, DY = burro.y - burro.h + F.mb.bot * s0;
+  const TX = esq ? burro.x + burro.w / 2 - F.mb.tail * s0 : burro.x - burro.w / 2 + F.mb.tail * s0;
+  const s1 = DH / F.hgt; burro.folha = null; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1);
+  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=1)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
+  vira(burro, esq); pos(burro, F, s1);
+  for (let q = 0; q < F.n; q++) { burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q ? 560 : 250); if (!alive(tk)) return null; }
+  const MX = esq ? burro.x + burro.w / 2 - F.mcx * s1 : burro.x - burro.w / 2 + F.mcx * s1;
+  // burro sozinho no mesmo lugar (obj_burro olha p/ a esquerda: aparece virado quando o burro olha p/ a direita)
+  const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
+  troca(burro, 'burro', Math.round(F.so.fh * s2)); vira(burro, !esq); pos(burro, F.so, s2);
+  return gente('mariagravida', 270, MX, DY + 8);
+}
 async function aparece(it, ms = 600) { it.el.style.opacity = 0; it.el.style.transition = `opacity ${ms}ms`; await new Promise(requestAnimationFrame); it.el.style.opacity = 1; await wait(ms); }
 async function some(it, ms = 600) { it.el.style.transition = `opacity ${ms}ms`; it.el.style.opacity = 0; await wait(ms); it.remove(); }
 // portas: as portas estão PINTADAS no cenário bg_belem; aqui só o contorno de toque e a luz da porta aberta
@@ -190,8 +209,10 @@ async function sceneEstabulo(tk) {
     await trota(burro, MJ.x - 470, 650, 1500, tk); if (!alive(tk)) return;
     await narrate('Tudo pronto! Maria desceu do burrinho com muito cuidado.');
     if (!alive(tk)) return;
-    troca(burro, 'burro', 300); vira(burro, true); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
-    const maria = gente('mariadesce', 312, burro.x + 150, 652); maria.onTap = mariaDiz; await aparece(maria, 250); if (!alive(tk)) return;
+    let maria;
+    if (FOLHA_DESCE) { maria = await desceDoBurro(burro, tk); if (!maria) return; }
+    else { troca(burro, 'burro', 300); vira(burro, true); maria = gente('mariadesce', 312, burro.x + 150, 652); await aparece(maria, 250); if (!alive(tk)) return; }
+    burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); }; maria.onTap = mariaDiz;
     await wait(500); if (!alive(tk)) return;
     maria.h = 262; usaFolha(maria, 'maria'); await trota(maria, MJ.x - 210, 660, 2200, tk); if (!alive(tk)) return;
     troca(maria, 'mariagravida', 270);
