@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1', 'pastor2', 'mago1', 'mago2', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'dono1', 'dono2', 'dono3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1', 'pastor2', 'mago1', 'mago2', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -109,7 +109,7 @@ async function scenePortas(tk) {
   makeJose(330, 655); davi.onTap = joseDiz;
   const burro = gente('mariaburrog', 340, 120, 650); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
-  const XS = [513, 1117, 1719], PY = 573, DONOS = [['dono1', 315, 'Desculpe... não tem lugar! Está tudo cheio!'], ['dono2', 300, 'Sinto muito, aqui também não tem lugar.'], ['dono3', 325, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
+  const XS = [513, 1117, 1719], PY = 573, DONOS = [['morador1', 300, 'Desculpe... não tem lugar! Está tudo cheio!'], ['morador2', 300, 'Sinto muito, aqui também não tem lugar.'], ['morador3', 315, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
   let batidas = 0, fase = 'intro', ocupado = false;
   const portas = XS.map((x, i) => {
     const p = new Item(PORTA_ALVO, { x, y: PY, w: 112, h: 190, drag: false, z: -300 }); p.i = i; p.el.style.opacity = 0;
