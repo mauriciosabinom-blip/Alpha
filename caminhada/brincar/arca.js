@@ -56,6 +56,7 @@ function chuvaSom() {
 
 /* ---------- ajudantes ---------- */
 function arkAt(x, y, w = 900, z = -300) { // x = centro, y = base
+  new Image().src = IMG + 'obj_arca_fechada.webp?v=1'; // pré-carrega a versão fechada
   const h = Math.round(w * SIZES.arca[1] / SIZES.arca[0]);
   const it = new Item(IMG + 'obj_arca.webp?v=1', { x, y, w, h, drag: false, z }); it.el.style.pointerEvents = 'none'; return it;
 }
@@ -65,13 +66,19 @@ function rampa(a, lado = -1, esc = 1) {
   const d = doorPt(a), r = new Item(IMG + 'obj_tabua.webp', { x: d.x + lado * 120 * esc, y: a.y + 8 * esc, w: 270 * esc, h: 74 * esc, drag: false, z: -280 });
   r.el.style.pointerEvents = 'none'; if (lado > 0) r.el.style.transform = 'scaleX(-1)'; return r;
 }
-// fecha a porta da arca: tampa de madeira no vão + remendo onde estava a folha aberta (pedaço do próprio casco)
+// fecha a porta da arca: a folha gira e fecha (tábuas tiradas da arca FECHADA, img/obj_arca_fechada.webp — brincar_imgtool/arca_fechada.js);
+// no fim troca a arca inteira pela versão fechada (sem remendo nem emenda)
 function fechaPorta(ark, anima = true) {
-  const L = ark.x - ark.w / 2, T = ark.y - ark.h, D = ARK.door, F = ARK.leaf, par = ark.el;
-  const patch = div('', par); Object.assign(patch.style, { position: 'absolute', left: ark.w * F[0] + 'px', top: ark.h * D[2] - 6 + 'px', width: ark.w * (F[1] - F[0]) + 4 + 'px', height: ark.h * (D[3] - D[2]) + 12 + 'px', backgroundImage: 'url(' + IMG + 'obj_arca.webp?v=1)', backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -(ark.w * (F[0] + .1)) + 'px ' + -(ark.h * D[2] - 6) + 'px', maskImage: 'linear-gradient(90deg, #000 85%, transparent)', webkitMaskImage: 'linear-gradient(90deg, #000 85%, transparent)' });
-  const porta = div('porta', par); Object.assign(porta.style, { left: ark.w * D[0] + 'px', top: ark.h * D[2] + 'px', width: ark.w * (D[1] - D[0]) + 'px', height: ark.h * (D[3] - D[2]) + 'px', backgroundImage: 'url(' + IMG + 'obj_arca.webp?v=1)', backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -(ark.w * (D[0] - (D[1] - D[0]) - .015)) + 'px ' + -(ark.h * D[2]) + 'px' }); // tábuas do próprio casco (pedaço ao lado, mesma altura: as linhas continuam)
-  if (!anima) porta.style.transition = 'none'; void porta.offsetWidth; porta.classList.add('fechada');
-  return { porta, patch, abre: () => { porta.style.transition = ''; void porta.offsetWidth; porta.classList.remove('fechada'); setTimeout(() => patch.remove(), 500); } };
+  const ARCA_FECHADA = 'url(' + IMG + 'obj_arca_fechada.webp?v=1)';
+  const D = ARK.door, F = ARK.leaf, par = ark.el, ABERTA = ark.el.style.backgroundImage;
+  const peca = (l, t, w, h) => ({ left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px', backgroundImage: ARCA_FECHADA, backgroundSize: ark.w + 'px ' + ark.h + 'px', backgroundPosition: -l + 'px ' + -t + 'px' });
+  const patch = div('', par); Object.assign(patch.style, { position: 'absolute' }, peca(ark.w * F[0], ark.h * D[2] - 8, ark.w * (F[1] - F[0]) + 6, ark.h * (D[3] - D[2]) + 16));
+  const porta = div('porta', par); Object.assign(porta.style, peca(ark.w * D[0], ark.h * D[2], ark.w * (D[1] - D[0]), ark.h * (D[3] - D[2])));
+  let tFecha = 0;
+  const fecha = () => { ark.el.style.backgroundImage = ARCA_FECHADA; porta.style.display = 'none'; patch.style.display = 'none'; };
+  if (!anima) { porta.style.transition = 'none'; void porta.offsetWidth; porta.classList.add('fechada'); fecha(); }
+  else { void porta.offsetWidth; porta.classList.add('fechada'); tFecha = setTimeout(fecha, 950); }
+  return { porta, patch, abre: () => { clearTimeout(tFecha); ark.el.style.backgroundImage = ABERTA; porta.style.display = ''; patch.style.display = ''; porta.style.transition = ''; void porta.offsetWidth; porta.classList.remove('fechada'); setTimeout(() => patch.remove(), 500); } };
 }
 function bicho(img, x, y, esc = 1) {
   const B = BICHOS[img], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, B.h * esc) });
