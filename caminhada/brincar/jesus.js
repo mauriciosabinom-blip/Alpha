@@ -329,6 +329,13 @@ async function sceneMagos(tk) {
   const MAGOS = [['mago1', 320, 'ouro', 'Viemos adorar o rei!'], ['mago2b', 315, 'incenso', 'Que menino lindo!'], ['mago3', 320, 'mirra', 'Seguimos a estrela!']];
   const LUG = [[850, 660], [940, 688], [1030, 655]]; // onde entrega (perto da Maria)
   const FENO = [[270, 664], [395, 690], [150, 692]]; // depois de entregar, vai para perto do feno (desenho do usuário): a porta fica livre
+  // do lugar da entrega até o feno: um passo para o FUNDO, atravessa por TRÁS da lamparina (y 600) e da Maria, e desce até o lugar dele
+  // (em linha reta passava na frente da lamparina e ela parecia voar). Velocidade constante pelo comprimento do caminho.
+  const FUNDO = 585;
+  async function rodeia(m, [fx, fy]) {
+    const pts = [[m.x - 40, FUNDO], [fx + 70, FUNDO], [fx, fy]];
+    for (const [x, y] of pts) { await trota(m, x, y, Math.max(250, Math.hypot(x - m.x, y - m.y) * 3.4), tk); if (!alive(tk)) return; }
+  }
   const DEU = { ouro: 'Ouro para o rei!', incenso: 'Incenso para adorar a Deus!', mirra: 'Mirra, um perfume especial!' };
   let fase = 'intro', vez = 0;
   const magos = [];
@@ -365,7 +372,7 @@ async function sceneMagos(tk) {
         q.dado = true; q.drag = false; apaga(q); await q.flyTo(MB.x - 110 + i * 70, MB.y + 10, 350, 50); sparkle(q.x, q.y - 40, 6); SFX.play('brilho');
         vez++; count(`${vez}/3`); hop(maria); hop(m); fala(m, DEU[pres]);
         await wait(1500); if (!alive(tk)) return;
-        camFoco = FENO[i][0] + 260; usaFolha(m, img); await trota(m, FENO[i][0], FENO[i][1], 2200, tk); if (!alive(tk)) return; troca(m, img, h);
+        camFoco = FENO[i][0] + 260; usaFolha(m, img); await rodeia(m, FENO[i]); if (!alive(tk)) return; troca(m, img, h);
         await wait(500); if (!alive(tk)) return; if (vez < 3) camFoco = null; else camFoco = 560;
         if (vez < 3) { await davi.walkTo(PORTA.x - 190, 655); if (alive(tk)) batem(); } else fim();
       } else { q.y = clamp(q.y, 600, 690); q.place(); }
