@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -225,7 +225,7 @@ async function sceneEstabulo(tk) {
     await narrate('E naquela noite tão especial, no meio dos animais, nasceu o bebê Jesus!');
     if (!alive(tk)) return;
     flash(); SFX.play('coro'); sparkle(MJ.x, MJ.y - 120, 12);
-    troca(maria, 'mariasentada', 266); maria.y = 668; maria.place();
+    troca(maria, 'mariasentada2', 266); maria.y = 668; maria.place();
     troca(manj, 'manjedourajesus', 150); brilha(manj); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
     for (const b of bichos) hop(b); hop(burro); hop(maria);
     fala(maria, 'Nosso bebê!');
@@ -251,7 +251,7 @@ async function scenePastores(tk) {
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
   // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
   const burro = gente('burro', 250, ST + 175, 645, { z: 4390 }); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
-  const maria = gente('mariasentada', 235, ST + 45, 668, { z: 4400 }); maria.onTap = mariaDiz;
+  const maria = gente('mariasentada2', 235, ST + 45, 668, { z: 4400 }); maria.onTap = mariaDiz;
   const manj = gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 }); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
   const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
