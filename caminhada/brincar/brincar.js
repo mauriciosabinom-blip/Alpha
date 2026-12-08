@@ -251,7 +251,9 @@ class Puppet {
   }
   tchau(ms = 1600) { return this.gesto(k => k > .88 ? 0 : 1 + (Math.floor(k * ms / 230) % 2), ms); }
   // AGRADECER (mãos juntas no peito, olhando pra cima) != tchau: quadro 4 da folha gestos; sem ele, comemora (nunca o aceno de oi)
-  agradece(ms = 1800) { const G = POSES[this.name] && POSES[this.name].gestos; return (G && G.frames > 4) ? this.gesto(k => k > .92 ? 0 : 4, ms) : this.gesto(k => k > .92 ? 0 : 3, ms); }
+  agradece(ms = 1800) { const G = POSES[this.name] && POSES[this.name].gestos; return (G && G.agradece != null) ? this.gesto(k => k > .92 ? 0 : G.agradece, ms) : this.gesto(k => k > .92 ? 0 : 3, ms); }
+  // SOCORRO: aceno com cara de assustado (poses.json gestos.socorro = [quadroA, quadroB]); sem ele, tchau normal
+  socorro(ms = 1600) { const G = POSES[this.name] && POSES[this.name].gestos, S = G && G.socorro; return S ? this.gesto(k => S[Math.floor(k * ms / 230) % 2], ms) : this.tchau(ms); }
   festa(ms = 1800) { return this.gesto(k => k > .92 ? 0 : 3, ms, k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 })); }
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
@@ -848,7 +850,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=22').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=23').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

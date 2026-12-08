@@ -169,8 +169,8 @@ async function sceneTempestade(tk) {
     jonas.rootRot = 0; jonas.zAdd = -120; splashAt(LX, MAR + 5); splashAt(LX + 30, MAR - 5);
     const JY = MAR + 72; let boiando = true;
     TICKERS.push(now => { if (boiando) { jonas.y = JY + Math.sin(now / 380) * 6 * forca; jonas.rootRot = Math.sin(now / 520) * 6; } });
-    const socorro = setInterval(() => { if (boiando) { jonas.tchau(1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
-    await wait(500); jonas.say('Socorro!', 1600); jonas.tchau(1200); await wait(1200); if (!alive(tk)) return;
+    const socorro = setInterval(() => { if (boiando) { jonas.socorro(1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
+    await wait(500); jonas.say('Socorro!', 1600); jonas.socorro(1200); await wait(1200); if (!alive(tk)) return;
     // 3) a sombra do grande peixe (tubarão-baleia) chega por baixo d'água
     const SW = 640, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
     const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 75 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
@@ -341,13 +341,19 @@ async function scenePraiaJonas(tk) {
     if (cuspiu) return; cuspiu = true; pe.classList.remove('glow'); count('');
     // abre a boca virando para cima e PTUI! o Jonas voa e cai na areia
     pe.style.rotate = '-18deg'; pe.style.backgroundImage = `url(${IMG}obj_tubarao_boca.webp)`; SFX.play('bolha'); await wait(380); if (!alive(tk)) return;
-    const bx = FX + SW * .38, by = AGUA - SH * .2; // boca (o desenho está espelhado: a boca fica à direita)
-    const jonas = new Puppet('jonas', { x: bx, y: by + 40, h: 120, z: -300 }); SFX.play('gulp');
+    // BOCA: no desenho fica em (9%, 71%); com o peixe espelhado e girado -18° em torno de (50%, 60%) ela vai para (bx, by)
+    const ang = -18 * Math.PI / 180, vx = SW * (.91 - .5), vy = SH * (.71 - .6);
+    const bx = FX + vx * Math.cos(ang) - vy * Math.sin(ang), by = (PY + SH * .6) + vx * Math.sin(ang) + vy * Math.cos(ang);
+    // o Jonas aparece PEQUENININHO dentro da boca (na frente do peixe), espera um instante e é arremessado, crescendo até o tamanho normal
+    const H0 = 34, Y0 = by + H0 * .45;
+    const jonas = new Puppet('jonas', { x: bx, y: Y0, h: 1, z: 700 }); jonas.zAdd = 700;
+    { const t0 = performance.now(); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 260); jonas.h = Math.max(1, H0 * k); if (k >= 1) break; await new Promise(requestAnimationFrame); } }
+    if (!alive(tk)) return; await wait(450); if (!alive(tk)) return; SFX.play('gulp');
     const LX = 900, LY = 655, t0 = performance.now();
     while (alive(tk)) {
-      const k = Math.min(1, (performance.now() - t0) / 1400), e = k;
-      jonas.x = bx + (LX - bx) * e; jonas.y = by + 40 + (LY - by - 40) * e - Math.sin(k * Math.PI) * 300; jonas.h = 120 + (290 - 120) * e; jonas.rootRot = k < .85 ? k * 360 / .85 : 360;
-      if (k > .12) jonas.zAdd = 400; if (k >= 1) break; await new Promise(requestAnimationFrame);
+      const k = Math.min(1, (performance.now() - t0) / 1500), g = 1 - (1 - k) * (1 - k); // sai rápido da boca e vai perdendo força
+      jonas.x = bx + (LX - bx) * k; jonas.y = Y0 + (LY - Y0) * k - Math.sin(k * Math.PI) * 300; jonas.h = H0 + (290 - H0) * g; jonas.rootRot = k < .85 ? k * 360 / .85 : 360;
+      if (k >= 1) break; await new Promise(requestAnimationFrame);
     }
     if (!alive(tk)) return;
     jonas.rootRot = 0; SFX.play('drop'); dust(jonas.x, jonas.y, 5); sparkle(jonas.x, jonas.y - 220, 8);
