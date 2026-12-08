@@ -165,7 +165,7 @@ const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2a
 // — quando houver quadros de caminhada do Gemini para a figura, trocar por eles
 function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el.style.rotate = ''; return; } const ph = now / 150; it.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3.5).toFixed(1)}px`; it.el.style.rotate = (Math.sin(ph) * 2.4).toFixed(2) + 'deg'; it.el.style.transformOrigin = '50% 100%'; }
 // FOLHAS DE PASSOS para figuras inteiras (Item): quadros do Gemini numa fileira, olhando para a DIREITA (brincar_imgtool/folha_grade.js)
-const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar2.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 }, maria: { src: 'obj_maria_andar.webp', n: 6, fw: 146, fh: 342, passo: 20 }, pastor1: { src: 'obj_pastor1_andar.webp', n: 8, fw: 203, fh: 338, passo: 22 }, pastor2: { src: 'obj_pastor2_andar.webp', n: 8, fw: 162, fh: 329, passo: 20 }, mago1: { src: 'obj_mago1_andar.webp', n: 8, fw: 198, fh: 330, passo: 20 }, mago3: { src: 'obj_mago3_andar.webp', n: 8, fw: 198, fh: 338, passo: 22 }, esposanoe: { src: 'obj_esposanoe_andar.webp', n: 8, fw: 152, fh: 329, passo: 18 }, filho1: { src: 'obj_filho1_andar.webp', n: 8, fw: 168, fh: 338, passo: 22 }, filho2: { src: 'obj_filho2_andar.webp', n: 8, fw: 175, fh: 330, passo: 22 }, filho3: { src: 'obj_filho3_andar.webp', n: 8, fw: 172, fh: 334, passo: 22 } };
+const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar2.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 }, maria: { src: 'obj_maria_andar.webp', n: 6, fw: 146, fh: 342, passo: 20 }, pastor1: { src: 'obj_pastor1_andar.webp', n: 8, fw: 203, fh: 338, passo: 22 }, pastor2: { src: 'obj_pastor2_andar2.webp', n: 8, fw: 162, fh: 329, passo: 20 }, mago1: { src: 'obj_mago1_andar.webp', n: 8, fw: 198, fh: 330, passo: 20 }, mago3: { src: 'obj_mago3_andar.webp', n: 8, fw: 198, fh: 338, passo: 22 }, esposanoe: { src: 'obj_esposanoe_andar.webp', n: 8, fw: 152, fh: 329, passo: 18 }, filho1: { src: 'obj_filho1_andar.webp', n: 8, fw: 168, fh: 338, passo: 22 }, filho2: { src: 'obj_filho2_andar.webp', n: 8, fw: 175, fh: 330, passo: 22 }, filho3: { src: 'obj_filho3_andar.webp', n: 8, fw: 172, fh: 334, passo: 22 } };
 function usaFolha(it, nome) { // troca a imagem parada pela folha (quadro 0), mesma altura
   const F = FOLHAS_ANDAR[nome]; if (!F) return it; it.folha = F; it.passoDist = 0; it.olhaEsq = false;
   it.w = Math.round(it.h * F.fw / F.fh); it.el.style.backgroundImage = `url(${IMG}${F.src}?v=1)`; it.el.style.backgroundSize = `${F.n * 100}% 100%`; it.el.style.backgroundPosition = '0% 0'; it.place(); return it;
@@ -506,7 +506,7 @@ function clearScene() {
   layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; onSky = null; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
 }
 function goScene(i) {
-  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60; $('#mission').classList.remove('off');
+  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60; walkMin = () => 60; $('#mission').classList.remove('off');
   world.style.width = WW + 'px'; BGL.near.style.width = WW + 'px';
   BG.build(SCENES[i].bg, WW, W, BGL, BGIMG[SCENES[i].bg]);
   camFollow(); camX = camT = 0;
@@ -517,19 +517,19 @@ function makeDots() { $('#dots').innerHTML = ''; SCENES.forEach((s, i) => { cons
 const alive = tk => tk === token;
 
 // toque no chão: Davi anda até lá. Arrastar o Davi: pega ele no colo.
-let ground = { top: 560, bottom: 690 }, walkMax = () => WW - 60, onSky = null; // onSky(p): toque no céu (cena do arco-íris)
+let ground = { top: 560, bottom: 690 }, walkMax = () => WW - 60, walkMin = () => 60, onSky = null; // walkMin: até onde o herói anda para a esquerda // onSky(p): toque no céu (cena do arco-íris)
 stage.addEventListener('pointerdown', e => {
   if (onSky && !e.target.closest('.item') && !(davi && e.target === davi.hitEl)) { const p = toStage(e.clientX, e.clientY); if (p.y < 470 && onSky(p) !== false) return; }
   if (!davi || e.target.closest('.item')) return; SFX.unlock();
   const p = toStage(e.clientX, e.clientY);
   if (e.target === davi.hitEl) return grabDavi(e, p);
   if (davi.walkSpeed === 0) { davi.say('Está pesado demais!'); return; }
-  const gx = clamp(p.x, 60, walkMax()), y = clamp(p.y, ground.topAt ? ground.topAt(gx) : ground.top, ground.bottom); davi.walkTo(gx, y); // topAt: chão mais baixo na frente de algo grande (ex.: casco da arca), senão o herói 'pisa' no desenho
+  const gx = clamp(p.x, walkMin(), walkMax()), y = clamp(p.y, ground.topAt ? ground.topAt(gx) : ground.top, ground.bottom); davi.walkTo(gx, y); // topAt: chão mais baixo na frente de algo grande (ex.: casco da arca), senão o herói 'pisa' no desenho
 });
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { const nx = clamp(q.x + ox, 60, walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, 200, H); } };
+  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, 200, H); } };
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }

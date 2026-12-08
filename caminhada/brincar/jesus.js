@@ -247,7 +247,7 @@ async function scenePastores(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 }; camMode = 0;
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .15);
   const ST = 2140; // o estábulo no fim do pasto
-  makeJose(ST - 250, 692); davi.onTap = joseDiz; walkMax = () => WW - 120;
+  makeJose(ST - 250, 692); davi.onTap = joseDiz; walkMax = () => WW - 120; walkMin = () => ST - 420; // José fica no estábulo, não vai até os pastores
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
   // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
   const burro = gente('burro', 250, ST + 175, 645, { z: 4390 }); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
