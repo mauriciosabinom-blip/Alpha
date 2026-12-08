@@ -369,7 +369,7 @@ async function sceneArcoiris(tk) {
   makeNoe(door.x, door.y + 4, 290 * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
   walkMax = () => WW - 60;
   const all = [];
-  davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.tchau(1400); };
+  davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.agradece(1400); };
   await wait(500); if (!alive(tk)) return;
   pt.abre(); SFX.play('knock'); await wait(700); if (!alive(tk)) return;
   davi.el.style.opacity = '1'; await davi.walkTo(foot, AY + 6); if (!alive(tk)) return;

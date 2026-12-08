@@ -352,11 +352,11 @@ async function scenePraiaJonas(tk) {
     if (!alive(tk)) return;
     jonas.rootRot = 0; SFX.play('drop'); dust(jonas.x, jonas.y, 5); sparkle(jonas.x, jonas.y - 220, 8);
     pe.style.backgroundImage = `url(${IMG}obj_tubarao.webp)`; pe.style.rotate = '0deg';
-    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); jonas.tchau(1600);
+    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); jonas.agradece(1600);
     // o peixe volta para o fundo do mar
     { const t1 = performance.now(), y1 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 1300); py = y1 + (AGUA + 40 - y1) * k * k; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
     if (!alive(tk)) return; splashAt(FX, AGUA); boia = false;
-    davi = jonas; davi.onTap = () => { SFX.play('pop'); davi.say(sorteia(['Obrigado, meu Deus!', 'Deus me deu uma nova chance!'])); davi.tchau(1400); }; walkMax = () => WW - 120;
+    davi = jonas; davi.onTap = () => { SFX.play('pop'); davi.say(sorteia(['Obrigado, meu Deus!', 'Deus me deu uma nova chance!'])); davi.agradece(1400); }; walkMax = () => WW - 120;
     await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
     if (alive(tk)) showNext(() => goScene(5));
   };

@@ -250,6 +250,8 @@ class Puppet {
       .then(() => { if (this.gestoTok === tok && this.posing === 'gestos') this.setPose(null); });
   }
   tchau(ms = 1600) { return this.gesto(k => k > .88 ? 0 : 1 + (Math.floor(k * ms / 230) % 2), ms); }
+  // AGRADECER (mãos juntas no peito, olhando pra cima) != tchau: quadro 4 da folha gestos; sem ele, comemora (nunca o aceno de oi)
+  agradece(ms = 1800) { const G = POSES[this.name] && POSES[this.name].gestos; return (G && G.frames > 4) ? this.gesto(k => k > .92 ? 0 : 4, ms) : this.gesto(k => k > .92 ? 0 : 3, ms); }
   festa(ms = 1800) { return this.gesto(k => k > .92 ? 0 : 3, ms, k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 30 })); }
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();

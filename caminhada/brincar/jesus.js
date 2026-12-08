@@ -231,7 +231,7 @@ async function sceneEstabulo(tk) {
     fala(maria, 'Nosso bebê!');
     await narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
     if (!alive(tk)) return;
-    davi.tchau(1600); davi.say('Obrigado, meu Deus!', 1600);
+    davi.agradece(1600); davi.say('Obrigado, meu Deus!', 1600);
     await mission('Jesus nasceu! O filho de Deus veio morar com a gente.');
     if (alive(tk)) showNext(() => goScene(3));
   }
@@ -376,7 +376,7 @@ async function sceneMagos(tk) {
   async function fim() {
     fase = 'fim'; count(''); await wait(400); if (!alive(tk)) return;
     SFX.play('win'); SFX.play('coro'); sparkle(MB.x, MB.y - 200, 12); for (const m of magos) hop(m);
-    davi.tchau(1600); davi.say('Glória a Deus!', 1600);
+    davi.agradece(1600); davi.say('Glória a Deus!', 1600);
     await narrate('Os magos trouxeram presentes, mas o maior presente de todos é o próprio Jesus! Deus mandou o seu filho porque ama muito a gente.');
     if (!alive(tk)) return;
     await mission('Jesus é o maior presente de Deus para nós.');
