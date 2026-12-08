@@ -126,10 +126,11 @@ async function sceneObra(tk) {
   const ladder = new Item(IMG + 'obj_escada.webp', { x: A0 + 150, y: AY + 2, ...sized('escada', 420), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
   makeNoe(330, 650);
   walkMax = () => WW - 80;
-  // martelo na mão direita
-  const R = RIGS.noe, fr = R.parts.foreR, hH = 96, hW = Math.round(hH * SIZES.martelo[0] / SIZES.martelo[1]);
-  const ham = new Item(IMG + 'obj_martelo.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  ham.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - hH * .8, hW, hH, 0, '50% 80%');
+  // martelo SEGURO na mão direita: a mão aberta do boneco some e entra a mão FECHADA no cabo (Gemini: raw/noe_mao_martelo.png),
+  // com o punho da manga no mesmo lugar do antebraço (alinhado offline: brincar_imgtool, escala 134 / punho em (24,21) / 14°)
+  davi.parts.foreR.style.backgroundImage = 'none';
+  const ham = new Item(IMG + 'obj_noe_mao_martelo.webp?v=1', { x: 0, y: 0, w: 10, h: 10, drag: false });
+  ham.attach(davi, 'foreR', 46.4, -71.4, 134, 154, 14, '33.3% 60.1%');
   const hammer = (n = 2) => { for (let i = 0; i < n; i++) setTimeout(() => SFX.play('knock'), 240 + i * 420); return davi.play(k => { const s = Math.sin(k * Math.PI * 2 * n); return { upperR: -75 + s * 35, foreR: -55 + s * 30, head: 4 }; }, 420 * n); };
   // as 2 fases: cada uma com seu tipo de madeira, sua folha de caminhada e o que ela revela
   const FASES = [
