@@ -180,7 +180,7 @@ function andaVisual(it, dx, now, on) {
   it.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; it.el.style.translate = '';
 }
 const EYES_PARADO = {"jose":{"pts":[[118,140],[183,140]],"rx":19,"ry":20,"skin":"#e6a47d"},"jonas":{"pts":[[116,139],[181,139]],"rx":19,"ry":20,"skin":"#e0a174"},"daniel":{"pts":[[118,139],[183,139]],"rx":19,"ry":20,"skin":"#c5825b"},"davi":{"pts":[[116,151],[189,151]],"rx":22,"ry":23,"skin":"#e59c74"},"noe":{"pts":[[103,142],[167,142]],"rx":19,"ry":20,"skin":"#ebab7d"},"moises":{"pts":[[115,135],[180,135]],"rx":19,"ry":20,"skin":"#e6aa84"},"golias":{"pts":[[123,174],[186,174]],"rx":23,"ry":21,"skin":"#ecaa81"}};
-const GESTOS_FORA = new Set(['noe', 'moises', 'golias']); // só o quadro 0 (parado) está no padrão; tchau/comemora desses ainda com outro rosto (Golias nem tem) -> pulinho
+const GESTOS_FORA = new Set(['golias']); // só o quadro 0 (parado) está no padrão; tchau/comemora desses ainda com outro rosto (Golias nem tem) -> pulinho
 const SO_CORPO = new Set(['jump', 'bob', 'rootRot']); // ação que não mexe braço/perna: a pose parada pode continuar
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
@@ -850,7 +850,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=24').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=26').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
