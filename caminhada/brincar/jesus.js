@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1', 'pastor2', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -51,7 +51,7 @@ const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 /* Maria descendo do burrinho quadro a quadro (folha alinhada pelo burro: brincar_imgtool/desce_folha.js escreve esta constante) */
 const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":350,"fh":460,"tail":39,"bot":442,"hgt":326,"mcx":132,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
-const PASTORES_NOVOS = false;
+const PASTORES_NOVOS = true;
 async function desceDoBurro(burro, tk) {
   // todas as medidas (tail = borda de trás da anca, bot = cascos, hgt = altura da anca) foram tiradas com o burro olhando p/ a DIREITA
   const F = FOLHA_DESCE, esq = !!burro.olhaEsq;
@@ -254,7 +254,7 @@ async function scenePastores(tk) {
   const maria = gente('mariasentada', 235, ST + 45, 668, { z: 4400 }); maria.onTap = mariaDiz;
   const manj = gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 }); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
-  const turma = [gente('pastor1', 300, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
+  const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
@@ -270,7 +270,7 @@ async function scenePastores(tk) {
   async function anjoVem() {
     arrowTo = null; SFX.play('anjo'); luzCeu.style.opacity = 1; noite.style.opacity = 0; anjo.el.style.pointerEvents = '';
     await aparece(anjo, 900); if (!alive(tk)) return;
-    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1olha', 300); troca(turma[1], 'pastor2olha', 290); }
+    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1olha', 320); troca(turma[1], 'pastor2olha', 290); }
     for (const t of turma) hop(t); fala(turma[0], 'Que luz é essa?');
     await narrate('Um anjo do Senhor apareceu, e a glória de Deus brilhou em volta deles. O anjo disse: Não tenham medo! Hoje nasceu o Salvador, o Cristo, o Senhor! Vocês vão achar o bebê enrolado em panos, deitado numa manjedoura.');
     if (!alive(tk)) return;
@@ -298,7 +298,7 @@ async function scenePastores(tk) {
   }
   async function chegou() {
     fase = 'fim'; count(''); await estrela.flyTo(ST - 90, 300, 900, 20); if (!alive(tk)) return; sparkle(ST - 90, 380, 10);
-    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1', 300); troca(turma[1], 'pastor2', 290); }
+    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
     SFX.play('win'); for (const t of turma) hop(t);
     fala(turma[0], 'É ele! O bebê na manjedoura!');
     await narrate('Os pastores foram depressa e acharam Maria, José e o bebê deitado na manjedoura, do jeitinho que o anjo falou! E voltaram louvando a Deus por tudo o que viram.');
