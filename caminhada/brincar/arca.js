@@ -93,9 +93,13 @@ function parente(k, x, y, esc = 1) {
   return it;
 }
 async function andaPessoa(it, x, y, ms, tk) {
-  const x0 = it.x, y0 = it.y, t0 = performance.now();
-  while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); passoPessoa(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
-  passoPessoa(it, 0, false);
+  // com folha de passos (FOLHAS_ANDAR[it.kind]) troca pela folha enquanto anda e volta à imagem parada no fim; sem folha, balanço
+  const F = it.kind && FOLHAS_ANDAR[it.kind], w0 = it.w, tr0 = it.el.style.transform, bg0 = it.el.style.backgroundImage;
+  if (F) usaFolha(it, it.kind);
+  const x0 = it.x, y0 = it.y, t0 = performance.now(); let px = it.x;
+  while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); if (F) andaVisual(it, it.x - px, now, k < 1); else passoPessoa(it, now, k < 1); px = it.x; it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
+  if (F) { it.folha = null; Object.assign(it.el.style, { backgroundImage: bg0, backgroundSize: '', backgroundPosition: '', transform: tr0 }); it.w = w0; it.place(); }
+  else passoPessoa(it, 0, false);
 }
 function olha(it, dir) { if (!dir || it.dir === dir) return; it.dir = dir; it.el.style.transform = dir === it.B.face ? '' : 'scaleX(-1)'; }
 const somBicho = it => SFX.play(it.B.som);
