@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { limpaRabo } from './limpa_rabo.mjs';
+import { cortaRuido } from './ruido_fim.mjs';
 const INICIO = Date.now();
 
 const OUT = 'caminhada/brincar/audio';
@@ -228,7 +229,7 @@ for (const [quem, e] of Object.entries(ELENCO)) {
   for (const [a, t] of itens) if (fs.existsSync(a)) mapa[t] = path.basename(a);
 }
 // tira o estalo/ruído que o Gemini deixa no fim das falas — só nas gravadas AGORA (rodar 2x poderia comer a última sílaba)
-for (const a of fs.readdirSync(OUT).filter(x => x.endsWith('.mp3'))) { const p = path.join(OUT, a); if (fs.statSync(p).mtimeMs >= INICIO && limpaRabo(p)) console.log('  ruído do fim cortado:', a); }
+for (const a of fs.readdirSync(OUT).filter(x => x.endsWith('.mp3'))) { const p = path.join(OUT, a); if (fs.statSync(p).mtimeMs < INICIO) continue; if (cortaRuido(p)) console.log('  chiado do fim cortado:', a); if (limpaRabo(p)) console.log('  estalo do fim cortado:', a); }
 fs.writeFileSync(path.join(OUT, 'falas.json'), JSON.stringify(mapa, null, 1));
 console.log(`falas.json: ${Object.keys(mapa).length} falas com voz`);
 const faltam = Object.entries(ELENCO).reduce((n, [q, e]) => n + e.falas.filter((t, i) => !fs.existsSync(path.join(OUT, `${q}_${i + 1}.mp3`))).length, 0);
