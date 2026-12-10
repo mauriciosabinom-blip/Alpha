@@ -274,7 +274,7 @@ class Puppet {
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
     const Wk = POSES[this.name] && POSES[this.name][this.walkKey || 'andar']; // walkKey: outra folha (ex.: andando com a ovelha no braço)
-    if (!Wk || this.posing || (this.held && !this.walkKey) || this.noWalkSprite) return null;
+    if (!Wk || this.posing || this.noWalkSprite) return null;
     for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
     return Wk;
   }
@@ -357,10 +357,31 @@ class Puppet {
         if (!this.walkOn && Math.sin(ph) * Math.sin(ph - 9 * dt) < 0) SFX.play('step');
       }
     }
-    if (!this.walk && this.walkOn && !this.walkKey) this.walkSprite(false);
-    if (!this.walk && this.walkKey) { const Wk = this.walkSpriteOk(); if (Wk) this.walkSprite(true, Wk, 0); } // parado carregando: fica de lado no 1º quadro
-    // segurado no ar: pernas balançando
-    if (this.held && this.walkKey) { a.bob = 0; } else if (this.held) { if (this.walkOn) this.walkSprite(false); const v = Math.min(1, Math.abs(this.heldVX || 0) / 600); a.legL = Math.sin(t * 7) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.legR = -Math.sin(t * 7 + 1) * (9 + 10 * v) - (this.heldVX || 0) * .02; a.liftL = Math.max(0, Math.sin(t * 7)) * .7; a.liftR = Math.max(0, -Math.sin(t * 7 + 1)) * .7; a.upperL += 10 + Math.sin(t * 5) * (6 + 8 * v); a.upperR -= 10 + Math.sin(t * 5 + .8) * (6 + 8 * v); a.foreL += 8 + Math.sin(t * 5 + 1) * 10; a.foreR -= 8 + Math.sin(t * 5 + 1.6) * 10; a.torso = -(this.heldVX || 0) * .006; a.head = Math.sin(t * 3) * 3; a.bob = 0; }
+    if (!this.walk && this.walkOn && !this.walkKey && !this.held) this.walkSprite(false);
+    if (!this.walk && this.walkKey && !this.held) { const Wk = this.walkSpriteOk(); if (Wk) this.walkSprite(true, Wk, 0); } // parado carregando: fica de lado no 1º quadro
+    // ARRASTADO PELO DEDO = CAMINHANDO (pedido 10/12/2026): fica no chão, de lado, e os passos acompanham a distância arrastada
+    if (this.held) {
+      const ddx = this.x - (this.heldLX ?? this.x), ddy = this.y - (this.heldLY ?? this.y), passo = Math.hypot(ddx, ddy * .6);
+      this.heldLX = this.x; this.heldLY = this.y;
+      if (Math.abs(ddx) > .5) this.walkDir = ddx < 0 ? -1 : 1;
+      if (passo > .3) this.heldMoveT = now;
+      const andando = now - (this.heldMoveT || 0) < 140, Wk = this.walkSpriteOk();
+      if (Wk) {
+        const f0 = this.walkFrame | 0;
+        if (andando) { this.walkDist = (this.walkDist || 0) + passo; this.walkFrame = Math.floor(this.walkDist / (this.h * .1)) % Wk.frames; }
+        this.walkSprite(true, Wk, this.walkFrame | 0); a.bob = 0;
+        if (andando && this.walkFrame !== f0 && this.walkFrame % 3 === 0) SFX.play('step');
+      } else {
+        if (this.walkOn) this.walkSprite(false);
+        if (andando) { // sem folha de lado (ex.: Davi de armadura): anda mexendo as pernas do boneco
+          const k = this.h * .05, ph = (this.walkDist = (this.walkDist || 0) + passo) / k, sn = Math.sin(ph), fL = Math.max(0, -sn), fR = Math.max(0, sn);
+          a.liftL = Math.max(0, sn); a.liftR = Math.max(0, -sn); a.legL = sn * 6; a.legR = sn * 6;
+          a.upperL += -fL * 8 + fR * 6; a.foreL += -fL * 20; a.upperR += fR * 8 - fL * 6; a.foreR += fR * 20;
+          a.torso = sn * 1.5 + (this.walkDir || 1) * 3; a.bob = -Math.abs(sn) * 6; a.head = -sn * 1.5 + (this.walkDir || 1) * 2;
+          if (Math.sin(ph) * Math.sin(ph - passo / k) < 0) SFX.play('step');
+        }
+      }
+    } else { this.heldLX = this.heldLY = null; }
     for (const k in this.mods) if (this.mods[k] != null) a[k] = typeof this.mods[k] === 'function' ? this.mods[k](t, a[k]) : this.mods[k];
     if (this.action) {
       const ac = this.action, k = Math.min(1, (now - ac.t0) / ac.ms), o = ac.fn(k, t) || {};
@@ -531,7 +552,7 @@ stage.addEventListener('pointerdown', e => {
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, 200, H); } };
+  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; if (davi.posing === 'gestos') { davi.gestoTok++; davi.setPose(null); if (davi.action) { const ac = davi.action; davi.action = null; ac.res(); } } } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, ground.topAt ? ground.topAt(nx) : ground.top, ground.bottom); } }; // arrastado anda pelo chão, não voa
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }
