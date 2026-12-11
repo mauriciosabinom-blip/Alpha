@@ -250,7 +250,7 @@ class Puppet {
   place() {
     const r = this.rig, s = this.s;
     this.el.style.left = (this.x - r.root[0]) + 'px'; this.el.style.top = (this.y - r.root[1]) + 'px';
-    this.el.style.transform = `translateY(${-this.jump}px) scale(${s * this.flip},${s}) rotate(${(this.posing ? 0 : this.rootRot) * this.flip}deg)`;
+    this.el.style.transform = `translateY(${-this.jump - (this.lift || 0)}px) scale(${s * this.flip},${s}) rotate(${(this.posing ? 0 : this.rootRot) * this.flip}deg)`;
     this.el.style.zIndex = Math.round(this.y) + this.zAdd;
   }
   setPose(name, semPop) {
@@ -616,6 +616,7 @@ stage.addEventListener('pointerdown', e => {
   if (onSky && !e.target.closest('.item') && !(davi && e.target === davi.hitEl)) { const p = toStage(e.clientX, e.clientY); if (p.y < 470 && onSky(p) !== false) return; }
   if (!davi || e.target.closest('.item')) return; SFX.unlock();
   const p = toStage(e.clientX, e.clientY);
+  if (davi.preso) return; // em cima da escada (ou outra ação presa): não sai flutuando
   if (e.target === davi.hitEl) return grabDavi(e, p);
   if (davi.walkSpeed === 0) { davi.say('Está pesado demais!'); return; }
   const gx = clamp(p.x, walkMin(), walkMax()), y = clamp(p.y, ground.topAt ? ground.topAt(gx) : ground.top, ground.bottom); davi.walkTo(gx, y); // topAt: chão mais baixo na frente de algo grande (ex.: casco da arca), senão o herói 'pisa' no desenho

@@ -124,8 +124,17 @@ async function sceneObra(tk) {
   const ark = arkAt(AX, AY, AW, -298);
   for (const e of [est, ark]) { e.el.style.clipPath = 'inset(100% 0 0 0)'; e.el.style.transition = 'clip-path .7s ease-out'; }
   const ladder = new Item(IMG + 'obj_escada.webp', { x: A0 + 150, y: AY + 2, ...sized('escada', 420), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
-  makeNoe(330, 650);
-  walkMax = () => WW - 80;
+  makeNoe(470, 650); walkMin = () => 450; // à esquerda é a horta do cenário: não pisar nas cenouras/couves
+  // FÍSICA (pedido 11/12/2026): o casco desce até o chão, então o Noé NÃO anda na frente dele (parecia flutuar em cima da madeira).
+  // O chão dele vai só até o pé da escada; para pregar cada peça ele SOBE A ESCADA — um degrau a mais a cada peça — martela e desce.
+  const PE = A0 - 10; // onde ele para, ao pé da escada
+  walkMax = () => PE;
+  // degraus medidos na imagem da escada (203x326, escala 420/326): altura do degrau acima do chão e o x do meio do degrau
+  const DEGRAUS = [[95, A0 + 115], [161, A0 + 134], [223, A0 + 152], [289, A0 + 175], [350, A0 + 193]];
+  const passo = async (x1, l1, ms) => { const x0 = davi.x, l0 = davi.lift || 0, t0 = performance.now();
+    SFX.play('step'); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), e = ease(k); davi.x = lerp(x0, x1, e); davi.lift = lerp(l0, l1, e) + Math.sin(k * Math.PI) * 10; davi.place(); if (k >= 1) break; await wait(16); } };
+  async function sobe(ate) { for (let r = 0; r < ate && alive(tk); r++) await passo(DEGRAUS[r][1], DEGRAUS[r][0], 300); }
+  async function desce(de) { for (let r = de - 2; r >= -1 && alive(tk); r--) await passo(r < 0 ? PE : DEGRAUS[r][1], r < 0 ? 0 : DEGRAUS[r][0], 190); davi.lift = 0; davi.place(); }
   // martelo SEGURO na mão direita: a mão aberta do boneco some e entra a mão FECHADA no cabo (Gemini: raw/noe_mao_martelo.png),
   // com o punho da manga no mesmo lugar do antebraço (alinhado offline: brincar_imgtool, escala 134 / punho em (24,21) / 14°)
   davi.parts.foreR.style.backgroundImage = 'none';
@@ -161,7 +170,7 @@ async function sceneObra(tk) {
     planks = F.spots.map(([x, y], i) => {
       const p = new Item(IMG + 'obj_' + F.img + '.webp', { x, y, ...sized(F.img, F.h) }); p.el.style.rotate = (i % 2 ? 6 : -5) + 'deg'; p.el.classList.add('glow');
       p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else { SFX.play('pop'); hop(it); } };
-      p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 && pt.y > AY - AH) { it.got = true; it.drag = false; it.el.classList.remove('glow'); fix(it, it.x); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
+      p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 - 60 && pt.y > AY - AH && !carrying && !putting) { it.x = clamp(it.x, 400, PE - 40); it.y = 690; it.place(); pick(it); davi.walkTo(PE, 690); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
       sparkle(x, y - 20, 4); return p;
     });
     count(`${F.nome} 0/${N}`);
@@ -175,20 +184,27 @@ async function sceneObra(tk) {
     SFX.play('pop'); davi.say(fase.pega[planks.filter(p => p.got).length % 3], 1200);
   }
   // chegou na arca com a madeira: põe no lugar e martela
+  // chegou ao pé da escada com a madeira: sobe até o degrau da vez (um a mais a cada peça), prega virado para a arca e desce
   async function deliver() {
-    const it = carrying; if (!it || putting) return; putting = true; davi.walk = null;
-    await wait(120); if (!alive(tk)) return;
+    const it = carrying; if (!it || putting) return; putting = true; davi.walk = null; davi.preso = true;
+    const F = fase, N = F.spots.length, deg = Math.min(DEGRAUS.length, Math.ceil((built + 1) * DEGRAUS.length / N));
+    davi.x = Math.min(davi.x, PE); davi.y = 690; davi.flip = 1; davi.place();
+    await wait(150); if (!alive(tk)) return;
+    await sobe(deg); if (!alive(tk)) return; // sobe com a madeira no ombro
     davi.walkKey = null; davi.walkSprite(false); carrying = null;
-    it.el.style.rotate = '0deg'; it.x = davi.x + 40; it.y = davi.y - 190; it.el.style.visibility = ''; it.place();
-    await fix(it, davi.x + 170); putting = false;
-  }
-  async function fix(it, x) {
-    const F = fase, N = F.spots.length, tx = clamp(x, A0 + 170, A0 + AW - 170), ty = AY - AH * (built + .5) / N;
-    await it.flyTo(tx, ty, 600, 150); if (!alive(tk)) return; it.remove();
-    built++; F.reveal.el.style.clipPath = `inset(${(100 - built / N * 100).toFixed(1)}% 0 0 0)`;
-    davi.say(F.falas[built - 1], 1300);
-    hammer(2); dust(tx, ty + 30, 3); sparkle(tx, ty - 20, 5); count(`${F.nome} ${built}/${N}`);
+    const pe = 690 - davi.lift; // altura dos pés dele agora
+    it.el.style.rotate = '0deg'; it.x = davi.x + 50; it.y = pe - 200; it.el.style.visibility = ''; it.place();
+    await fix(it, davi.x + 200, pe - 120); if (!alive(tk)) return;
+    await wait(250); await desce(deg); if (!alive(tk)) return;
+    davi.preso = false; putting = false;
     if (built === N) { if (F === FASES[0]) proxFase(); else if (!done) { done = true; arrowTo = null; finish(); } }
+  }
+  async function fix(it, tx, ty) {
+    const F = fase, N = F.spots.length;
+    await it.flyTo(tx, ty, 500, 60); if (!alive(tk)) return; it.remove();
+    built++; F.reveal.el.style.clipPath = `inset(${(100 - built / N * 100).toFixed(1)}% 0 0 0)`;
+    davi.say(F.falas[built - 1], 1300); dust(tx, ty + 30, 3); sparkle(tx, ty - 20, 5); count(`${F.nome} ${built}/${N}`);
+    await hammer(2);
   }
   async function proxFase() {
     fase = null; await wait(900); if (!alive(tk)) return;
@@ -226,9 +242,9 @@ async function sceneBichos(tk) {
   const AX = 2150, AY = 690, TOT = PARES.length * 2;
   const ark = arkAt(AX, AY, 1600), door = doorPt(ark); rampa(ark, -1);
   ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
-  makeNoe(260, 650);
+  makeNoe(470, 650); walkMin = () => 450; // não pisar na horta do cenário
   walkMax = () => door.x - 290;
-  const POS = [[480, 676], [700, 700], [930, 616], [1270, 628], [1560, 648], [1740, 660], [1080, 700], [1370, 704], [380, 706], [1580, 706]]; // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
+  const POS = [[600, 676], [810, 700], [930, 616], [1270, 628], [1560, 648], [1740, 660], [1080, 700], [1370, 704], [990, 706], [1580, 706]]; // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
   PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
