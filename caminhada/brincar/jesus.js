@@ -52,6 +52,7 @@ const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":350,"fh":460,"tail":39,"bot":442,"hgt":326,"mcx":132,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
+const PASTORES_FOLHA = false; // folhas de caminhada antigas (outro estilo) desligadas: anda com balanço até sair a folha nova do Gemini
 async function desceDoBurro(burro, tk) {
   // todas as medidas (tail = borda de trás da anca, bot = cascos, hgt = altura da anca) foram tiradas com o burro olhando p/ a DIREITA
   const F = FOLHA_DESCE, esq = !!burro.olhaEsq;
@@ -259,7 +260,7 @@ async function scenePastores(tk) {
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
   let fase = 'intro', passos = 0, andando = false;
-  const PARADAS = [900, 1500, ST - 330];
+  const PARADAS = [900, 1500, ST - 440];
   const estrela = gente('estrela', 120, 420, 260, { z: 4600 }); estrela.el.style.opacity = 0;
   TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
   // câmera acompanha a turma
@@ -284,14 +285,14 @@ async function scenePastores(tk) {
     fala(turma[1], 'Vamos a Belém ver o bebê!');
     estrela.el.style.transition = 'opacity .8s'; estrela.el.style.opacity = 1; brilha(estrela); SFX.play('brilho');
     fase = 'seguir'; count('0/3'); estrela.onTap = guia;
-    if (PASTORES_NOVOS) { usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); }
+    if (PASTORES_NOVOS && PASTORES_FOLHA) { usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); } else if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
     await mission('Toque na estrela para ela mostrar o caminho, e os pastores vão atrás!');
   }
   async function guia() {
     if (fase !== 'seguir' || andando) { SFX.play('brilho'); return; }
     andando = true; apaga(estrela); SFX.play('brilho'); const alvo = PARADAS[passos];
     const vai = estrela.flyTo(alvo + 300, 230, 1600, 30);
-    await Promise.all([vai, ...turma.map((t, i) => trota(t, alvo - i * 110 + (i > 1 ? 60 : 0), t.y, 1900, tk))]); if (!alive(tk)) return;
+    await Promise.all([vai, ...turma.map((t, i) => trota(t, alvo - i * 165 + (i > 1 ? 90 : 0), t.y, 1900, tk))]); if (!alive(tk)) return;
     passos++; count(`${passos}/3`); SFX.play('c' + (passos + 1));
     if (passos === 3) return chegou();
     brilha(estrela); andando = false;
