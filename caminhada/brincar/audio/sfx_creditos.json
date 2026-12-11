@@ -7,9 +7,9 @@
    "titulo": "Cow moo #3"
   },
   "sfx_ovelha.mp3": {
-   "freesound": "https://freesound.org/s/669765/",
-   "autor": "Chipsplease",
-   "titulo": "Sheep baa"
+   "freesound": "https://freesound.org/s/847401/",
+   "autor": "TheKingOfGeeks360",
+   "titulo": "Sheep - Lamb Bleat, Take 3"
   },
   "sfx_burro.mp3": {
    "freesound": "https://freesound.org/s/560692/",
@@ -110,6 +110,17 @@
    "freesound": "https://freesound.org/s/211494/",
    "autor": "Diboz",
    "titulo": "choir_aah.wav"
+  },
+  "sfx_leao.mp3": {
+   "freesound": "https://freesound.org/s/611721/",
+   "autor": "_justMonke_",
+   "titulo": "Big Lion Roar"
+  },
+  "sfx_leoa.mp3": {
+   "freesound": "https://freesound.org/s/567803/",
+   "autor": "iut_Paris8",
+   "titulo": "poujade_eva_2020_2021_RoarOfLion(son2).wav",
+   "obs": "mesmo rugido de sfx_rugido.mp3, mais curto e 14% mais agudo"
   }
  }
 }

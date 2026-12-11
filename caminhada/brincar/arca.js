@@ -13,7 +13,7 @@ const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
 // animais (face: para que lado a figura olha: -1 esquerda, 1 direita)
 const BICHOS = {
   // tamanhos perto da vida real (Noé = 290): elefante e girafa bem maiores que ele, leão um pouco maior; coelho pequeno
-  leao: { h: 210, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 185, face: -1, som: 'roar', nome: 'Leoa' },
+  leao: { h: 210, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 185, face: -1, som: 'roarLeoa', nome: 'Leoa' },
   elefante: { h: 380, face: -1, som: 'trumpet', nome: 'Elefante' }, elefanta: { h: 330, face: -1, som: 'trumpet', nome: 'Elefanta' },
   girafa: { h: 460, face: -1, som: 'hum', nome: 'Girafa' }, girafa2: { h: 440, face: -1, som: 'hum', nome: 'Girafa' },
   zebra: { h: 255, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 75, face: -1, som: 'squeak', nome: 'Coelho' },
@@ -38,6 +38,7 @@ function sfxArca() {
   if (SFX.fx.roar) return; const { tone, noise } = SFX;
   Object.assign(SFX.fx, {
     roar: () => { noise(0, .9, .35, 260, .9); tone(120, 0, .9, 'sawtooth', .1, 70); },
+    roarLeoa: () => { noise(0, .6, .28, 420, .9); tone(170, 0, .6, 'sawtooth', .08, 110); },
     trumpet: () => { tone(330, 0, .7, 'sawtooth', .12, 540); tone(660, .05, .6, 'square', .035, 950); },
     neigh: () => { for (let i = 0; i < 6; i++) tone(950 - i * 70, i * .09, .13, 'sawtooth', .07, 1050 - i * 70); },
     hum: () => { tone(210, 0, .8, 'sine', .22, 170); tone(420, 0, .6, 'sine', .05, 340); },
