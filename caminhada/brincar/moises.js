@@ -41,7 +41,11 @@ function cajadoMoises() {
   const R = RIGS.moises || RIGS.davi, f = R.parts.foreL;
   const st = new Item(IMG + 'obj_cajado.webp', { x: davi.x, y: davi.y, ...sized('cajado', 250), drag: false });
   st.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0);
-  davi.mods.upperL = 6; davi.mods.foreL = 0; return st;
+  davi.mods.upperL = 6; davi.mods.foreL = 0;
+  // CAJADO SEGURO DE VERDADE (pedido 11/12/2026): o cajado solto ao lado da mão aberta saiu. Agora o Moisés é sempre um desenho
+  // inteiro do Gemini com o cajado na mão: parado = poses.json moises.cajado quadro 0; andando = moises.andarCajado (6 quadros)
+  if (POSES.moises && POSES.moises.cajado && POSES.moises.andarCajado) { davi.poseParado = 'cajado'; davi.andarPadrao = 'andarCajado'; st.el.style.display = 'none'; }
+  return st;
 }
 // poses prontas do Gemini (img/moises_pose_cajado.webp): 0 em pé, 1 levantando, 2 cajado no alto, 3 comemorando
 async function cajadoPose(quadros, ms, tk) { davi.walk = null; davi.setPose('cajado'); for (const q of quadros) { davi.poseFrame(q); await wait(ms); if (!alive(tk)) return; } }

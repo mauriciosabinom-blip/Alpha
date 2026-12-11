@@ -302,7 +302,7 @@ class Puppet {
   // ANDAR DE LADO (como no Avatar World): quadros desenhados pelo Gemini (poses.json 'andar'),
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
-    const Wk = POSES[this.name] && POSES[this.name][this.walkKey || 'andar']; // walkKey: outra folha (ex.: andando com a ovelha no braço)
+    const Wk = POSES[this.name] && POSES[this.name][this.walkKey || this.andarPadrao || 'andar']; // andarPadrao: caminhada própria de quem anda sempre com algo na mão (ex.: Moisés com o cajado); walkKey: outra folha (ex.: andando com a ovelha no braço)
     if (!Wk || this.posing || this.noWalkSprite) return null;
     for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
     return Wk;
@@ -743,6 +743,9 @@ async function scenePasto(tk) {
   function giveStaff(quiet) { const R = RIGS.davi, f = R.parts.foreL; staff.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0); davi.mods.upperL = 6; davi.mods.foreL = 0; staff.el.classList.remove('glow'); if (!quiet) davi.say('Agora eu guio as ovelhas!'); }
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
   giveStaff(true); staff.drag = false; // pastor já começa com o cajado (ele aparece na folha andando com a ovelha)
+  // CAJADO SEGURO DE VERDADE (11/12/2026): nada de cajado solto ao lado da mão aberta. Parado = desenho do Gemini de frente com a mão
+  // fechada no cajado (poses.json davi.cajadoParado); andando = folha davi.andarCajado; com a ovelha no braço a folha andarOvelha já tem o cajado
+  if (POSES.davi && POSES.davi.cajadoParado && POSES.davi.andarCajado) { davi.poseParado = 'cajadoParado'; davi.andarPadrao = 'andarCajado'; staff.el.style.display = 'none'; }
   // passarinho na árvore (a árvore grande do começo)
   const bird = new Item(IMG + 'obj_passaro.webp', { x: 205, y: 300, ...sized('passaro', 48), drag: false, onTap: async it => { SFX.play('bird'); const to = it.x > 600 ? 205 : clamp(davi.x + 300, 700, WW - 200); it.el.style.transform = to < it.x ? 'scaleX(-1)' : ''; await it.flyTo(to, it.x > 600 ? 300 : 260, 1400, 120); } });
   davi.onTap = () => { SFX.play('pop'); davi.say(['Oi! Eu sou o Davi!', 'Eu cuido das ovelhas!', 'Deus cuida de mim!'][Math.floor(Math.random() * 3)]); davi.tchau(1600); };
@@ -777,7 +780,7 @@ async function sceneTenda(tk) {
   const wear = {
     capacete: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 167 - hd.x, -133, 236, 432, 0); davi.parts.head.style.backgroundImage = 'url(' + IMG + 'davi_head_capacete.webp?v=4)'; }, // cabeça sem o cabelo que escapava (brincar_imgtool/cabeca_capacete.js — mesma posição) // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
     couraca: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_couraca_vestida.webp?v=1)'; it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0); it.el.style.zIndex = 1; }, // abaixo da cabeça/capacete (z 2) // gola vazada (brincar_imgtool/capacete_vazado.js couraca)
-    espada: it => it.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - 248 * .86, 46, 248, 172, '50% 86%'), // cabo na mão, lâmina pra baixo
+    espada: it => { it.attach(davi, 'torso', 200 - to.x, 405 - to.y - 248 * .86, 46, 248, 166, '50% 86%'); it.el.style.zIndex = 3; }, // na cintura, presa no cinto (antes ficava solta embaixo da mão aberta)
   };
   for (const [n, it] of Object.entries(pieces)) {
     it.drag = false;
@@ -871,6 +874,8 @@ async function sceneVale(tk) {
   const sling = new Item(IMG + 'obj_funda.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
   const R = RIGS.davi, fr = R.parts.foreR;
   sling.attach(davi, 'foreR', R.hand.R[0] - fr.x, R.hand.R[1] - fr.y - 8, 34, 128, 0, '50% 0');
+  // FUNDA SEGURA DE VERDADE (11/12/2026): parado = davi.fundaParado (mão fechada nas cordinhas); andando = davi.andarFunda; girar/arremessar já eram desenhos inteiros
+  if (POSES.davi && POSES.davi.fundaParado && POSES.davi.andarFunda) { davi.poseParado = 'fundaParado'; davi.andarPadrao = 'andarFunda'; sling.el.style.display = 'none'; }
   let state = 'wait';
   const laugh = async () => { if (state !== 'wait' && state !== 'ready') return; SFX.play('stomp'); gol.say(['Hahaha! Um menino?!', 'Venha lutar comigo!', 'Hahaha!'][Math.floor(Math.random() * 3)], 2000); await gol.posePlay('zomba', 1800, (k, t) => ({ jump: k < .75 ? Math.abs(Math.sin(t * 9)) * 6 : 0 })); if (state === 'wait' || state === 'ready') { shake(); SFX.play('stomp'); } };
   gol.hitEl.addEventListener('pointerdown', e => { e.stopPropagation(); laugh(); });
