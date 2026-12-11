@@ -126,7 +126,11 @@ const VOICE = (() => {
   // narrador: espera terminar (a história anda no ritmo da voz)
   // MUDO (botão 🔊 do topo): sem som; a história espera o tempo de leitura e o texto aparece na tela
   let mudo = localStorage.getItem('brincar.mudo') === '1';
-  function say(text) {
+  // fala de personagem tocando agora: o narrador espera ela terminar (no máx. 4 s) em vez de cortar no meio
+  const falaTocando = () => !fala.paused && !fala.ended && fala.currentTime > 0;
+  const esperaFala = () => new Promise(res => { if (!falaTocando()) return res(); const t0 = performance.now(); const chk = () => (!falaTocando() || performance.now() - t0 > 4000) ? res() : setTimeout(chk, 80); chk(); });
+  async function say(text) {
+    await esperaFala();
     return new Promise(res => {
       if (mudo) return setTimeout(res, 1400 + String(text).length * 60);
       const f = falas[key(text)];
@@ -144,7 +148,17 @@ const VOICE = (() => {
     const f = falas[key(text)]; if (mudo || !f || narOn) return;
     fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
   }
-  return { say, line, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
+  // fala de personagem que a cena ESPERA terminar (diálogo em ordem: um fala, o outro responde)
+  function lineWait(text) {
+    const est = () => new Promise(r => setTimeout(r, 900 + String(text).length * 55));
+    const f = falas[key(text)]; if (mudo || !f || narOn) return est();
+    return new Promise(res => {
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = 'audio/' + f;
+      fala.play().catch(() => est().then(fin)); setTimeout(fin, 8000);
+    });
+  }
+  return { say, line, lineWait, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
 })();
 
 /* =========================================================
@@ -225,7 +239,7 @@ class Puppet {
     this.el.style.transform = `translateY(${-this.jump}px) scale(${s * this.flip},${s}) rotate(${(this.posing ? 0 : this.rootRot) * this.flip}deg)`;
     this.el.style.zIndex = Math.round(this.y) + this.zAdd;
   }
-  setPose(name) {
+  setPose(name, semPop) {
     const P = POSES[this.name] && POSES[this.name][name];
     if (this.walkOn) this.walkSprite(false);
     this.paradoShow(false);
@@ -233,7 +247,7 @@ class Puppet {
     const r = this.rig; this.posing = name;
     Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
     this.body.style.visibility = 'hidden'; this.place();
-    this.sprite.classList.remove('popin'); void this.sprite.offsetWidth; this.sprite.classList.add('popin');
+    this.sprite.classList.remove('popin'); if (!semPop) { void this.sprite.offsetWidth; this.sprite.classList.add('popin'); }
   }
   poseFrame(i) { const P = POSES[this.name] && POSES[this.name][this.posing]; if (P && P.frames) this.sprite.style.backgroundPosition = (-(i % P.frames) * P.w) + 'px 0'; }
   async posePlay(name, ms, fn) { this.setPose(name); await this.play(fn || (() => ({})), ms); if (this.posing === name) this.setPose(null); }
@@ -258,8 +272,9 @@ class Puppet {
   walkTo(x, y) {
     if (this.walkSpeed === 0) return Promise.resolve();
     if (this.posing === 'orar') return Promise.resolve(); // ajoelhado orando: não sai deslizando de joelhos
+    if (this.posing && this.posing === this.poseParado) this.setPose(null, true);
     if (this.posing === 'gestos') { this.gestoTok++; this.setPose(null); if (this.action) { const ac = this.action; this.action = null; ac.res(); } } // tocou no chão no meio do tchau: anda já
-    y = y == null ? this.y : y; this.flip = x < this.x ? -1 : 1;
+    y = y == null ? this.y : y; [x, y] = foraDosObstaculos(x, y, this); this.flip = x < this.x ? -1 : 1;
     if (this.name === 'davi' || this.name === 'noe' || this.name === 'jonas' || this.name === 'daniel' || this.name === 'moises' || this.name === 'jose') this.flip = 1; // Davi de frente: só desliza
     return new Promise(res => { if (this.walk) this.walk.res(); this.walk = { x, y, res }; });
   }
@@ -340,7 +355,7 @@ class Puppet {
       const w = this.walk, dx = w.x - this.x, dy = w.y - this.y, d = Math.hypot(dx, dy), sp = (this.walkSpeed || 190) * dt;
       if (d <= sp) { this.x = w.x; this.y = w.y; this.walk = null; if (!this.walkKey) this.walkSprite(false); w.res(); }
       else {
-        this.x += dx / d * sp; this.y += dy / d * sp;
+        { const [nx, ny] = desvia(this.x, this.y, this.x + dx / d * sp, this.y + dy / d * sp, this, [w.x, w.y]); this.x = nx; this.y = ny; } // contorna objetos no chão
         const Wk = this.walkSpriteOk();
         if (Wk) {
           if (Math.abs(dx) > 2) this.walkDir = dx < 0 ? -1 : 1;
@@ -395,6 +410,13 @@ class Puppet {
     P.torso.style.transform = `translateY(${a.bob}px) rotate(${a.torso}deg)`;
     for (const k of ['head', 'upperL', 'foreL', 'upperR', 'foreR']) P[k].style.transform = `rotate(${a[k]}deg)`;
     P.legL.style.transform = `rotate(${a.legL}deg) scaleY(${1 - .12 * (a.liftL || 0)})`; P.legR.style.transform = `rotate(${a.legR}deg) scaleY(${1 - .12 * (a.liftR || 0)})`;
+    // POSE DE PARADO própria (11/12/2026): desenho inteiro do Gemini enquanto está parado segurando algo
+    // (ex.: Noé com o martelo: braço livre caído, mão fechada no cabo) no lugar do boneco recortado de braços abertos
+    if (this.poseParado) {
+      const quieto = !this.walk && !this.held && !this.walkKey && !this.actionArms && !this.walkOn && !this.semPoseParado; // pulinho (só corpo) mantém a pose
+      if (quieto && !this.posing) this.setPose(this.poseParado, true);
+      else if (!quieto && this.posing === this.poseParado) this.setPose(null, true);
+    }
     if (this.paradoOk()) { this.paradoShow(true); this.paradoEl.style.transform = `translateY(${a.bob * .5}px) scaleY(${1 + Math.sin(t * 2.2) * .006})`; }
     else this.paradoShow(false);
     if (now > this.nextBlink) { this.blink(); this.nextBlink = now + 2200 + Math.random() * 3200; }
@@ -415,6 +437,41 @@ const TICKERS = [];
    posição = ponto do meio-de-baixo do objeto (onde ele "pisa"), em coordenadas de mundo
    ========================================================= */
 const ITEMS = [];
+/* OBSTÁCULOS NO CHÃO (pedido 11/12/2026): ninguém fica em cima de um objeto (lamparina, manjedoura, harpa, carga...).
+   Quem anda contorna pela FRENTE ou por TRÁS, seguindo a "pegada" do objeto (elipse no chão). Marcar com solido(item).
+   Ficam de fora de propósito: o que se pega passando por cima (tábuas do Noé, pergaminhos do Daniel, ovelhas, pedrinhas). */
+function solido(it, larg) { it.solido = true; if (larg) it.solidoW = larg; return it; }
+function obstaculos(quem) {
+  return ITEMS.filter(o => o.solido && o !== quem && !o.home && !o.dragging && !o.got && o.el.isConnected &&
+    o.el.style.visibility !== 'hidden' && o.el.style.display !== 'none' && o.el.style.opacity !== '0');
+}
+const pegada = o => ({ x: o.x, y: o.y - 4, rx: (o.solidoW || o.w) * .45 + 32, ry: 22 });
+const chaoTopo = x => ground.topAt ? ground.topAt(x) : ground.top;
+// próximo passo (nx, ny) vindo de (px, py): se cair dentro de uma pegada, vai para a borda dela (frente ou trás)
+function desvia(px, py, nx, ny, quem, alvo) {
+  let mexeu = false; const passo = Math.hypot(nx - px, ny - py);
+  for (const o of obstaculos(quem)) {
+    const e = pegada(o), u = (nx - e.x) / e.rx; if (Math.abs(u) >= 1) continue;
+    const h = e.ry * Math.sqrt(1 - u * u); if (Math.abs(ny - e.y) >= h) continue;
+    let lado = py >= e.y ? 1 : -1; // continua do lado em que estava
+    if (e.y + lado * h > ground.bottom || e.y + lado * h < chaoTopo(nx)) lado = -lado; // não cabe: passa pelo outro
+    ny = e.y + lado * (h + .5); mexeu = true;
+    // quer atravessar para o outro lado bem na frente do objeto: anda de lado até a ponta e só então cruza
+    if (alvo && Math.sign(alvo[1] - e.y) === -lado && Math.abs(alvo[0] - e.x) < e.rx) nx += (nx >= e.x ? 1 : -1) * Math.max(2, passo * 1.6);
+  }
+  return [nx, ny, mexeu];
+}
+// um ponto de chegada fora de qualquer objeto (o mais perto possível, de preferência na frente)
+function foraDosObstaculos(x, y, quem) {
+  for (const o of obstaculos(quem)) {
+    const e = pegada(o), u = (x - e.x) / e.rx; if (Math.abs(u) >= 1) continue;
+    const h = e.ry * Math.sqrt(1 - u * u); if (Math.abs(y - e.y) >= h) continue;
+    const fr = e.y + h + 2, tr = e.y - h - 2;
+    y = (y >= e.y && fr <= ground.bottom) || tr < chaoTopo(x) ? Math.min(fr, ground.bottom) : tr;
+    if (Math.abs(y - e.y) < h) x = x >= e.x ? e.x + e.rx + 2 : e.x - e.rx - 2; // nem frente nem trás cabem: ao lado
+  }
+  return [x, y];
+}
 class Item {
   constructor(src, { x, y, w, h, z = 0, cls = '', drag = true, onTap, onDrop, onPick }) {
     this.el = div('item ' + cls, layer); this.el.style.backgroundImage = `url(${src})`;
@@ -552,11 +609,12 @@ stage.addEventListener('pointerdown', e => {
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, ox = davi.x - p.x, oy = davi.y - p.y, id = e.pointerId;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; if (davi.posing === 'gestos') { davi.gestoTok++; davi.setPose(null); if (davi.action) { const ac = davi.action; davi.action = null; ac.res(); } } } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; davi.x = nx; davi.y = clamp(q.y + oy, ground.topAt ? ground.topAt(nx) : ground.top, ground.bottom); } }; // arrastado anda pelo chão, não voa
+  const mv = ev => { if (ev.pointerId !== id) return; const q = toStage(ev.clientX, ev.clientY); if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; if (davi.posing === 'gestos') { davi.gestoTok++; davi.setPose(null); if (davi.action) { const ac = davi.action; davi.action = null; ac.res(); } } } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; const px0 = davi.x, py0 = davi.y; davi.x = nx; davi.y = clamp(q.y + oy, ground.topAt ? ground.topAt(nx) : ground.top, ground.bottom); [davi.x, davi.y] = desvia(px0, py0, davi.x, davi.y, davi); } }; // arrastado anda pelo chão, não voa
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }
     davi.held = false; davi.heldVX = 0; const gy = clamp(davi.y, ground.top, ground.bottom);
+    { const [fx, fy] = foraDosObstaculos(davi.x, gy, davi); if (fx !== davi.x || fy !== gy) setTimeout(() => davi && !davi.held && davi.walkTo(fx, fy), 420); } // soltou em cima de algo: sai de cima
     if (davi.y < gy - 5) { const y0 = davi.y, t0 = performance.now(); while (true) { const k = Math.min(1, (performance.now() - t0) / 380); davi.y = lerp(y0, gy, k * k); if (k >= 1) break; await new Promise(requestAnimationFrame); } SFX.play('drop'); davi.play(k => ({ bob: Math.sin(k * Math.PI) * 14 }), 300); }
     else davi.y = gy;
   };
@@ -568,7 +626,7 @@ function makeJose(x, y, h = 290) { davi = new Puppet('jose', { x, y, h }); davi.
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
-const bubbleAt = (it, text) => { const b = div('bubble', layer); b.textContent = text; b.style.left = it.x + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), 1300); };
+const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = text; b.style.left = it.x + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); };
 
 /* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {
@@ -655,7 +713,7 @@ async function scenePasto(tk) {
   let nextWander = performance.now() + 2500;
   TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s) || s === carrying) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
   // harpa e cajado no chão
-  const harp = new Item(IMG + 'obj_harpa.webp', { x: 470, y: 650, ...sized('harpa', 96), onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } });
+  const harp = solido(new Item(IMG + 'obj_harpa.webp', { x: 470, y: 650, ...sized('harpa', 96), onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } }));
   let playing = false;
   async function playHarp() {
     if (playing) return; playing = true; davi.walk = null;
@@ -665,7 +723,7 @@ async function scenePasto(tk) {
     await davi.posePlay('harpa', 4300, (k, t) => ({ jump: Math.abs(Math.sin(t * 2.6)) * 4 }));
     clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 120; harp.place(); playing = false;
   }
-  const staff = new Item(IMG + 'obj_cajado.webp', { x: 150, y: 655, ...sized('cajado', 250), onDrop: (it, p) => { if (overPup(davi, p)) giveStaff(); } });
+  const staff = solido(new Item(IMG + 'obj_cajado.webp', { x: 150, y: 655, ...sized('cajado', 250), onDrop: (it, p) => { if (overPup(davi, p)) giveStaff(); } }), 60);
   staff.onTap = () => { if (Math.abs(staff.x - davi.x) < 260) giveStaff(); };
   function giveStaff(quiet) { const R = RIGS.davi, f = R.parts.foreL; staff.attach(davi, 'foreL', R.hand.L[0] - f.x, R.hand.L[1] - f.y - 200, 60, 258, 0); davi.mods.upperL = 6; davi.mods.foreL = 0; staff.el.classList.remove('glow'); if (!quiet) davi.say('Agora eu guio as ovelhas!'); }
   staff.onPick = () => { davi.mods.upperL = null; davi.mods.foreL = null; };
@@ -695,9 +753,9 @@ async function sceneTenda(tk) {
   makeDavi(260, 680, 270);
   const worn = new Set(); let phase = 'walk';
   const pieces = {
-    capacete: new Item(IMG + 'obj_capacete.webp', { x: 1060, y: 690, ...sized('capacete', 130) }),
-    couraca: new Item(IMG + 'obj_couraca.webp', { x: 1190, y: 693, ...sized('couraca', 130) }),
-    espada: new Item(IMG + 'obj_espada.webp', { x: 1480, y: 696, ...sized('espada', 210) }),
+    capacete: solido(new Item(IMG + 'obj_capacete.webp', { x: 1060, y: 690, ...sized('capacete', 130) })),
+    couraca: solido(new Item(IMG + 'obj_couraca.webp', { x: 1190, y: 693, ...sized('couraca', 130) })),
+    espada: solido(new Item(IMG + 'obj_espada.webp', { x: 1480, y: 696, ...sized('espada', 210) }), 170), // deitada no chão
   };
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
@@ -871,7 +929,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=28').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=29').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

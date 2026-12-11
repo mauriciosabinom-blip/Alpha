@@ -131,7 +131,21 @@ async function sceneObra(tk) {
   davi.parts.foreR.style.backgroundImage = 'none';
   const ham = new Item(IMG + 'obj_noe_mao_martelo.webp?v=1', { x: 0, y: 0, w: 10, h: 10, drag: false });
   ham.attach(davi, 'foreR', 46.4, -71.4, 134, 154, 14, '33.3% 60.1%');
-  const hammer = (n = 2) => { for (let i = 0; i < n; i++) setTimeout(() => SFX.play('knock'), 240 + i * 420); return davi.play(k => { const s = Math.sin(k * Math.PI * 2 * n); return { upperR: -75 + s * 35, foreR: -55 + s * 30, head: 4 }; }, 420 * n); };
+  // parado com o martelo = desenho inteiro do Gemini (braço livre caído, mão fechada no cabo: poses.json noe.martelo)
+  if (POSES.noe && POSES.noe.martelo) davi.poseParado = 'martelo';
+  // MARTELAR (11/12/2026): 6 quadros do Gemini, de lado virado para a arca (poses.json noe.martelar:
+  // 0 baixo, 1 subindo, 2 lá em cima, 3 descendo, 4 bate na madeira, 5 voltando) — nada de girar o braço recortado
+  let martelando = false;
+  async function hammer(n = 2) {
+    if (martelando) return; if (!(POSES.noe && POSES.noe.martelar)) return;
+    martelando = true; davi.semPoseParado = true; davi.setPose('martelar', true);
+    const SEQ = [[0, 70], [1, 90]];
+    for (let i = 0; i < n; i++) SEQ.push([2, 130], [3, 65], [4, 170, 1], ...(i < n - 1 ? [[3, 90]] : []));
+    SEQ.push([5, 110], [0, 80]);
+    for (const [f, ms, toc] of SEQ) { if (davi.walk || davi.held || davi.posing !== 'martelar') break; davi.poseFrame(f); if (toc) SFX.play('knock'); await wait(ms); }
+    if (davi.posing === 'martelar') davi.setPose(davi.walk || davi.held ? null : davi.poseParado || null, true); // volta direto à pose parada (sem piscar o boneco)
+    davi.semPoseParado = false; martelando = false;
+  }
   // as 2 fases: cada uma com seu tipo de madeira, sua folha de caminhada e o que ela revela
   const FASES = [
     { nome: 'Estrutura', img: 'viga', h: 74, walk: 'andarViga', reveal: est, spots: [[560, 690], [760, 640], [940, 700], [1100, 632], [1240, 690]],

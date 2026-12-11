@@ -44,7 +44,7 @@ function troca(it, img, h) { if (it.folha) { it.folha = null; it.el.style.backgr
 // anda até um ponto com um trotezinho (sem virar)
 async function trota(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now();
-  while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), px = it.x; it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); andaVisual(it, it.x - px, performance.now(), k < 1); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+  while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), px = it.x, py = it.y; it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); if (k < 1) [it.x, it.y] = desvia(px, py, it.x, it.y, it); andaVisual(it, it.x - px, performance.now(), k < 1); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
   andaVisual(it, 0, 0, false);
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
@@ -177,13 +177,13 @@ async function scenePortas(tk) {
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
-  const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz;
+  const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz; solido(burro, 200);
   const MJ = { x: 960, y: 665 };
-  const manj = gente('manjedoura', 120, MJ.x, MJ.y); manj.onTap = it => { SFX.play('pop'); hop(it); };
+  const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
   let feitos = 0, fase = 'intro';
   const ok = (t) => { feitos++; count(`${feitos}/5`); SFX.play('c' + Math.min(5, feitos + 1)); if (t) davi.say(t, 1300); if (feitos === 5) nasce(); };
   // palha: arrastar até a manjedoura
-  const palha = gente('palha', 90, 1450, 650, { drag: true }); brilha(palha);
+  const palha = solido(gente('palha', 90, 1450, 650, { drag: true })); brilha(palha);
   palha.onTap = it => { SFX.play('pop'); hop(it); if (fase === 'prep') davi.say('Arraste a palha até a manjedoura!', 1500); };
   palha.onDrop = async it => {
     if (fase !== 'prep') return;
@@ -191,13 +191,13 @@ async function sceneEstabulo(tk) {
     else { it.y = clamp(it.y, 600, 690); it.place(); }
   };
   // lamparina: tocar para acender
-  const lamp = gente('lamparina', 64, 1440, 605); brilha(lamp);
+  const lamp = solido(gente('lamparina', 64, 1440, 605)); brilha(lamp);
   lamp.onTap = it => { if (fase !== 'prep' || it.acesa) { SFX.play('pop'); return; } it.acesa = true; apaga(it); troca(it, 'lamparinaacesa', 84); SFX.play('brilho'); sparkle(it.x, it.y - 60, 6); luz.style.opacity = 1; ok('Agora tem luz!'); };
   const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: '880px', top: '330px', width: '600px', height: '420px', background: 'radial-gradient(closest-side, #ffd98a88, #ffd98a00)', opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
   // animais: tocar para chegarem perto
   const ANIM = [['boi', 150, 1680, 640, 1200, 640, 'mu'], ['ovelha', 100, 1560, 690, 1100, 692, 'bee'], ['ovelha', 92, 1780, 690, 1330, 684, 'bee']];
   const bichos = ANIM.map(([img, h, x, y, tx, ty, som], i) => {
-    const b = gente(img, h, x, y); brilha(b); if (img === 'ovelha') vira(b, true);
+    const b = solido(gente(img, h, x, y)); brilha(b); if (img === 'ovelha') vira(b, true);
     b.onTap = async it => {
       if (som === 'mu') SFX.play('mu'); else SFX.bleat(1 + i * .08);
       if (fase !== 'prep' || it.veio) { hop(it); return; }
@@ -251,9 +251,9 @@ async function scenePastores(tk) {
   makeJose(ST - 250, 692); davi.onTap = joseDiz; walkMax = () => WW - 120; walkMin = () => ST - 420; // José fica no estábulo, não vai até os pastores
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
   // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
-  const burro = gente('burro', 250, ST + 175, 645, { z: 4390 }); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
-  const maria = gente('mariasentada2', 235, ST + 45, 668, { z: 4400 }); maria.onTap = mariaDiz;
-  const manj = gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 }); manj.el.classList.add('glow');
+  const burro = solido(gente('burro', 250, ST + 175, 645, { z: 4390 })); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const maria = solido(gente('mariasentada2', 235, ST + 45, 668, { z: 4400 })); maria.onTap = mariaDiz;
+  const manj = solido(gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 })); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
   const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
@@ -322,8 +322,8 @@ async function sceneMagos(tk) {
   TICKERS.push(() => { camMode = clamp(camFoco != null ? camFoco - W / 2 : 1300 - W, 0, WW - W); });
   makeJose(980, 650); davi.onTap = joseDiz;
   const MB = { x: 680, y: 672 };
-  const maria = gente('mariabebe', 240, MB.x, MB.y); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
-  gente('lamparinaacesa', 80, 540, 600);
+  const maria = solido(gente('mariabebe', 240, MB.x, MB.y)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
+  solido(gente('lamparinaacesa', 80, 540, 600));
   const estrela = gente('estrela', 110, MB.x + 30, 330, { z: 300 }); estrela.el.classList.add('glow');
   TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
   estrela.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 50, 6); };

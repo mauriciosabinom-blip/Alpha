@@ -73,9 +73,11 @@ async function scenePalacio(tk) {
   });
   function pega(it) {
     if (it.got) return; it.got = true; it.drag = false; it.el.classList.remove('glow'); it.remove();
-    levando++; count(`${levando}/3`); SFX.play('c' + (levando + 1)); davi.walkKey = 'andarPergaminhos';
-    davi.say(['Eu levo!', 'Mais um pergaminho!', 'Peguei todos!'][levando - 1], 1100);
-    if (levando === 3) mission('Agora leve todos os pergaminhos até o rei!');
+    levando++; count(`${levando}/3`); SFX.play('c' + (levando + 1));
+    // a folha mostra quantos ele leva de verdade: 1, 2 ou 3 pergaminhos no braço
+    const fk = ['andarPergaminhos1', 'andarPergaminhos', 'andarPergaminhos3'][levando - 1]; davi.walkKey = POSES.daniel && POSES.daniel[fk] ? fk : 'andarPergaminhos';
+    const t = ['Eu levo!', 'Mais um pergaminho!', 'Peguei todos!'][levando - 1]; davi.say(t, 1300);
+    if (levando === 3) VOICE.lineWait(t).then(() => { if (alive(tk) && !entregando) mission('Agora leve todos os pergaminhos até o rei!'); });
   }
   TICKERS.push(() => {
     if (!davi || fase !== 'levar') return;
@@ -84,19 +86,22 @@ async function scenePalacio(tk) {
   });
   async function entrega() {
     entregando = true; davi.walk = null; await wait(250); if (!alive(tk)) return;
-    davi.walkKey = null; davi.walkSprite(false); davi.say('Aqui estão, meu rei!', 1300);
+    davi.walkKey = null; davi.walkSprite(false); $('#mission').classList.add('off');
+    // diálogo em ordem: o Daniel fala, entrega um pergaminho, o rei responde e só então vem o próximo
+    davi.say('Aqui estão, meu rei!', 2000); await VOICE.lineWait('Aqui estão, meu rei!'); if (!alive(tk)) return;
     for (let k = 0; k < 3; k++) {
       const it = new Item(IMG + 'obj_pergaminho.webp', { x: davi.x + 40, y: davi.y - 120, ...sized('pergaminho', 64), drag: false });
       await it.flyTo(rei.x - 70, rei.y - 150, 600, 90); it.remove(); if (!alive(tk)) return;
       entregues++; count(`${entregues}/3`); hop(rei); SFX.play('c' + (entregues + 1));
-      fala(rei, ['Obrigado, Daniel!', 'Muito bem!', 'Excelente trabalho!'][entregues - 1]); await wait(700); if (!alive(tk)) return;
+      const t = ['Obrigado, Daniel!', 'Muito bem!', 'Excelente trabalho!'][entregues - 1];
+      bubbleAt(rei, t, 2200); await VOICE.lineWait(t); if (!alive(tk)) return; await wait(350); if (!alive(tk)) return;
     }
     fim();
   }
   arrowTo = () => { const p = pergs.find(p => !p.got); return p ? p.x : (fase === 'levar' && !entregando ? REI.x - 160 : null); };
   async function fim() {
     fase = 'fim'; arrowTo = null; count(''); await wait(900); if (!alive(tk)) return;
-    sparkle(rei.x, rei.y - 240, 8); fala(rei, 'Você vai cuidar do meu reino!');
+    sparkle(rei.x, rei.y - 240, 8); bubbleAt(rei, 'Você vai cuidar do meu reino!', 2400); await VOICE.lineWait('Você vai cuidar do meu reino!'); if (!alive(tk)) return;
     await narrate('O rei gostou tanto do Daniel que quis colocar ele como chefe de todo o reino. Mas os outros chefes ficaram com inveja!');
     if (!alive(tk)) return; hop(of1); hop(of2); fala(of1, 'Esse Daniel...');
     await narrate('Eles inventaram um plano: convenceram o rei a fazer uma lei. Durante trinta dias, ninguém podia orar a nenhum deus, só ao rei! Quem desobedecesse ia para a cova dos leões.');

@@ -73,7 +73,7 @@ async function scenePorto(tk) {
   const CARGA = [['caixa', 80, 1150, 650], ['jarro', 95, 1260, 615], ['saco', 75, 1370, 655], ['caixa', 80, 1480, 625]];
   let carregadas = 0, fase = 'carga'; const noBarco = [];
   CARGA.forEach(([img, h, x, y], i) => {
-    const c = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h) }); c.el.classList.add('glow');
+    const c = solido(new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h) })); c.el.classList.add('glow'); // no cais: o Jonas passa em volta, não por cima
     c.onTap = it => { SFX.play('pop'); hop(it); };
     c.onDrop = async (it, pt) => {
       if (it.got) return;
