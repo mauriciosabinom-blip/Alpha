@@ -110,7 +110,7 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=11').then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=12').then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
