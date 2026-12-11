@@ -52,7 +52,7 @@ const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":350,"fh":460,"tail":39,"bot":442,"hgt":326,"mcx":132,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
-const PASTORES_FOLHA = false; // folhas de caminhada antigas (outro estilo) desligadas: anda com balanço até sair a folha nova do Gemini
+const PASTORES_FOLHA = true; // folhas de caminhada no estilo dos heróis (11/12/2026)
 async function desceDoBurro(burro, tk) {
   // todas as medidas (tail = borda de trás da anca, bot = cascos, hgt = altura da anca) foram tiradas com o burro olhando p/ a DIREITA
   const F = FOLHA_DESCE, esq = !!burro.olhaEsq;
