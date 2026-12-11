@@ -215,7 +215,7 @@ async function sceneEstabulo(tk) {
     let maria;
     if (FOLHA_DESCE) { maria = await desceDoBurro(burro, tk); if (!maria) return; }
     else { troca(burro, 'burro', 300); vira(burro, true); maria = gente('mariadesce', 312, burro.x + 150, 652); await aparece(maria, 250); if (!alive(tk)) return; }
-    burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); }; maria.onTap = mariaDiz;
+    burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); }; maria.onTap = mariaDiz;
     await wait(500); if (!alive(tk)) return;
     maria.h = 262; usaFolha(maria, 'maria'); await trota(maria, MJ.x - 210, 660, 2200, tk); if (!alive(tk)) return;
     troca(maria, 'mariagravida', 270);
@@ -251,7 +251,7 @@ async function scenePastores(tk) {
   makeJose(ST - 250, 692); davi.onTap = joseDiz; walkMax = () => WW - 120; walkMin = () => ST - 420; // José fica no estábulo, não vai até os pastores
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
   // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
-  const burro = solido(gente('burro', 250, ST + 175, 645, { z: 4390 })); burro.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const burro = solido(gente('burro', 250, ST + 175, 645, { z: 4390 })); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
   const maria = solido(gente('mariasentada2', 235, ST + 45, 668, { z: 4400 })); maria.onTap = mariaDiz;
   const manj = solido(gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 })); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };

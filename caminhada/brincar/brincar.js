@@ -104,7 +104,21 @@ const SFX = (() => {
     bird: () => [2400, 2900, 2500, 3100].forEach((f, i) => tone(f, i * .07, .08, 'sine', .06, f * 1.2)),
     step: () => tone(300, 0, .05, 'triangle', .04, 220),
   };
-  return { tone, noise, fx, play: n => { try { fx[n](); } catch { } }, bleat: p => { try { bleat(p); } catch { } }, unlock: () => { try { ac(); } catch { } } };
+  // SONS GRAVADOS DE VERDADE (11/12/2026): animais, natureza e objetos vêm de gravações livres (Freesound, domínio público CC0),
+  // em audio/sfx_*.mp3 (lista em audio/sfx_creditos.json). Se o arquivo ainda não carregou, cai no som sintetizado acima.
+  const GRAV = { mu: 'mu', roar: 'rugido', rugido: 'rugido', ronrom: 'ronrom', trumpet: 'elefante', neigh: 'cavalo', cavalos: 'cavalos', squeak: 'rato', coo: 'pomba', bird: 'passaro',
+    thunder: 'trovao', trovao: 'trovao', onda: 'onda', splash: 'splash', vento: 'vento', bolha: 'bolha', gulp: 'gulp', knock: 'martelo', toc: 'porta', bate: 'porta', pedra: 'pedra',
+    tamborim: 'tamborim', coro: 'coro', zurro: 'burro', bleat: 'ovelha' };
+  const brutos = {}, bufs = {};
+  for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
+  function gravado(n, rate = 1, vol = .8) {
+    const a = GRAV[n]; if (!a) return false;
+    const x = ac(); if (!bufs[a]) { if (brutos[a]) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } return false; }
+    if (bufs[a] === 'carregando') return false;
+    const src = x.createBufferSource(), g = x.createGain(); src.buffer = bufs[a]; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(x.destination); src.start(); return true;
+  }
+  const preparaTodos = () => { const x = ac(); for (const a of Object.keys(brutos)) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } };
+  return { tone, noise, fx, play: n => { try { if (!gravado(n)) fx[n](); } catch { } }, bleat: p => { try { if (!gravado('bleat', p || 1)) bleat(p); } catch { } }, prepara: () => { try { preparaTodos(); } catch { } }, unlock: () => { try { ac(); preparaTodos(); } catch { } } };
 })();
 
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
