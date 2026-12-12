@@ -110,7 +110,7 @@ const SFX = (() => {
     thunder: 'trovao', trovao: 'trovao', onda: 'onda', splash: 'splash', vento: 'vento', bolha: 'bolha', gulp: 'gulp', knock: 'martelo', toc: 'porta', bate: 'porta', pedra: 'pedra',
     tamborim: 'tamborim', coro: 'coro', zurro: 'burro', bleat: 'ovelha' };
   const brutos = {}, bufs = {};
-  for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
+  for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
   function gravado(n, rate = 1, vol = .8) {
     const a = GRAV[n]; if (!a) return false;
     const x = ac(); if (!bufs[a]) { if (brutos[a]) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } return false; }
