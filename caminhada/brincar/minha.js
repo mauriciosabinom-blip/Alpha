@@ -40,6 +40,9 @@
     quadra: { nome: 'A Quadra', bg: 'mh_bg_quadra.webp', w: 1493, chao: [462, 632], vista: 1000,
       // traves desenhadas no fundo: boca do gol (x da linha do gol, x do fundo da rede, faixa de profundidade y)
       gols: [{ lado: -1, linha: 240, rede: 120, y0: 446, y1: 500 }, { lado: 1, linha: 1253, rede: 1373, y0: 446, y1: 500 }], abas: ['familia', 'amigos', 'bola'] },
+    praca: { nome: 'A Praça', bg: 'mh_bg_praca.webp', w: 1493, chao: [492, 628], vista: 1000, abas: ['familia', 'amigos', 'bola'] },
+    igreja: { nome: 'A Igreja', bg: 'mh_bg_igreja.webp', w: 1493, chao: [535, 630], vista: 1000, abas: ['familia', 'amigos'] },
+    sorveteria: { nome: 'A Sorveteria', bg: 'mh_bg_sorveteria.webp', w: 1493, chao: [520, 630], vista: 1000, abas: ['familia', 'amigos'] },
   };
   const SIZE = {};
   const carregaImg = n => new Promise(res => { const im = new Image(); im.onload = () => { SIZE[n] = [im.naturalWidth, im.naturalHeight]; res(true); }; im.onerror = () => res(false); im.src = IMGM + 'obj_mh_' + n + '.webp'; });
@@ -198,7 +201,7 @@
   // ---------- 1. mapa "Meu Mundo" ----------
   const MAPA = { w: 1344, h: 756, pontos: [
     { k: 'casa', nome: '🏠 Minha Casa', x: .21, y: .45 }, { k: 'escola', nome: '🏫 Escola', x: .74, y: .27 }, { k: 'quadra', nome: '⚽ Quadra', x: .76, y: .66 },
-    { nome: '🛝 Praça', x: .48, y: .47, breve: 1 }, { nome: '⛪ Igreja', x: .37, y: .2, breve: 1 }, { nome: '🍦 Sorveteria', x: .35, y: .74, breve: 1 } ] };
+    { k: 'praca', nome: '🛝 Praça', x: .48, y: .47 }, { k: 'igreja', nome: '⛪ Igreja', x: .37, y: .2 }, { k: 'sorveteria', nome: '🍦 Sorveteria', x: .35, y: .74 } ] };
   function mostraMeuMundo(gira) {
     limpa(); const tela = el('div', 'mh-mapa', raiz);
     const mi = el('div', 'mh-mapimg', tela); mi.style.backgroundImage = `url(${IMGM}mapa_meumundo.webp)`;
@@ -446,7 +449,7 @@
       guarda();
     }
     for (const p of D.familia) if (!objs.find(o => o.pid === p.id)) cria({ ...pessoa(p), x: (L.comodo ? L.comodo * L.inicio : L.w / 2) + Math.random() * 300 - 150, y: L.chao[0] + 60 });
-    if (k === 'quadra') criaBola();
+    if (L.abas.includes('bola')) criaBola();
     ajusta(); addEventListener('resize', ajusta);
     cena.scrollLeft = (L.comodo ? L.comodo * L.inicio : L.w / 2) * s - innerWidth / 2;
     raf = requestAnimationFrame(loop);
