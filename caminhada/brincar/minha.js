@@ -198,7 +198,9 @@
     const fim = () => { girando = false; if (meu) fala('Este é o meu mundo! Escolha um lugar para brincar.'); };
     if (!window.GLOBO) { troca(); fim(); return; }
     som('whoosh');
-    GLOBO.gira({ de: meu ? 0 : 180, para: meu ? 180 : 360, titulo: meu ? '🌎 Meu Mundo' : '📖 Histórias da Bíblia', aoMeio: troca, aoFim: fim });
+    const retMapa = meuM => { const e = meuM ? raiz.querySelector('.mh-mapimg') : $m('#mapimg'); return e && e.getBoundingClientRect(); };
+    GLOBO.gira({ de: meu ? 0 : 180, para: meu ? 180 : 360, titulo: meu ? '🌎 Meu Mundo' : '📖 Histórias da Bíblia', aoMeio: troca, aoFim: fim,
+      deRect: retMapa(!meu), paraRect: () => retMapa(meu) });
   }
 
   // ---------- 1. mapa "Meu Mundo" ----------

@@ -4,7 +4,7 @@
    Textura: img/globo.webp (equirretangular; histórias em 0°, Meu Mundo em 180°) — feita por brincar_imgtool/globo_textura.js */
 (function () {
   const IMG = 'img/globo.webp?v=1';
-  let tex = null, TW = 0, TH = 0, LK = null, LKN = 0;
+  const SF0 = Math.sin(14 * Math.PI / 180); let tex = null, TW = 0, TH = 0, LK = null, LKN = 0;
   const pronto = new Promise(res => { const im = new Image(); im.onload = () => {
     const c = document.createElement('canvas'); c.width = TW = im.naturalWidth; c.height = TH = im.naturalHeight;
     const g = c.getContext('2d'); g.drawImage(im, 0, 0); tex = new Uint32Array(g.getImageData(0, 0, TW, TH).data.buffer); res(); };
@@ -36,43 +36,66 @@
 #globo .gtit.on { opacity: 1; }`;
   document.head.appendChild(css);
 
-  async function gira({ de = 0, para = 180, titulo = '', aoMeio, aoFim, som }) {
+  async function gira({ de = 0, para = 180, titulo = '', aoMeio, aoFim, som, deRect, paraRect }) {
     await pronto; if (!tex) { aoMeio && aoMeio(); aoFim && aoFim(); return; } tabela();
     const raiz = document.createElement('div'); raiz.id = 'globo';
     raiz.innerHTML = '<div class="estrelas"></div><canvas></canvas><div class="gtit"></div>'; document.body.appendChild(raiz);
     const cv = raiz.querySelector('canvas'), tit = raiz.querySelector('.gtit'); tit.textContent = titulo;
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    const dpr = Math.min(1.25, devicePixelRatio || 1);
     const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
-    const Rp = Math.min(W, H) * .44, Rg = W / 1.75 * 1.1; // pequeno (globo inteiro) e grande (ilha enchendo a tela)
-    const cx = W / 2, cy = H / 2, N = LKN;
-    const T1 = 1050, T2 = 1750, T3 = 1050, TOT = T1 + T2 + T3; let meio = false;
-    function desenha(R, lon, ycen) {
-      px.fill(0); const rr = R * R, off = Math.round(((lon / 360) % 1 + 1) % 1 * TW), cyy = ycen;
-      const y0 = Math.max(0, Math.floor(cyy - R)), y1 = Math.min(H - 1, Math.ceil(cyy + R)), kN = N / (2 * R);
-      for (let y = y0; y <= y1; y++) { const dy = y + .5 - cyy, w = Math.sqrt(Math.max(0, rr - dy * dy)); if (!w) continue;
-        const x0 = Math.max(0, Math.floor(cx - w)), x1 = Math.min(W - 1, Math.ceil(cx + w)); const j = Math.min(N - 1, Math.max(0, ((dy + R) * kN) | 0)), row = j * N, base = y * W;
-        for (let x = x0; x <= x1; x++) { const i = ((x + .5 - cx + R) * kN) | 0; if (i < 0 || i >= N) continue; const k = row + i; if (!LK.dentro[k]) continue;
-          let u = (LK.u[k] + off + TW / 2) % TW; if (u < 0) u += TW; const t = tex[LK.v[k] * TW + u], l = LK.luz[k];
-          px[base + x] = 0xff000000 | ((((t >> 16) & 255) * l >> 8) << 16) | ((((t >> 8) & 255) * l >> 8) << 8) | ((t & 255) * l >> 8); } }
+    const Rp = Math.min(W, H) * .44, N = LKN;
+    // mapa plano na tela (retângulo em px do canvas) -> a ilha da textura cobre o miolo dele (corte de 7% x 6% em cada borda)
+    const PW = 780 / 2048 * TW, PH = 440 / 1024 * TH, FX = .86, FY = .88;
+    const caixa = r => r ? { x: r.left * dpr, y: r.top * dpr, w: r.width * dpr, h: r.height * dpr } : { x: W * .1, y: H * .1, w: W * .8, h: H * .8 };
+    let A = caixa(deRect), B = null;
+    const raioMapa = c => c.w * FX / (PW / TW * 2 * Math.PI); // mesma escala no centro: px por radiano do mapa plano = raio do globo
+    const T1 = 1150, T2 = 1700, T3 = 1150, TOT = T1 + T2 + T3; let meio = false;
+    // f = 1: o canvas mostra o MAPA PLANO exatamente onde ele está na tela; f = 0: globo. No meio, cada pixel mistura as duas posições na textura.
+    function desenha(R, lon, gx, gy, f, M) {
+      px.fill(0); const off = Math.round(((lon / 360) % 1 + 1) % 1 * TW), uc = off + TW / 2, kN = N / (2 * R), rr = R * R;
+      const ky = PH / (FY * M.h), kx = PW / (FX * M.w), mcx = M.x + M.w / 2, mcy = M.y + M.h / 2, af = Math.round(255 * f), g1 = 1 - f;
+      const plano = f > .001;
+      const y0 = plano ? 0 : Math.max(0, Math.floor(gy - R)), y1 = plano ? H - 1 : Math.min(H - 1, Math.ceil(gy + R));
+      for (let y = y0; y <= y1; y++) {
+        const dy = y + .5 - gy, w = rr - dy * dy > 0 ? Math.sqrt(rr - dy * dy) : -1, base = y * W, vf = TH / 2 + (y + .5 - mcy) * ky;
+        const j = ((dy + R) * kN) | 0, row = j * N, dentroY = w > 0 && j >= 0 && j < N;
+        const x0 = plano ? 0 : Math.max(0, Math.floor(gx - w)), x1 = plano ? W - 1 : Math.min(W - 1, Math.ceil(gx + w));
+        if (!plano && !dentroY) continue;
+        for (let x = x0; x <= x1; x++) {
+          let k = -1; if (dentroY) { const i = ((x + .5 - gx + R) * kN) | 0; if (i >= 0 && i < N && LK.dentro[row + i]) k = row + i; }
+          let ur, v, l, a;
+          if (k >= 0) { const uf = (x + .5 - mcx) * kx; ur = LK.u[k] * g1 + uf * f; v = LK.v[k] * g1 + vf * f; l = LK.luz[k] * g1 + 255 * f; a = 255; }
+          else if (plano) { ur = (x + .5 - mcx) * kx; v = vf; l = 255; a = af; if (!a) continue; }
+          else continue;
+          let u = Math.round(uc + ur) % TW; if (u < 0) u += TW; let vi = v | 0; if (vi < 0) vi = 0; else if (vi >= TH) vi = TH - 1;
+          const t = tex[vi * TW + u];
+          px[base + x] = (a << 24 >>> 0) | ((((t >> 16) & 255) * l >> 8) << 16) | ((((t >> 8) & 255) * l >> 8) << 8) | ((t & 255) * l >> 8); } }
       g.putImageData(img, 0, 0);
-      // atmosfera: brilho azul na borda
-      const at = g.createRadialGradient(cx, cyy, R * .9, cx, cyy, R * 1.16); at.addColorStop(0, 'rgba(140,215,255,0)'); at.addColorStop(.45, 'rgba(140,215,255,.55)'); at.addColorStop(1, 'rgba(140,215,255,0)');
-      g.fillStyle = at; g.beginPath(); g.arc(cx, cyy, R * 1.16, 0, 7); g.fill();
+      if (g1 > .02) { // atmosfera: brilho azul na borda
+        const at = g.createRadialGradient(gx, gy, R * .9, gx, gy, R * 1.16); at.addColorStop(0, 'rgba(140,215,255,0)'); at.addColorStop(.45, 'rgba(140,215,255,' + (.55 * g1).toFixed(3) + ')'); at.addColorStop(1, 'rgba(140,215,255,0)');
+        g.fillStyle = at; g.beginPath(); g.arc(gx, gy, R * 1.16, 0, 7); g.fill(); }
+    }
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    // zoom: e = 0 no mapa plano, e = 1 no globo inteiro no meio da tela
+    function zoom(e, lon, M) {
+      const Rm = raioMapa(M), R = Rm * Math.pow(Rp / Rm, e), f = 1 - sm(0, .62, e);
+      const gx = (M.x + M.w / 2) * (1 - e) + W / 2 * e, gy = (M.y + M.h / 2 - R * SF0) * (1 - e) + H / 2 * e; // ilha (lat 0) no centro do mapa
+      desenha(R, lon, gx, gy, f, M);
     }
     let t0 = 0;
     const passo = now => {
-      if (!t0) t0 = now; const t = now - t0; let R, lon;
-      if (t < T1) { const e = ease(t / T1); R = Rg * Math.pow(Rp / Rg, e); lon = de; }
-      else if (t < T1 + T2) { const e = ease((t - T1) / T2); R = Rp * (1 - .06 * Math.sin(e * Math.PI)); lon = de + (para - de) * e;
-        if (!meio && e > .5) { meio = true; aoMeio && aoMeio(); } }
-      else { const e = ease(Math.min(1, (t - T1 - T2) / T3)); R = Rp * Math.pow(Rg / Rp, e); lon = para; }
+      if (!t0) t0 = now; const fixo = window.__globoT, t = fixo != null ? fixo : now - t0; // __globoT: congela num instante (só p/ testes)
+      if (t < T1) zoom(ease(t / T1), de, A);
+      else if (t < T1 + T2) { const e = ease((t - T1) / T2); const R = Rp * (1 - .06 * Math.sin(e * Math.PI));
+        if (!meio && e > .5) { meio = true; aoMeio && aoMeio(); }
+        desenha(R, de + (para - de) * e, W / 2, H / 2, 0, A); }
+      else { if (!B) B = caixa(paraRect && paraRect()); zoom(1 - ease(Math.min(1, (t - T1 - T2) / T3)), para, B); }
       tit.classList.toggle('on', t > T1 * .6 && t < T1 + T2 + T3 * .3);
-      desenha(R, lon, cy);
-      if (t > TOT - 260) raiz.classList.remove('on');
-      if (t < TOT) requestAnimationFrame(passo); else { raiz.remove(); aoFim && aoFim(); }
+      if (t > TOT - 240 && fixo == null) raiz.classList.remove('on');
+      if (t < TOT || fixo != null) requestAnimationFrame(passo); else { raiz.remove(); aoFim && aoFim(); }
     };
-    desenha(Rg, de, cy); requestAnimationFrame(() => { raiz.classList.add('on'); requestAnimationFrame(passo); });
+    zoom(0, de, A); requestAnimationFrame(() => { raiz.classList.add('on'); requestAnimationFrame(passo); });
     if (som) try { som(); } catch { }
   }
   window.GLOBO = { gira, pronto };
