@@ -194,6 +194,11 @@ const EYES = { davi: { pts: [[95, 150], [168, 150]], rx: 22, ry: 23, skin: '#f2a
 function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el.style.rotate = ''; return; } const ph = now / 150; it.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3.5).toFixed(1)}px`; it.el.style.rotate = (Math.sin(ph) * 2.4).toFixed(2) + 'deg'; it.el.style.transformOrigin = '50% 100%'; }
 // FOLHAS DE PASSOS para figuras inteiras (Item): quadros do Gemini numa fileira, olhando para a DIREITA (brincar_imgtool/folha_grade.js)
 const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar2.webp', n: 8, fw: 271, fh: 314, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 }, maria: { src: 'obj_maria_andar.webp', n: 6, fw: 146, fh: 342, passo: 20 }, pastor1: { src: 'obj_pastor1_andar3.webp', n: 8, fw: 205, fh: 321, passo: 22 }, pastor2: { src: 'obj_pastor2_andar3.webp', n: 8, fw: 162, fh: 312, passo: 20 }, mago1: { src: 'obj_mago1_andar.webp', n: 8, fw: 198, fh: 330, passo: 20 }, mago3: { src: 'obj_mago3_andar.webp', n: 8, fw: 198, fh: 338, passo: 22 }, mago2b: { src: 'obj_mago2b_andar.webp', n: 8, fw: 188, fh: 341, passo: 20 }, esposanoe: { src: 'obj_esposanoe_andar.webp', n: 8, fw: 152, fh: 329, passo: 18 }, filho1: { src: 'obj_filho1_andar.webp', n: 8, fw: 168, fh: 338, passo: 22 }, filho2: { src: 'obj_filho2_andar.webp', n: 8, fw: 175, fh: 330, passo: 22 }, filho3: { src: 'obj_filho3_andar.webp', n: 8, fw: 172, fh: 334, passo: 22 }, nora1: { src: 'obj_nora1_andar.webp', n: 8, fw: 165, fh: 320, passo: 18 }, nora2: { src: 'obj_nora2_andar.webp', n: 8, fw: 165, fh: 321, passo: 18 }, nora3: { src: 'obj_nora3_andar.webp', n: 8, fw: 165, fh: 321, passo: 18 } };
+// ANIMAIS COM PASSOS DE VERDADE (11/12/2026): folhas de 6 quadros do Gemini, perfil virado p/ a DIREITA. O bicho fica SEMPRE na folha
+// (parado = quadro 0) para nunca trocar de desenho/tamanho no meio da cena.
+Object.assign(FOLHAS_ANDAR, { leao: { src: 'obj_leao_andar.webp', n: 6, fw: 382, fh: 295, passo: 26, bicho: true }, leoa: { src: 'obj_leoa_andar.webp', n: 6, fw: 360, fh: 257, passo: 24, bicho: true }, elefante: { src: 'obj_elefante_andar.webp', n: 6, fw: 396, fh: 288, passo: 30, bicho: true }, elefanta: { src: 'obj_elefanta_andar.webp', n: 6, fw: 281, fh: 210, passo: 26, bicho: true }, girafa: { src: 'obj_girafa_andar.webp', n: 6, fw: 310, fh: 449, passo: 30, bicho: true }, girafa2: { src: 'obj_girafa2_andar.webp', n: 6, fw: 281, fh: 413, passo: 30, bicho: true }, zebra: { src: 'obj_zebra_andar.webp', n: 6, fw: 267, fh: 334, passo: 26, bicho: true }, coelho: { src: 'obj_coelho_andar.webp', n: 6, fw: 292, fh: 255, passo: 24, bicho: true }, boi: { src: 'obj_boi_andar.webp', n: 6, fw: 252, fh: 181, passo: 22, bicho: true }, ovelha: { src: 'obj_ovelha_andar.webp', n: 6, fw: 314, fh: 280, passo: 18, bicho: true } });
+// põe o bicho na folha mantendo para onde ele olhava (olhaEsq = a figura olha para a esquerda)
+function bichoComPatas(it, nome, olhaEsq) { if (!FOLHAS_ANDAR[nome]) return it; usaFolha(it, nome); it.olhaEsq = !!olhaEsq; it.el.style.transform = olhaEsq ? 'scaleX(-1)' : ''; return it; }
 function usaFolha(it, nome) { // troca a imagem parada pela folha (quadro 0), mesma altura
   const F = FOLHAS_ANDAR[nome]; if (!F) return it; it.folha = F; it.passoDist = 0; it.olhaEsq = false;
   it.w = Math.round(it.h * F.fw / F.fh); it.el.style.backgroundImage = `url(${IMG}${F.src}?v=1)`; it.el.style.backgroundSize = `${F.n * 100}% 100%`; it.el.style.backgroundPosition = '0% 0'; it.place(); return it;
@@ -653,7 +658,7 @@ async function scenePasto(tk) {
   for (const p of [penBack, penFront]) p.el.style.pointerEvents = 'none';
   walkMax = () => PEN.x0 - 70; // o Davi fica do lado de fora; quem entra são as ovelhas
   // perto do cercado a câmera puxa para mostrar o cercado inteiro
-  TICKERS.push(() => { if (!davi || (camMode !== 'davi' && typeof camMode !== 'number')) return; const near = davi.x > PEN.x0 - W * .7; camMode = near ? Math.max(davi.x - W * .42, PEN.x1 + 30 - W) : 'davi'; });
+  TICKERS.push(() => { if (!davi || (camMode !== 'davi' && typeof camMode !== 'number')) return; const near = carrying && davi.x > PEN.x0 - W * .7; /* só segura o cercado na tela levando ovelha; voltando, a câmera acompanha o Davi (antes ele ficava preso na borda) */ camMode = near ? Math.max(davi.x - W * .42, PEN.x1 + 30 - W) : 'davi'; });
   makeDavi(300, 640);
   let inPen = 0, done = false;
   const spots = [[1995, 628], [2125, 618], [2255, 628]];
@@ -661,13 +666,14 @@ async function scenePasto(tk) {
   const SH = sized('ovelha', 104);
   const sheep = sheepAt.map(([x, y], i) => {
     const s = new Item(IMG + 'obj_ovelha.webp', { x, y, ...SH, cls: 'sheep', onTap: it => { SFX.bleat(1 + i * .08); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); bubbleAt(it, ['Béééé!', 'Mééé!', 'Bééé!'][i]); } });
+    bichoComPatas(s, 'ovelha', false); s.el.classList.remove('sheep'); // passos de verdade (sem o balanço de pastar, que girava a folha)
     s.onPick = () => SFX.bleat(1.1 + i * .08);
     s.onDrop = it => {
       if (it.inPen) return;
       if (it.x > PEN.x0 && it.x < PEN.x1 && it.y < 720) { // chegou no cercado (arrastada ou empurrada pelo Davi)
         it.inPen = true; it.drag = false; const [px, py] = spots[inPen]; inPen++;
         if (it.pushed) davi.say(['Pronto, pode entrar!', 'Isso! Pra dentro!', 'Todas guardadas!'][inPen - 1]);
-        it.x = px; it.y = py; it.w = SH.w * .85; it.h = SH.h * .85; it.z = 0; it.place();
+        it.x = px; it.y = py; it.h = SH.h * .85; it.w = it.folha ? Math.round(it.h * it.folha.fw / it.folha.fh) : SH.w * .85; it.z = 0; if (it.folha) andaVisual(it, 0, 0, false); it.place();
         SFX.bleat(1.2); sparkle(px, py - 50, 6); count(`${inPen}/3`);
         if (inPen === 3 && !done) { done = true; finish(); }
       } else if (!carrying && !davi.held && overPup(davi, { x: it.x, y: it.y - it.h / 2 }, 40)) pickUp(it);
@@ -688,7 +694,7 @@ async function scenePasto(tk) {
     const sh = carrying; if (!sh || putting) return; putting = true; davi.walk = null;
     await wait(150); if (!alive(tk)) return;
     davi.walkKey = null; davi.walkSprite(false); carrying = null;
-    sh.el.style.transform = ''; sh.x = davi.x + 70; sh.y = davi.y - 40; sh.el.style.visibility = ''; sh.place(); SFX.bleat(1.25);
+    sh.el.style.transform = ''; if (sh.folha) { sh.olhaEsq = false; andaVisual(sh, 0, 0, false); } sh.x = davi.x + 70; sh.y = davi.y - 40; sh.el.style.visibility = ''; sh.place(); SFX.bleat(1.25);
     const [px, py] = spots[inPen]; await sh.flyTo(px, py, 650, 130);
     sh.x = PEN.x0 + 40; sh.pushed = true; sh.onDrop(sh); sh.pushed = false; putting = false;
   }
@@ -715,18 +721,22 @@ async function scenePasto(tk) {
         moved = true;
       }
       // empurrada pelo cajado: pulinho no toque e trote saltitante enquanto vai na frente do Davi
-      if (carried.has(sh) && moved) { const k = sh.kick ? Math.max(0, 1 - (now - sh.kick) / 380) : 0, ph = now / 85 + i * 2, dir = mvx < 0 ? -1 : 1;
+      if (carried.has(sh) && moved && sh.folha) { const k = sh.kick ? Math.max(0, 1 - (now - sh.kick) / 380) : 0; andaVisual(sh, mvx, now, true); sh.el.style.translate = '0 ' + (-Math.sin(k * Math.PI) * 18).toFixed(1) + 'px'; } // patinhas andando + pulinho no toque do cajado
+      else if (carried.has(sh) && moved) { const k = sh.kick ? Math.max(0, 1 - (now - sh.kick) / 380) : 0, ph = now / 85 + i * 2, dir = mvx < 0 ? -1 : 1;
         sh.el.style.translate = '0 ' + (-(Math.abs(Math.sin(ph)) * 7 + Math.sin(k * Math.PI) * 22)).toFixed(1) + 'px'; sh.el.style.rotate = (Math.sin(ph) * 5 * dir - k * 14 * dir).toFixed(1) + 'deg'; }
+      else if (sh.folha && sh.passoDist) andaVisual(sh, 0, now, false);
       else if (sh.el.style.translate) { sh.el.style.translate = ''; sh.el.style.rotate = ''; }
       if (!moved && !carried.has(sh)) continue;
       // a ovelha desenhada olha para a direita: espelha quando vai para a esquerda
-      sh.el.style.transition = ''; if (Math.abs(mvx) > .2) sh.el.style.transform = mvx < 0 ? 'scaleX(-1)' : ''; sh.place();
+      sh.el.style.transition = ''; if (!sh.folha && Math.abs(mvx) > .2) sh.el.style.transform = mvx < 0 ? 'scaleX(-1)' : ''; sh.place();
       if (sh.x > PEN.x0) { sh.pushed = true; sh.onDrop(sh); sh.pushed = false; if (sh.inPen) carried.delete(sh); }
     }
   });
   // anda sozinha de vez em quando
   let nextWander = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s) || s === carrying) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120); s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
+  TICKERS.push(now => { if (now < nextWander) return; nextWander = now + 2200 + Math.random() * 2000; const s = sheep[Math.floor(Math.random() * 3)]; if (s.inPen || s.dragging || carried.has(s) || s === carrying) return; const nx = clamp(s.x + (Math.random() * 160 - 80), 60, PEN.x0 - 120);
+    if (s.folha) { const x0 = s.x, t0 = performance.now(); s.passeando = true; (async () => { while (true) { const k = Math.min(1, (performance.now() - t0) / 1400), px = s.x; if (s.dragging || carried.has(s) || s === carrying || s.inPen) break; s.x = lerp(x0, nx, k); andaVisual(s, s.x - px, performance.now(), k < 1); s.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); } andaVisual(s, 0, 0, false); s.passeando = false; })(); return; } // anda com passos
+    s.el.style.transition = 'left 1.4s linear'; s.el.style.transform = nx < s.x ? 'scaleX(-1)' : ''; s.x = nx; s.place(); setTimeout(() => s.el.style.transition = '', 1500); });
   // harpa e cajado no chão
   const harp = solido(new Item(IMG + 'obj_harpa.webp', { x: 470, y: 650, ...sized('harpa', 96), onTap: () => playHarp(), onDrop: (it, p) => { if (overPup(davi, p)) playHarp(); } }));
   let playing = false;

@@ -197,11 +197,15 @@ async function sceneEstabulo(tk) {
   // animais: tocar para chegarem perto
   const ANIM = [['boi', 150, 1680, 640, 1200, 640, 'mu'], ['ovelha', 100, 1560, 690, 1100, 692, 'bee'], ['ovelha', 92, 1780, 690, 1330, 684, 'bee']];
   const bichos = ANIM.map(([img, h, x, y, tx, ty, som], i) => {
-    const b = solido(gente(img, h, x, y)); brilha(b); if (img === 'ovelha') vira(b, true);
+    const b = solido(gente(img, h, x, y)); brilha(b); if (img === 'ovelha') bichoComPatas(b, 'ovelha', true); // ovelha: sempre na folha de passos
     b.onTap = async it => {
       if (som === 'mu') SFX.play('mu'); else SFX.bleat(1 + i * .08);
       if (fase !== 'prep' || it.veio) { hop(it); return; }
-      it.veio = true; apaga(it); await trota(it, tx, ty, 1400, tk); if (!alive(tk)) return; if (img === 'ovelha') vira(it, true);
+      it.veio = true; apaga(it);
+      // o boi estava DEITADO: levanta (folha de passos, em pé fica ~30% mais alto), anda até o lugar e deita de novo
+      if (img === 'boi' && FOLHAS_ANDAR.boi) { it.h = Math.round(h * 1.3); bichoComPatas(it, 'boi', true); dust(it.x, it.y - 10, 2); }
+      await trota(it, tx, ty, 1400, tk); if (!alive(tk)) return;
+      if (img === 'boi' && it.folha) { troca(it, 'boi', h); dust(it.x, it.y - 10, 2); }
       ok(['Vem, boizinho!', 'Vem, ovelhinha!', 'Todos juntos!'][i]);
     };
     return b;
@@ -255,7 +259,7 @@ async function scenePastores(tk) {
   const maria = solido(gente('mariasentada2', 235, ST + 45, 668, { z: 4400 })); maria.onTap = mariaDiz;
   const manj = solido(gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 })); manj.el.classList.add('glow');
   manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
-  const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), gente('ovelha', 96, 190, 688, { z: 4400 }), gente('ovelha', 88, 590, 690, { z: 4400 })];
+  const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };

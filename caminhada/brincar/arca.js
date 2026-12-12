@@ -84,6 +84,7 @@ function fechaPorta(ark, anima = true) {
 function bicho(img, x, y, esc = 1) {
   const B = BICHOS[img], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, B.h * esc) });
   it.kind = img; it.B = B; it.dir = B.face;
+  bichoComPatas(it, img, B.face < 0); // folha de passos (olha p/ o mesmo lado que a figura antiga)
   it.onTap = o => { somBicho(o); hop(o); bubbleAt(o, o.B.nome + '!'); };
   return it;
 }
@@ -102,10 +103,10 @@ async function andaPessoa(it, x, y, ms, tk) {
   if (F) { it.folha = null; Object.assign(it.el.style, { backgroundImage: bg0, backgroundSize: '', backgroundPosition: '', transform: tr0 }); it.w = w0; it.place(); }
   else passoPessoa(it, 0, false);
 }
-function olha(it, dir) { if (!dir || it.dir === dir) return; it.dir = dir; it.el.style.transform = dir === it.B.face ? '' : 'scaleX(-1)'; }
+function olha(it, dir) { if (!dir || it.dir === dir) return; it.dir = dir; if (it.folha) { it.olhaEsq = dir < 0; it.el.style.transform = dir < 0 ? 'scaleX(-1)' : ''; return; } it.el.style.transform = dir === it.B.face ? '' : 'scaleX(-1)'; }
 const somBicho = it => SFX.play(it.B.som);
 const hop = it => { it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); };
-const trot = (it, now, on) => { it.el.style.translate = on ? `0 ${(-Math.abs(Math.sin(now / 90 + it.x * .01)) * 7).toFixed(1)}px` : ''; };
+const trot = (it, now, on) => { if (it.folha) { const dx = it.x - (it.__lx ?? it.x); it.__lx = it.x; andaVisual(it, dx, now, on); return; } it.el.style.translate = on ? `0 ${(-Math.abs(Math.sin(now / 90 + it.x * .01)) * 7).toFixed(1)}px` : ''; };
 // anda até (x,y) em ms, trotando
 async function andaBicho(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now(); olha(it, x > x0 ? 1 : -1);
@@ -245,7 +246,7 @@ async function sceneBichos(tk) {
   ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
   makeNoe(470, 650); walkMin = () => 450; // não pisar na horta do cenário
   walkMax = () => door.x - 290;
-  const POS = [[600, 676], [740, 694], [900, 616], [1040, 628], [1450, 640], [1570, 652], [1170, 696], [1290, 704], [990, 708], [1060, 714]]; // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
+  const POS = [[690, 676], [810, 694], [900, 616], [1040, 628], [1450, 640], [1570, 652], [1170, 696], [1290, 704], [990, 708], [1060, 714]]; // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
   PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
@@ -274,12 +275,12 @@ async function sceneBichos(tk) {
     for (const g of grupos) { const w = Math.max(...g.its.map(o => o.w)); acc += w * .32; g.its.forEach((o, j) => slot.set(o, { dist: acc + j * 30, dy: j ? 16 : -6 })); acc += w * .2; } // pares lado a lado: fila curta
     fila.forEach((it, i) => {
       if (it.dragging || it.going) return;
-      const sl = slot.get(it), p = atras(sl.dist); if (!p) { trot(it, now, false); return; } // ainda não tem rastro tão longo: espera no lugar (não anda pra trás)
+      const sl = slot.get(it), p = atras(sl.dist); if (!p) { trot(it, now, false); olha(it, Math.sign(davi.x - it.x) || 1); return; } // ainda não tem rastro tão longo: espera no lugar (não anda pra trás)
       if (Math.abs(p.x - davi.x) > Math.abs(it.x - davi.x) + 4) { // nunca se afasta do Noé: espera ele ir na frente…
         const pr = parDe(it), lado = Math.sign(davi.x - it.x) || 1;
         if (pr && !pr.in && !pr.dragging && Math.abs(pr.x - davi.x) < Math.abs(it.x - davi.x) - 80) { // …mas encosta no par que está mais à frente
           const tx = pr.x - lado * 60, ddx = tx - it.x, kk = Math.min(1, dt * 3); it.x += ddx * kk; it.y += (clamp(pr.y + sl.dy, ground.top, 706) - it.y) * kk; olha(it, ddx > 0 ? 1 : -1); trot(it, now, Math.abs(ddx) > 1.2);
-        } else trot(it, now, false);
+        } else { trot(it, now, false); olha(it, lado); } // esperando: olha para o Noé
         it.place(); return; }
       const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (clamp(p.y + sl.dy, ground.top, 706) - it.y) * k;
       if (Math.abs(dx) > 1.5) olha(it, dx > 0 ? 1 : -1); trot(it, now, Math.abs(dx) > 1.2); it.place();
