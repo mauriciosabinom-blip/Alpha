@@ -1,5 +1,5 @@
 {
- "licenca": "Creative Commons 0 (domínio público) e CC-BY 4.0 (com crédito, indicado em cada som) — freesound.org",
+ "licenca": "Creative Commons 0 / CC-BY 4.0 (freesound.org) e Pixabay Content License (pixabay.com), indicado em cada som",
  "sons": {
   "sfx_mu.mp3": {
    "freesound": "https://freesound.org/s/513557/",
@@ -112,28 +112,18 @@
    "titulo": "choir_aah.wav"
   },
   "sfx_leao.mp3": {
-   "camadas": [
-    {
-     "freesound": "https://freesound.org/s/149190/",
-     "autor": "videog",
-     "titulo": "tiger roar",
-     "licenca": "CC-BY 4.0 https://creativecommons.org/licenses/by/4.0/"
-    },
-    {
-     "freesound": "https://freesound.org/s/347258/",
-     "autor": "jeremywen",
-     "titulo": "tiger roards at zoo - edit.wav",
-     "licenca": "CC-BY 4.0 https://creativecommons.org/licenses/by/4.0/"
-    }
-   ],
-   "modificado": "recortado, mais grave, em camadas com reforço de grave, compressão e eco"
+   "pixabay": "https://pixabay.com/sound-effects/nature-the-fierce-roar-of-a-lion-powerful-wild-animal-sound-effect-444192/",
+   "autor": "PWLPL",
+   "titulo": "The Fierce Roar of a Lion – Powerful Wild Animal Sound Effect",
+   "licenca": "Pixabay Content License",
+   "modificado": "um pouco mais grave, reforço de grave, compressão e eco"
   },
   "sfx_leoa.mp3": {
-   "freesound": "https://freesound.org/s/347258/",
-   "autor": "jeremywen",
-   "titulo": "tiger roards at zoo - edit.wav",
-   "licenca": "CC-BY 4.0 https://creativecommons.org/licenses/by/4.0/",
-   "modificado": "recortado, um pouco mais agudo, com eco"
+   "pixabay": "https://pixabay.com/sound-effects/nature-powerful-lion-roar-sound-effect-high-quality-sfx-444190/",
+   "autor": "PWLPL",
+   "titulo": "Powerful Lion Roar Sound Effect – High Quality SFX",
+   "licenca": "Pixabay Content License",
+   "modificado": "um pouco mais agudo, com eco"
   }
  }
 }
