@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=6';
+  const V = '?v=7';
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -150,7 +150,7 @@
     // cabeça de frente: ROSTO INTEIRO do Gemini (traço do Davi/Noé) na escala comum da folha
     const rn = 'f_' + (J['f_' + c.rosto] ? c.rosto : 'davi'), R = J[rn];
     const kH = K.topo * E.cab / J._rosto.H;
-    const queixo = [cx, E.yN - K.chin * E.cab + 6];
+    const queixo = [cx, E.yN - K.chin * E.cab + 10];
     const topoY = queixo[1] - (R.queixo[1] - R.topo[1]) * kH;
     const PR = (a) => [queixo[0] + (a[0] - R.queixo[0]) * kH, queixo[1] + (a[1] - R.queixo[1]) * kH];
     // pálpebra para piscar: cor da pele sobre o olho + risquinho
@@ -163,7 +163,8 @@
     const F = div(raiz);
     const gTras = div(F), gCorpo = div(F), gSent = div(F), gTop = div(F), gCab = div(F);
     gSent.style.display = 'none';
-    const cabelo = (pai, pref, nome) => { const h = J[pref + nome]; if (!h) return null; const kh = kH * (h.esc || 1) * (pref === "h_" || pref === "ht_" ? 1.06 : 1);
+    const AJ_CAB = { chiquinha: 1.04 }; // fileira desenhada menor pelo Gemini: cobre o alto da cabeça
+    const cabelo = (pai, pref, nome) => { const h = J[pref + nome]; if (!h) return null; const kh = kH * (h.esc || 1) * (pref === "h_" || pref === "ht_" ? 1.06 * (AJ_CAB[nome] || 1) : 1);
       return poe(pai, pref + nome, queixo[0], queixo[1], kh, kh, { cabelo: corC }, h.queixo); };
     if (c.cabelo !== 'careca') cabelo(gTras, 'ht_', c.cabelo); // parte de trás do cabelo vai atrás do corpo
     // parte de baixo (em pé) + sapatos

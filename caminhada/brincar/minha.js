@@ -141,17 +141,18 @@
 #mh-cr .cr-cores { flex: none; display: flex; gap: 7px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; border-bottom: 2px dashed #ecd5ab; }
 #mh-cr .cr-cor { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #d9b98a; padding: 0; }
 #mh-cr .cr-cor.on { box-shadow: 0 0 0 4px #ffb300; transform: scale(1.08); }
-#mh-cr .cr-grade { flex: 1; min-height: 0; overflow-y: auto; padding: 9px; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 9px; align-content: start; }
+#mh-cr .cr-grade { flex: 1; min-height: 0; overflow-y: auto; padding: 9px 9px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 9px; align-content: start; }
 #mh-cr .cr-op { position: relative; height: 100px; border: 3px solid #ecd5ab; border-radius: 16px; background: linear-gradient(#fffdf6, #fbeed3); display: flex; align-items: center; justify-content: center; padding: 4px; overflow: hidden; font-weight: 900; font-size: 13px; color: #4a2a12; box-shadow: 0 3px 0 #e2c79a; }
 #mh-cr .cr-op > canvas, #mh-cr .cr-op > img { max-width: 94%; max-height: 86%; object-fit: contain; }
 #mh-cr .cr-op small { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 10.5px; text-align: center; }
 #mh-cr .cr-op.on { border-color: #ffb300; background: linear-gradient(#fffbe0, #ffe9a0); box-shadow: 0 0 0 2px #ffd35c, 0 3px 0 #e2b04a; }
 #mh-cr .cr-op .mini { position: absolute; left: 0; right: 0; top: 4px; bottom: 16px; display: flex; align-items: flex-end; justify-content: center; }
 #mh-cr .cr-op .mini > div { position: relative; }
+#mh-cr .cr-op.cr-corpo { height: 150px; }
 #mh-cr .cr-sub { grid-column: 1 / -1; font-weight: 900; font-size: 13px; margin-top: 2px; }
 #mh-cr .cr-pronto { position: absolute; right: 22px; bottom: 18px; z-index: 3; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#7fe07a, #36b04a); color: #fff; font-weight: 900; font-size: clamp(16px, 2.4vw, 22px); padding: .35em 1.1em; box-shadow: 0 5px 0 #1e7a2e, 0 8px 14px #0003; text-shadow: 0 2px 0 #1e7a2e; animation: crpulsa 1.8s ease-in-out infinite; }
 @keyframes crpulsa { 50% { transform: scale(1.05); } }
-@media (max-height: 430px) { #mh-cr .cr-papeis { top: 54px; } #mh-cr .cr-esq { top: 104px; } #mh-cr .cr-papel { width: 48px; } #mh-cr .cr-papel canvas { width: 34px; height: 34px; } #mh-cr .cr-cat { width: 52px; height: 52px; } #mh-cr .cr-cats { width: 58px; } #mh-cr .cr-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } #mh-cr .cr-op { height: 84px; } #mh-cr .cr-redondo { width: 42px; height: 42px; font-size: 20px; } #mh-cr .cr-acoes { padding: 4px 0 5px; } }
+@media (max-height: 430px) { #mh-cr .cr-op.cr-corpo { height: 128px; } #mh-cr .cr-papeis { top: 54px; } #mh-cr .cr-esq { top: 104px; } #mh-cr .cr-papel { width: 48px; } #mh-cr .cr-papel canvas { width: 34px; height: 34px; } #mh-cr .cr-cat { width: 52px; height: 52px; } #mh-cr .cr-cats { width: 58px; } #mh-cr .cr-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } #mh-cr .cr-op { height: 84px; } #mh-cr .cr-redondo { width: 42px; height: 42px; font-size: 20px; } #mh-cr .cr-acoes { padding: 4px 0 5px; } }
 /* o mundo girando */
 .mh-gira-sai { animation: mhsai .7s ease-in forwards; } .mh-gira-entra { animation: mhentra .8s ease-out; }
 @keyframes mhsai { to { transform: perspective(900px) rotateY(-90deg) scale(.8); opacity: .3; } }
@@ -295,8 +296,8 @@
       const pecas = (tipo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op' + (c[tipo] === v ? ' on' : ''), grade);
         const cv = BONECO.peca(tipo, v, c); if (cv) o.appendChild(cv); else o.append(v === 'descalco' ? '🦶' : '🚫');
         el('small', '', o).textContent = n; o.onclick = () => muda(tipo, v); } };
-      const corpos = (campo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op' + (c[campo] === v ? ' on' : ''), grade);
-        const cc = Object.assign({}, c, { [campo]: v }); const m = el('div', 'mini', o); requestAnimationFrame(() => { const h = Math.max(40, m.clientHeight) * (BONECO.altura(cc) + 40) / 250; boneco(m, cc, h, false); });
+      const corpos = (campo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op cr-corpo' + (c[campo] === v ? ' on' : ''), grade);
+        const cc = Object.assign({}, c, { [campo]: v }); const m = el('div', 'mini', o); requestAnimationFrame(() => { const h = Math.max(50, m.clientHeight) * (BONECO.altura(cc) + 30) / 270; boneco(m, cc, h, false); });
         el('small', '', o).textContent = n; o.onclick = () => muda(campo, v); } };
       if (cat === 'corpo') { sub('Idade'); corpos('idade', O.idade); if (c.idade !== 'bebe') { sub('Altura'); corpos('altura', O.altura); } sub('Corpo'); corpos('corpo', O.corpo); }
       if (cat === 'pele') { O.PELE.forEach((cor, i) => { const o = el('button', 'cr-op' + (c.pele === i ? ' on' : ''), grade); o.style.background = `radial-gradient(circle at 40% 35%, #ffffff80, ${cor} 55%)`; o.onclick = () => muda('pele', i); }); }
@@ -351,12 +352,20 @@
     const fala2 = o => { if (!o.nomeEl) return; o.el.classList.add('fala'); clearTimeout(o.tf); o.tf = setTimeout(() => o.el.classList.remove('fala'), 1600); };
     const toque = o => {
       if (o.tipo === 'gente' || o.tipo === 'bicho') { escolhe(o); fala2(o); fala(o.tipo === 'bicho' ? SOMBICHO[o.look] : sorte(['Oi! Eu sou ' + o.nome + '!', o.nome + '!', 'Vamos brincar!', 'Eu te amo!', 'Para onde eu vou?'])); som('pop'); }
+      else if (o.tipo === 'movel' && ASSENTO[o.look] != null && sel && (sel.tipo === 'gente' || sel.tipo === 'bicho') && !sel.pega) {
+        if (sel.sobre === o.y && Math.abs(sel.x - o.x) < o.h * o.ar * .5) { vaiPara(sel, sel.x, o.y + 14); som('pop'); }
+        else { const w = o.h * o.ar, vagas = (o.look === 'sofa' || o.look === 'cama') ? [0, -.24, .24] : [0];
+          const dx = vagas.map(f => f * w).find(f => !objs.some(q => q !== sel && q.sobre === o.y && Math.abs(q.x - (o.x + f)) < w * .12)) ?? 0;
+          vaiPara(sel, o.x + dx, o.y + 14); sel.vaiSentar = { m: o, x: o.x + dx }; fala2(sel); som('pop'); } }
       else if (o.tipo === 'movel') { o.giro = ((o.giro || 0) + 1) % (LADO[o.look] ? 4 : 2); mostraMovel(o); o.el.classList.remove('gira'); void o.el.offsetWidth; o.el.classList.add('gira'); som('pop'); poe(o); guarda();
         for (const q of objs) if (q.sobre && Math.abs(q.x - o.x) < o.h * o.ar * .5) { q.sobre = 0; q.y = Math.min(L.chao[1], o.y + 20); if (q.b) q.b.modo('parado'); poe(q); } }
       else som('pop');
     };
+    // senta no móvel (mesma conta do soltar em cima)
+    function senta(o, m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]); o.y = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6); o.sobre = m.y; if (o.b) { o.b.modo('senta'); } poe(o); som('pop'); }
     // ---- andar até um ponto ----
     function vaiPara(o, x, y) {
+      o.vaiSentar = null;
       if (o.sobre) { o.sobre = 0; o.y = Math.min(L.chao[1], o.y + o.h * .2); }
       o.alvo = { x: Math.max(40, Math.min(L.w - 40, x)), y: Math.max(L.chao[0], Math.min(L.chao[1], y)) };
       if (o.b) { o.b.modo('anda'); o.b.dir(o.alvo.x >= o.x ? 1 : -1); } else o.flip = o.alvo.x > o.x;
@@ -372,7 +381,7 @@
       const dt = Math.min(.05, (now - t0) / 1000); t0 = now;
       for (const o of objs) {
         if (o.alvo && !o.pega) { const dx = o.alvo.x - o.x, dy = o.alvo.y - o.y, d = Math.hypot(dx, dy), v = (o.tipo === 'bicho' ? 190 : 150) * dt;
-          if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) o.b.modo('parado'); o.el.style.translate = ''; guarda(); }
+          if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) o.b.modo('parado'); o.el.style.translate = ''; if (o.vaiSentar) { senta(o, o.vaiSentar.m); o.vaiSentar = null; } guarda(); }
           else { o.x += dx / d * v; o.y += dy / d * v; if (o.tipo === 'bicho') o.el.style.translate = `0 ${-Math.abs(Math.sin(now / 90)) * 10 * s}px`; if ((passoT += dt) > .28) { passoT = 0; som('step'); } }
           poe(o); if (o.tipo === 'gente') segueCamera(o); }
         if (o.b) o.b.quadro(now, dt);
@@ -472,7 +481,7 @@
     const topo = el('div', 'mh-topo', tela);
     const volta = el('button', 'mh-bt', topo); volta.textContent = '⬅ Meu Mundo'; volta.onclick = () => { som('pop'); mostraMeuMundo(false); };
     el('div', 'mh-tit', tela).textContent = L.nome;
-    const dica = el('div', 'mh-dica', tela); dica.textContent = L.comodos ? '👆 Toque no chão para andar • arraste a tela para ver a casa' : '👆 Toque no chão para andar'; setTimeout(() => dica.style.opacity = 0, 4500);
+    const dica = el('div', 'mh-dica', tela); dica.textContent = L.comodos ? '👆 Toque no chão para andar • toque no sofá para sentar' : '👆 Toque no chão para andar'; setTimeout(() => dica.style.opacity = 0, 4500);
     const ladoBar = el('div', 'mh-lado', tela), painel = el('div', 'mh-painel', tela);
     const NOMEABA = { familia: ['👨‍👩‍👧', 'Família'], moveis: ['🛋️', 'Móveis'], amigos: ['🧒', 'Amigos'], bola: ['⚽', 'Bola'] };
     let abaOn = null;
