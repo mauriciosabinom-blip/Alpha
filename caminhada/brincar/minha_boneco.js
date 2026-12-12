@@ -165,12 +165,13 @@
     gSent.style.display = 'none';
     const AJ_CAB = { chiquinha: 1.04 }; // fileira desenhada menor pelo Gemini: cobre o alto da cabeça
     const cabelo = (pai, pref, nome) => { const h = J[pref + nome]; if (!h) return null; const kh = kH * (h.esc || 1) * (pref === "h_" || pref === "ht_" ? 1.06 * (AJ_CAB[nome] || 1) : 1);
-      return poe(pai, pref + nome, queixo[0], queixo[1], kh, kh, { cabelo: corC }, h.queixo); };
+      const ay = pref === 'bb_' ? queixo[1] : topoY + (J.f_davi.queixo[1] - J.f_davi.topo[1]) * kH; // cabelo: casa com o alto da cabeça; barba: com o queixo
+      return poe(pai, pref + nome, queixo[0], ay, kh, kh, { cabelo: corC }, h.queixo); };
     if (c.cabelo !== 'careca') cabelo(gTras, 'ht_', c.cabelo); // parte de trás do cabelo vai atrás do corpo
     // parte de baixo (em pé) + sapatos
     const T = E.T, B = E.B, tn = 't_' + (J['t_' + c.blusa] ? c.blusa : 'camiseta'), bn = 'l_' + (J['l_' + c.baixo] ? c.baixo : 'shorts');
     const sapatosF = (g, Bp, y0, kx, ky) => { if (!c.sapato || c.sapato === 'descalco') return; for (const [k, pa] of [['e', Bp.peE], ['d', Bp.peD]]) { const nm = `sf_${c.sapato}_${k}`, s = J[nm]; if (!s) continue;
-      const ks = Math.min(Bp.ankW || 24, 28) * kx * 1.08 / (s.legW || s.w); poe(g, nm, cx + (pa[0] - Bp.cint[0]) * kx, y0 + (Bp.pe[1] - Bp.cint[1]) * ky + 2, ks, ks, { azul: corS, pele }, s.sola || [s.w / 2, s.h]); } };
+      const ks = Math.min(Bp.ankW || 24, 28) * kx * .96 / (s.legW || s.w); poe(g, nm, cx + (pa[0] - Bp.cint[0]) * kx, y0 + (Bp.pe[1] - Bp.cint[1]) * ky + 2, ks, ks, { azul: corS, pele }, s.sola || [s.w / 2, s.h]); } };
     poe(gCorpo, bn, cx, E.yC, E.lx, E.pe, { azul: corP, pele }, B.cint);
     sapatosF(gCorpo, B, E.yC, E.lx, E.pe);
     // sentado: pernas próprias (coxas para frente, joelhos dobrados)
@@ -200,8 +201,8 @@
     const perna = (longe, dxp) => { const g = membro(hip.x + dxp, hip.y);
       const cv = poe(g, 'pp_' + pernaN, 0, 0, kL * Math.sqrt(E.lx), kL, { azul: corP, pele }, PP.quadril);
       let sp = null; const S = J['sp_' + c.sapato];
-      if (S && c.sapato !== 'descalco') { const ks = kL * (PP.ponta[0] - PP.calc[0]) * 1.25 / (S.ponta[0] - S.calc[0]);
-        sp = poe(g, 'sp_' + c.sapato, (PP.calc[0] - PP.quadril[0]) * kL * Math.sqrt(E.lx) - 4 * ks, (PP.calc[1] - PP.quadril[1]) * kL + 3, ks, ks, { azul: corS, pele }, S.calc); }
+      if (S && c.sapato !== 'descalco') { const ks = kL * (PP.ponta[0] - PP.calc[0]) * 1.6 / (S.ponta[0] - S.calc[0]);
+        sp = poe(g, 'sp_' + c.sapato, (PP.calc[0] - PP.quadril[0]) * kL * Math.sqrt(E.lx) - 10 * ks, (PP.calc[1] - PP.quadril[1]) * kL + 2, ks, ks, { azul: corS, pele }, S.calc); }
       if (longe) { sombra(cv); sombra(sp); } return g; };
     const mangaN = { regata: 'nu', manga: 'longa', moletom: 'moletom' }[c.blusa] || 'curta', PB = J['pb_' + mangaN];
     const braco = longe => { const g = membro(sho.x, sho.y); const alvo = (T.h - T.pesc[1]) * E.tr * .78; const kb = alvo / PB.h;
@@ -209,7 +210,7 @@
     // cabelo de perfil, parte de trás (se houver)
     const rpn = 'fp_' + (J['fp_' + c.rosto] ? c.rosto : 'davi'), RP = J[rpn];
     const kHP = kH * 1.02;
-    const px0 = cx - 6 * kHP, py0 = E.yN + 8;
+    const px0 = cx - 8 * kHP, py0 = E.yN + 8 + 28 * kHP;
     const P = (ax, ay) => [px0 + (ax - RP.pesc[0]) * kHP, py0 + (ay - RP.pesc[1]) * kHP];
     const [nx, ny] = P(...(RP.narizP || RP.nariz));
     const cabP = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const kc = kHP * (h.esc || 1);
@@ -223,6 +224,12 @@
     // cabeça de perfil: mesmo tamanho da de frente
     const gCabP = div(cor); gCabP.style.transformOrigin = `${cx}px ${E.yN}px`;
     poe(gCabP, rpn, px0, py0, kHP, kHP, { pele }, RP.pesc);
+    // touca da cor do cabelo atrás do crânio: vários penteados de perfil deixavam a nuca careca com um risco solto
+    if (!['careca', 'vovo'].includes(c.cabelo) && IMG[rpn]) { const im = IMG[rpn], cv = document.createElement('canvas'); cv.width = RP.w; cv.height = RP.h; const t = cv.getContext('2d');
+      t.drawImage(im, 0, 0, RP.w, RP.h); t.globalCompositeOperation = 'source-in'; t.fillStyle = corC; t.fillRect(0, 0, RP.w, RP.h);
+      t.globalCompositeOperation = 'destination-in'; const tx = RP.topo[0], ny2 = (RP.narizP || RP.nariz)[1];
+      const gr = t.createLinearGradient(tx - 4, 0, tx + 22, 0); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = gr; t.fillRect(0, 0, RP.w, ny2 - 8);
+      const [qx, qy] = P(0, 0); Object.assign(cv.style, { position: 'absolute', left: qx + 'px', top: qy + 'px', width: RP.w * kHP + 'px', height: RP.h * kHP + 'px', pointerEvents: 'none' }); gCabP.appendChild(cv); }
     const fechP = RP.o0 ? palpebra(gCabP, P(...RP.o0), P(...RP.o1)) : null;
     if (c.barba && c.barba !== 'nenhuma') cabP(gCabP, 'bp_', c.barba);
     cabP(gCabP, 'hp_');

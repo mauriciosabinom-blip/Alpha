@@ -84,6 +84,12 @@
 .mh-obj { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; touch-action: none; cursor: grab; transform-origin: 50% 100%; }
 .mh-obj.pega { filter: drop-shadow(0 10px 8px #0005); cursor: grabbing; }
 .mh-obj.gira { animation: mhgira .35s; }
+.mh-obj.toc { animation: mhtoc .32s; transform-origin: 50% 100%; }
+@keyframes mhtoc { 30% { scale: 1.04 .95; } 65% { scale: .98 1.03; } }
+.mh-edita .mh-obj[data-t=movel] { outline: 3px dashed #fff9; outline-offset: -4px; border-radius: 14px; }
+.mh-editbar { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 40; display: none; gap: 10px; align-items: center; background: #fff; border-radius: 999px; padding: 6px 8px 6px 16px; font: 700 clamp(12px, 2.2vw, 16px) system-ui; color: #a0521c; box-shadow: 0 4px 14px #0003; white-space: nowrap; }
+.mh-edita .mh-editbar { display: flex; }
+.mh-editbar button { border: 0; border-radius: 999px; background: #3fbf6a; color: #fff; font: 800 1em system-ui; padding: .45em 1em; }
 @keyframes mhgira { 50% { scale: 1.08 .94; } }
 .mh-obj.sel::after { content: '⬇'; position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 26px; color: #ffd35c; text-shadow: 0 2px 0 #3b2616, 0 0 6px #fff; animation: mhsel 1s ease-in-out infinite; pointer-events: none; }
 @keyframes mhsel { 50% { top: -24px; } }
@@ -339,7 +345,7 @@
     fala(L.nome + '!');
     // ---- objetos ----
     function cria(d) {
-      const o = { ...d }; o.el = el('div', 'mh-obj', mundo);
+      const o = { ...d }; o.el = el('div', 'mh-obj', mundo); o.el.dataset.t = o.tipo;
       if (o.tipo === 'gente') { o.h = BONECO.altura(o.cfg) * 1.04; o.ar = BONECO.proporcao(o.cfg); o.b = BONECO.monta(o.el, o.cfg); }
       else if (o.tipo === 'bicho') { o.h = ALTBICHO[o.look] || 90; const z = SIZE[o.look] || [1, 1]; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${o.look}.webp)`; }
       else if (o.tipo === 'movel') { mostraMovel(o); }
@@ -357,27 +363,35 @@
     const guarda = () => { D.lugares[k] = objs.filter(o => o.tipo !== 'bola').map(o => ({ tipo: o.tipo, look: o.look, pid: o.pid, nome: o.nome, cfg: o.pid ? undefined : o.cfg, h: o.tipo === 'movel' ? o.h : undefined,
       x: Math.round(o.x), y: Math.round(o.y), giro: o.giro || 0, flip: o.flip ? 1 : 0, sobre: o.sobre || 0 })); salva(); };
     // ---- escolhido (anda quando toca no chão) ----
-    let sel = null;
+    let sel = null, edita = false;
     const escolhe = o => { if (sel) sel.el.classList.remove('sel'); sel = o; if (o) o.el.classList.add('sel'); };
     const fala2 = o => { if (!o.nomeEl) return; o.el.classList.add('fala'); clearTimeout(o.tf); o.tf = setTimeout(() => o.el.classList.remove('fala'), 1600); };
     const toque = o => {
       if (o.tipo === 'gente' || o.tipo === 'bicho') { escolhe(o); fala2(o); fala(o.tipo === 'bicho' ? SOMBICHO[o.look] : sorte(['Oi! Eu sou ' + o.nome + '!', o.nome + '!', 'Vamos brincar!', 'Eu te amo!', 'Para onde eu vou?'])); som('pop'); }
-      else if (o.tipo === 'movel' && ASSENTO[o.look] != null && sel && (sel.tipo === 'gente' || sel.tipo === 'bicho') && !sel.pega) {
+      else if (o.tipo === 'movel' && !edita && ASSENTO[o.look] != null && sel && (sel.tipo === 'gente' || sel.tipo === 'bicho') && !sel.pega) {
         if (sel.sobre === o.y && Math.abs(sel.x - o.x) < o.h * o.ar * .5) { vaiPara(sel, sel.x, o.y + 14); som('pop'); }
         else { const w = o.h * o.ar, vagas = (o.look === 'sofa' || o.look === 'cama') ? [0, -.24, .24] : [0];
           const dx = vagas.map(f => f * w).find(f => !objs.some(q => q !== sel && q.sobre === o.y && Math.abs(q.x - (o.x + f)) < w * .12)) ?? 0;
           vaiPara(sel, o.x + dx, o.y + 14); sel.vaiSentar = { m: o, x: o.x + dx }; fala2(sel); som('pop'); } }
+      else if (o.tipo === 'movel' && !edita) { o.el.classList.remove('toc'); void o.el.offsetWidth; o.el.classList.add('toc'); som('pop'); }
       else if (o.tipo === 'movel') { o.giro = ((o.giro || 0) + 1) % (LADO[o.look] ? 4 : 2); mostraMovel(o); o.el.classList.remove('gira'); void o.el.offsetWidth; o.el.classList.add('gira'); som('pop'); poe(o); guarda();
         for (const q of objs) if (q.sobre && Math.abs(q.x - o.x) < o.h * o.ar * .5) { q.sobre = 0; q.y = Math.min(L.chao[1], o.y + 20); if (q.b) q.b.modo('parado'); poe(q); } }
       else som('pop');
     };
+    const toqueSel = (p, m) => { const ant = sel; sel = p; toque(m); sel = ant === p ? p : ant; };
     // senta no móvel (mesma conta do soltar em cima)
-    function senta(o, m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]); o.y = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6); o.sobre = m.y; if (o.b) { o.b.modo('senta'); } poe(o); som('pop'); }
+    // sentar/levantar: pulinho suave (o.tw) em vez de teletransportar
+    const pulinho = (o, y1, d, alt, fim) => { o.tw = { y0: o.y, y1, t0: performance.now(), d, alt, fim }; };
+    function senta(o, m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]), y1 = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6);
+      o.sobre = m.y; if (o.b) { o.b.dir(1); o.b.modo('parado'); } poe(o);
+      pulinho(o, y1, 340, 22, () => { if (o.b) o.b.modo('senta'); som('pop'); guarda(); }); }
     // ---- andar até um ponto ----
     function vaiPara(o, x, y) {
-      o.vaiSentar = null;
-      if (o.sobre) { o.sobre = 0; o.y = Math.min(L.chao[1], o.y + o.h * .2); }
+      o.vaiSentar = null; o.paraEm = 0;
       o.alvo = { x: Math.max(40, Math.min(L.w - 40, x)), y: Math.max(L.chao[0], Math.min(L.chao[1], y)) };
+      if (o.sobre && !o.tw) { const m = o.sobre; o.sobre = 0; if (o.b) o.b.modo('parado'); // levanta: desce do assento para o chão na frente do móvel e só então anda
+        pulinho(o, Math.max(L.chao[0], Math.min(L.chao[1], m + 14)), 300, 16, () => { if (o.alvo && o.b) { o.b.modo('anda'); o.b.dir(o.alvo.x >= o.x ? 1 : -1); } }); poe(o); return; }
+      if (o.tw) return; // ainda levantando: o fim do pulinho começa a andar
       if (o.b) { o.b.modo('anda'); o.b.dir(o.alvo.x >= o.x ? 1 : -1); } else o.flip = o.alvo.x > o.x;
     }
     mundo.addEventListener('click', e => {
@@ -390,8 +404,13 @@
     const loop = now => {
       const dt = Math.min(.05, (now - t0) / 1000); t0 = now;
       for (const o of objs) {
-        if (o.alvo && !o.pega) { const dx = o.alvo.x - o.x, dy = o.alvo.y - o.y, d = Math.hypot(dx, dy), v = (o.tipo === 'bicho' ? 190 : 150) * dt;
-          if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) o.b.modo('parado'); o.el.style.translate = ''; if (o.vaiSentar) { senta(o, o.vaiSentar.m); o.vaiSentar = null; } guarda(); }
+        if (o.paraEm && now > o.paraEm) { o.paraEm = 0; if (!o.alvo && o.b) o.b.modo('parado'); }
+        if (o.tw) { const k = Math.min(1, (now - o.tw.t0) / o.tw.d), e = k * k * (3 - 2 * k); o.y = o.tw.y0 + (o.tw.y1 - o.tw.y0) * e; o.el.style.translate = `0 ${-Math.sin(k * Math.PI) * o.tw.alt * s}px`;
+          if (k >= 1) { const f = o.tw.fim; o.tw = null; o.el.style.translate = ''; f && f(); } poe(o); }
+        else if (o.alvo && !o.pega) { const dx = o.alvo.x - o.x, dy = o.alvo.y - o.y, d = Math.hypot(dx, dy), v = (o.tipo === 'bicho' ? 190 : 150) * (o.guia ? Math.min(2.6, Math.max(1, d / 90)) : 1) * dt;
+          if (Math.abs(dx) > 3) { if (o.b) o.b.dir(dx > 0 ? 1 : -1); else o.flip = dx > 0; }
+          if (o.b && o.b.st.modo !== 'anda' && d > v) o.b.modo('anda');
+          if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) { if (o.guia) o.paraEm = now + 220; else o.b.modo('parado'); } o.el.style.translate = ''; if (o.vaiSentar) { senta(o, o.vaiSentar.m); o.vaiSentar = null; } else if (!o.guia) guarda(); }
           else { o.x += dx / d * v; o.y += dy / d * v; if (o.tipo === 'bicho') o.el.style.translate = `0 ${-Math.abs(Math.sin(now / 90)) * 10 * s}px`; if ((passoT += dt) > .28) { passoT = 0; som('step'); } }
           poe(o); if (o.tipo === 'gente') segueCamera(o); }
         if (o.b) o.b.quadro(now, dt);
@@ -403,13 +422,25 @@
     const lixo = el('div', 'mh-lixo', tela); lixo.textContent = '🗑️';
     function arrasta(o) {
       let ini = null, mexeu = false, ult = [];
+      const vivo = o.tipo === 'gente' || o.tipo === 'bicho';
+      const pontoMundo = e => { const r = mundo.getBoundingClientRect(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
       o.el.addEventListener('pointerdown', e => {
-        e.stopPropagation(); o.el.setPointerCapture(e.pointerId); ini = { cx: e.clientX, cy: e.clientY, x: o.x, y: o.y, sl: cena.scrollLeft }; mexeu = false; ult = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
+        if (o.tipo === 'movel' && !edita) { ini = { fixo: true, cx: e.clientX, cy: e.clientY }; mexeu = false; return; } // móvel preso: só toque; arrastar rola a tela
+        e.stopPropagation(); try { o.el.setPointerCapture(e.pointerId); } catch { } ini = { cx: e.clientX, cy: e.clientY, x: o.x, y: o.y, sl: cena.scrollLeft }; mexeu = false; ult = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
         o.caindo = false; if (o.tipo === 'bola') o.vx = 0;
       });
       o.el.addEventListener('pointermove', e => {
-        if (!ini) return; const dx = (e.clientX - ini.cx + cena.scrollLeft - ini.sl) / s, dy = (e.clientY - ini.cy) / s;
+        if (!ini) return;
+        if (ini.fixo) { if (Math.hypot(e.clientX - ini.cx, e.clientY - ini.cy) > 8) mexeu = true; return; }
+        const dx = (e.clientX - ini.cx + cena.scrollLeft - ini.sl) / s, dy = (e.clientY - ini.cy) / s;
         if (!mexeu && Math.hypot(dx, dy) < 6) return;
+        if (vivo) { // segurar e arrastar o personagem = ele ANDA atrás do dedo (como tocar no chão), não sai voando
+          if (!mexeu) { mexeu = true; o.guia = true; o.caindo = false; lixo.classList.add('vis'); escolhe(o); const [fx, fy] = pontoMundo(e); ini.ox = o.x - fx; ini.oy = (o.sobre ? o.sobre + 14 : o.y) - fy; }
+          const [fx, fy] = pontoMundo(e); const tx = fx + ini.ox, ty = fy + ini.oy;
+          if (!o.alvo || Math.hypot(o.alvo.x - tx, o.alvo.y - ty) > 2) { vaiPara(o, tx, ty); }
+          const lr = lixo.getBoundingClientRect(); lixo.classList.toggle('em', e.clientX > lr.left - 10 && e.clientX < lr.right + 10 && e.clientY > lr.top - 10 && e.clientY < lr.bottom + 10);
+          if (e.clientX > innerWidth - 50) cena.scrollLeft += 12; else if (e.clientX < 50) cena.scrollLeft -= 12;
+          return; }
         if (!mexeu) { mexeu = true; o.pega = true; o.alvo = null; o.sobre = 0; o.el.classList.add('pega'); if (o.tipo !== 'bola') lixo.classList.add('vis'); if (o.b) { o.b.modo('pega'); escolhe(o); } som('pop'); }
         if (o.tipo === 'bicho' && Math.abs(e.clientX - ult.at(-1).x) > 2) o.flip = e.clientX > ult.at(-1).x;
         o.x = Math.max(30, Math.min(L.w - 30, ini.x + dx)); o.y = Math.max(o.h * .6, Math.min(BGH - 8, ini.y + dy)); poe(o);
@@ -418,8 +449,15 @@
         if (e.clientX > innerWidth - 50) cena.scrollLeft += 12; else if (e.clientX < 50) cena.scrollLeft -= 12;
       });
       const solta = e => {
-        if (!ini) return; ini = null; o.pega = false; o.el.classList.remove('pega'); lixo.classList.remove('vis');
+        if (!ini) return; const fixo = ini.fixo; ini = null; o.pega = false; o.el.classList.remove('pega'); lixo.classList.remove('vis');
+        if (fixo) { if (!mexeu) toque(o); return; }
         if (!mexeu) { toque(o); poe(o); return; }
+        if (vivo) { o.guia = false;
+          if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); o.el.remove(); objs.splice(objs.indexOf(o), 1); if (sel === o) sel = null; guarda(); return; }
+          // soltou em cima de um sofá/cadeira: vai até lá e senta
+          const [fx, fy] = pontoMundo(e), m = objs.find(q => q.tipo === 'movel' && ASSENTO[q.look] != null && Math.abs(q.x - fx) < q.h * q.ar * .45 && fy > q.y - q.h && fy < q.y + 10);
+          if (m) { o.alvo = null; toqueSel(o, m); } else if (!o.alvo) guarda();
+          return; }
         if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); o.el.remove(); objs.splice(objs.indexOf(o), 1); if (sel === o) sel = null; guarda(); return; }
         if (o.tipo === 'bola') { const a = ult[0], b = ult.at(-1), dt = Math.max(16, b.t - a.t); o.vx = (b.x - a.x) / s / dt * 16; o.vy = (b.y - a.y) / s / dt * 16; o.mira = null; const v = Math.hypot(o.vx, o.vy); if (v > 34) { o.vx *= 34 / v; o.vy *= 34 / v; } }
         if (o.b) o.b.modo('parado');
@@ -507,10 +545,15 @@
     const ladoBar = el('div', 'mh-lado', tela), painel = el('div', 'mh-painel', tela);
     const NOMEABA = { familia: ['👨‍👩‍👧', 'Família'], moveis: ['🛋️', 'Móveis'], amigos: ['🧒', 'Amigos'], bola: ['⚽', 'Bola'] };
     let abaOn = null;
+    // MODO MÓVEIS (como o modo de decorar do Avatar World): só nele os móveis se mexem, giram ou vão para o lixo
+    const editBar = el('div', 'mh-editbar', tela); editBar.innerHTML = '<span>🛋️ Modo móveis</span>'; const okB = el('button', '', editBar); okB.textContent = '✔ Pronto';
+    const modoMoveis = on => { edita = on; tela.classList.toggle('mh-edita', on); const bt = ladoBar.querySelector('[data-a=moveis]'); if (bt) bt.classList.toggle('on', on); if (!on) guarda(); };
+    okB.onclick = e => { e.stopPropagation(); som('pop'); modoMoveis(false); fechaPainel(); fala('Pronto! Os móveis ficaram no lugar.'); };
     const centro = () => (cena.scrollLeft + innerWidth / 2) / s;
-    const fechaPainel = () => { abaOn = null; painel.classList.remove('aberto'); [...ladoBar.children].forEach(c => c.classList.remove('on')); };
+    const fechaPainel = () => { abaOn = null; painel.classList.remove('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === 'moveis' && edita)); };
     function abreAba(a) {
       if (a === 'bola') { const b = objs.find(o => o.tipo === 'bola'); if (b) { b.x = centro(); b.y = L.chao[0] + 40; b.vx = b.vy = 0; poe(b); } fechaPainel(); return; }
+      if (a === 'moveis' && !edita) { modoMoveis(true); fala('Modo móveis: arraste e arrume a casa do seu jeito!'); }
       if (abaOn === a) { fechaPainel(); return; }
       abaOn = a; painel.innerHTML = ''; painel.classList.add('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === a));
       el('h3', '', painel).textContent = NOMEABA[a][1];
