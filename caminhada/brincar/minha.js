@@ -379,7 +379,7 @@
       const [c0, c1] = L.chao; let alvo = Math.max(c0 + 4, Math.min(c1, o.y));
       if (o.tipo === 'gente' || o.tipo === 'bicho') {
         const m = objs.find(q => q.tipo === 'movel' && ASSENTO[q.look] != null && Math.abs(q.x - o.x) < q.h * q.ar * .42 && o.y > q.y - q.h - 10 && o.y < q.y + 6);
-        if (m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]); alvo = assento + (o.tipo === 'gente' ? o.h * .2 : 6); o.sobre = m.y; } else o.sobre = 0;
+        if (m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]); alvo = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6); o.sobre = m.y; } else o.sobre = 0;
         if (o.y > alvo && !o.sobre) { o.y = alvo; poe(o); guarda(); return; }
       } else if (o.y > alvo) { o.y = alvo; poe(o); guarda(); return; }
       if (o.tipo === 'bola') { guarda(); return; }
