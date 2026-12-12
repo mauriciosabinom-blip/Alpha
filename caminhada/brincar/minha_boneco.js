@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=7';
+  const V = '?v=8';
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -191,7 +191,7 @@
     const cor = div(PF); // sobe e desce
     const PT = J['pt_' + c.blusa] || J.pt_camiseta, ptn = 'pt_' + (J['pt_' + c.blusa] ? c.blusa : 'camiseta');
     const kT = (E.yC - E.yN) / (PT.quadril[1] - PT.pesc[1]);
-    const kxT = kT * Math.sqrt(E.lx);
+    const kxT = kT * 1.45 * Math.sqrt(E.lx); // o tronco de lado é um desenho alto: esticar na largura para ter a mesma "grossura" do corpo de frente
     const hip = { x: cx + (PT.quadril[0] - PT.pesc[0]) * kxT - 10 * kxT, y: E.yN + (PT.quadril[1] - PT.pesc[1]) * kT };
     const sho = { x: cx + (PT.ombro[0] - PT.pesc[0]) * kxT, y: E.yN + (PT.ombro[1] - PT.pesc[1]) * kT };
     const pernaN = { shorts: 'shorts', bermuda: 'bermuda', calca: 'calca', legging: 'legging' }[c.baixo] || 'nua', PP = J['pp_' + pernaN];
@@ -199,18 +199,19 @@
     const sombra = cv => { if (cv) cv.style.filter = 'brightness(.78)'; return cv; };
     const membro = (x, y) => { const g = div(cor); g.style.left = x + 'px'; g.style.top = y + 'px'; return g; };
     const perna = (longe, dxp) => { const g = membro(hip.x + dxp, hip.y);
-      const cv = poe(g, 'pp_' + pernaN, 0, 0, kL * Math.sqrt(E.lx), kL, { azul: corP, pele }, PP.quadril);
+      const kLx = kL * 1.2 * Math.sqrt(E.lx), cv = poe(g, 'pp_' + pernaN, 0, 0, kLx, kL, { azul: corP, pele }, PP.quadril);
       let sp = null; const S = J['sp_' + c.sapato];
-      if (S && c.sapato !== 'descalco') { const ks = kL * (PP.ponta[0] - PP.calc[0]) * 1.6 / (S.ponta[0] - S.calc[0]);
-        sp = poe(g, 'sp_' + c.sapato, (PP.calc[0] - PP.quadril[0]) * kL * Math.sqrt(E.lx) - 10 * ks, (PP.calc[1] - PP.quadril[1]) * kL + 2, ks, ks, { azul: corS, pele }, S.calc); }
+      if (S && c.sapato !== 'descalco') { // sola cobre o pé inteiro: calcanhar com calcanhar, base com base (medidos no alfa: .base = [x0, x1, y])
+        const pb = PP.base || [29, 133, 315], sb = S.base || [S.calc[0], S.ponta[0], S.calc[1]], pw = (pb[1] - pb[0]) * kL * Math.sqrt(E.lx), ks = pw * 1.02 / (sb[1] - sb[0]);
+        sp = poe(g, 'sp_' + c.sapato, (pb[0] - PP.quadril[0]) * kLx - pw * .04, (pb[2] - PP.quadril[1]) * kL + 1, ks, ks, { azul: corS, pele }, [sb[0], sb[2]]); }
       if (longe) { sombra(cv); sombra(sp); } return g; };
     const mangaN = { regata: 'nu', manga: 'longa', moletom: 'moletom' }[c.blusa] || 'curta', PB = J['pb_' + mangaN];
-    const braco = longe => { const g = membro(sho.x, sho.y); const alvo = (T.h - T.pesc[1]) * E.tr * .78; const kb = alvo / PB.h;
-      const cv = poe(g, 'pb_' + mangaN, 0, 0, kb * Math.sqrt(E.lx), kb, { azul: corB, pele }, PB.ombro); if (longe) sombra(cv); return g; };
+    const braco = longe => { const g = membro(sho.x + (longe ? 9 * kxT : 0), sho.y); /* braço de trás escondido atrás do tronco */ const alvo = (T.h - T.pesc[1]) * E.tr * .78; const kb = alvo / PB.h;
+      const cv = poe(g, 'pb_' + mangaN, 0, 0, kb * 1.2 * Math.sqrt(E.lx), kb, { azul: corB, pele }, PB.ombro); if (longe) sombra(cv); return g; };
     // cabelo de perfil, parte de trás (se houver)
     const rpn = 'fp_' + (J['fp_' + c.rosto] ? c.rosto : 'davi'), RP = J[rpn];
     const kHP = kH * 1.02;
-    const px0 = cx - 8 * kHP, py0 = E.yN + 8 + 28 * kHP;
+    const px0 = cx - 8 * kHP, py0 = E.yN + 8 + (28 + Math.max(0, RP.pesc[1] - J.fp_davi.pesc[1])) * kHP; /* rostos adultos têm pescoço desenhado mais comprido: afunda a diferença */
     const P = (ax, ay) => [px0 + (ax - RP.pesc[0]) * kHP, py0 + (ay - RP.pesc[1]) * kHP];
     const [nx, ny] = P(...(RP.narizP || RP.nariz));
     const cabP = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const kc = kHP * (h.esc || 1);

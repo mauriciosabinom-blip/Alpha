@@ -17,7 +17,8 @@
   const $m = s => document.querySelector(s);
   const el = (tag, cls, pai) => { const e = document.createElement(tag); if (cls) e.className = cls; if (pai) pai.appendChild(e); return e; };
   const som = n => { try { SFX.play(n); } catch { } };
-  const fala = t => { try { VOICE.say(t); } catch { } };
+  let emLugar = false; // dentro de casa/escola/quadra...: brincadeira sem voz (pedido 12/12/2026)
+  const fala = t => { if (emLugar) return; try { VOICE.say(t); } catch { } };
   const sorte = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- catálogo ----------
@@ -82,6 +83,7 @@
 .mh-cena::-webkit-scrollbar { display: none; }
 .mh-mundo { position: absolute; left: 0; background-size: 100% 100%; }
 .mh-obj { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; touch-action: none; cursor: grab; transform-origin: 50% 100%; }
+.mh-obj[data-t=movel] { touch-action: pan-x; cursor: pointer; } .mh-edita .mh-obj[data-t=movel] { touch-action: none; cursor: grab; }
 .mh-obj.pega { filter: drop-shadow(0 10px 8px #0005); cursor: grabbing; }
 .mh-obj.gira { animation: mhgira .35s; }
 .mh-obj.toc { animation: mhtoc .32s; transform-origin: 50% 100%; }
@@ -180,7 +182,7 @@
   // ---------- tela ----------
   const raiz = el('div', '', document.body); raiz.id = 'mh'; raiz.hidden = true;
   let fimLugar = null; // limpeza do lugar aberto
-  const limpa = () => { if (fimLugar) { fimLugar(); fimLugar = null; } raiz.innerHTML = ''; };
+  const limpa = () => { emLugar = false; if (fimLugar) { fimLugar(); fimLugar = null; } raiz.innerHTML = ''; };
   const brilho = (x, y, pai = raiz, n = 5) => { for (let i = 0; i < n; i++) { const b = el('div', 'mh-brilho', pai); b.textContent = sorte(['✨', '⭐', '💛']); b.style.left = (x + Math.random() * 60 - 30) + 'px'; b.style.top = (y + Math.random() * 40 - 20) + 'px'; b.style.animationDelay = i * 80 + 'ms'; setTimeout(() => b.remove(), 1200); } };
 
   // boneco dentro de um elemento (altura h px); devolve o controlador; anima sozinho se pedir
@@ -335,7 +337,7 @@
   }
   // ---------- 3. um lugar (casa / escola / quadra) ----------
   async function abreLugar(k) {
-    await carrega(); const L = LUGARES[k]; limpa();
+    await carrega(); const L = LUGARES[k]; limpa(); emLugar = true; try { VOICE.stop && VOICE.stop(); } catch { }
     const tela = el('div', '', raiz); tela.style.cssText = 'position:absolute;inset:0';
     const cena = el('div', 'mh-cena', tela), mundo = el('div', 'mh-mundo', cena);
     mundo.style.backgroundImage = `url(${IMGM}${L.bg})`;
