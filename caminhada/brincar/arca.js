@@ -245,34 +245,50 @@ async function sceneBichos(tk) {
   ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
   makeNoe(470, 650); walkMin = () => 450; // não pisar na horta do cenário
   walkMax = () => door.x - 290;
-  const POS = [[600, 676], [810, 700], [930, 616], [1270, 628], [1560, 648], [1740, 660], [1080, 700], [1370, 704], [990, 706], [1580, 706]]; // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
+  const POS = [[600, 676], [740, 694], [900, 616], [1040, 628], [1450, 640], [1570, 652], [1170, 696], [1290, 704], [990, 708], [1060, 714]]; // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
   PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
-  function segue(it) { if (it.in || fila.includes(it)) return; fila.push(it); somBicho(it); hop(it); davi.say(['Venham comigo!', 'Vamos para a arca!', 'Isso, me sigam!'][fila.length % 3], 1300); }
+  const parDe = it => all.find(o => o !== it && o.par === it.par);
+  // DE DOIS EM DOIS (pedido 11/12/2026): chamou um bicho, o par dele vem junto
+  function segue(it, soPar) { if (it.in || fila.includes(it)) return; fila.push(it); if (!soPar) { const p = parDe(it); if (p && !p.in && !p.dragging && !fila.includes(p)) segue(p, true); } if (soPar) { hop(it); return; } somBicho(it); hop(it); davi.say(['Venham comigo!', 'Vamos para a arca!', 'Isso, me sigam!'][fila.length % 3], 1300); }
   for (const it of all) {
     it.onPick = () => { somBicho(it); const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1); it.el.style.translate = ''; };
     it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 800 && pt.y > AY - 540) entra(o); else { o.y = clamp(o.y, ground.top, 706); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
   }
   // rastro do Noé: a fila vai pisando onde ele pisou
   const trail = [];
+  // ponto do rastro que fica a D px (medidos pelo caminho) atrás do Noé
+  const atras = D => { let d = 0; for (let i = trail.length - 1; i > 0; i--) { const a = trail[i], b = trail[i - 1], l = Math.hypot(a.x - b.x, a.y - b.y); if (d + l >= D) { const k = (D - d) / l; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; } d += l; } return null; };
   TICKERS.push((now, dt) => {
     if (!davi || davi.el.style.opacity === '0') return;
-    const last = trail[trail.length - 1]; if (!last || Math.hypot(davi.x - last.x, davi.y - last.y) > 6) trail.push({ x: davi.x, y: davi.y }); if (trail.length > 900) trail.shift();
-    if (!davi.held && !entrando) for (const it of all) if (!it.in && !it.dragging && !fila.includes(it) && Math.abs(it.x - davi.x) < 115 && Math.abs(it.y - davi.y) < 80) segue(it);
-    let acc = 50;
+    const gy = clamp(davi.y, ground.top, ground.bottom); // segurado no ar: o rastro fica no chão (bicho não voa)
+    const last = trail[trail.length - 1]; if (!last || Math.hypot(davi.x - last.x, gy - last.y) > 6) trail.push({ x: davi.x, y: gy }); if (trail.length > 900) trail.shift();
+    // ARRASTANDO O NOÉ (pedido 11/12/2026): passar com ele por cima/perto do bicho também chama (antes só andando com toque)
+    if (!entrando) for (const it of all) if (!it.in && !it.dragging && !fila.includes(it) && Math.abs(it.x - davi.x) < (davi.held ? 140 : 115) && Math.abs(it.y - gy) < (davi.held ? 130 : 80)) segue(it);
+    // fila em PARES: os dois do mesmo par andam lado a lado (um um pouco mais à frente/atrás no chão), um par atrás do outro
+    let acc = 50; const grupos = [];
+    for (const it of fila) { const g = grupos.find(g => g.par === it.par); if (g) g.its.push(it); else grupos.push({ par: it.par, its: [it] }); }
+    grupos.sort((a, b) => Math.min(...a.its.map(o => Math.abs(o.x - davi.x))) - Math.min(...b.its.map(o => Math.abs(o.x - davi.x)))); // quem está mais perto do Noé vai na frente (ninguém cruza a fila)
+    const slot = new Map();
+    for (const g of grupos) { const w = Math.max(...g.its.map(o => o.w)); acc += w * .32; g.its.forEach((o, j) => slot.set(o, { dist: acc + j * 30, dy: j ? 16 : -6 })); acc += w * .2; } // pares lado a lado: fila curta
     fila.forEach((it, i) => {
-      acc += it.w * .45; const back = Math.round(acc / 6); acc += it.w * .25;
       if (it.dragging || it.going) return;
-      const p = trail[Math.max(0, trail.length - 1 - back)]; if (!p) return;
-      const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (p.y + (i % 2 ? 12 : -4) - it.y) * k;
+      const sl = slot.get(it), p = atras(sl.dist); if (!p) { trot(it, now, false); return; } // ainda não tem rastro tão longo: espera no lugar (não anda pra trás)
+      if (Math.abs(p.x - davi.x) > Math.abs(it.x - davi.x) + 4) { // nunca se afasta do Noé: espera ele ir na frente…
+        const pr = parDe(it), lado = Math.sign(davi.x - it.x) || 1;
+        if (pr && !pr.in && !pr.dragging && Math.abs(pr.x - davi.x) < Math.abs(it.x - davi.x) - 80) { // …mas encosta no par que está mais à frente
+          const tx = pr.x - lado * 60, ddx = tx - it.x, kk = Math.min(1, dt * 3); it.x += ddx * kk; it.y += (clamp(pr.y + sl.dy, ground.top, 706) - it.y) * kk; olha(it, ddx > 0 ? 1 : -1); trot(it, now, Math.abs(ddx) > 1.2);
+        } else trot(it, now, false);
+        it.place(); return; }
+      const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (clamp(p.y + sl.dy, ground.top, 706) - it.y) * k;
       if (Math.abs(dx) > 1.5) olha(it, dx > 0 ? 1 : -1); trot(it, now, Math.abs(dx) > 1.2); it.place();
     });
     if (!entrando && fila.length && davi.x >= walkMax() - 40 && !davi.held) entraFila();
   });
   // de vez em quando um animal parado dá uns passinhos
   let nextW = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1800 + Math.random() * 1800; const s = all[Math.floor(Math.random() * all.length)]; if (s.in || s.dragging || fila.includes(s) || s.going) return; const nx = clamp(s.x + (Math.random() * 140 - 70), 120, walkMax() - 60); s.going = true; andaBicho(s, nx, s.y, 900).then(() => { s.going = false; s.el.style.translate = ''; }); });
+  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1800 + Math.random() * 1800; const s0 = all[Math.floor(Math.random() * all.length)], dupla = [s0, parDe(s0)].filter(Boolean); if (dupla.some(s => s.in || s.dragging || fila.includes(s) || s.going)) return; const dx = Math.random() * 140 - 70; dupla.forEach((s, j) => { const nx = clamp(s.x + dx, 120, walkMax() - 60); s.going = true; setTimeout(() => andaBicho(s, nx, s.y, 900).then(() => { s.going = false; s.el.style.translate = ''; }), j * 220); }); }); // o par passeia junto
   async function entraFila() {
     entrando = true; davi.walk = null; davi.say('Para dentro da arca!', 1500);
     for (const it of fila.slice()) { if (!alive(tk)) return; entra(it); await wait(650); }
@@ -280,6 +296,7 @@ async function sceneBichos(tk) {
   }
   async function entra(it) {
     if (it.in) return; it.in = true; it.going = true; it.drag = false; const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1);
+    { const p = parDe(it); if (p && !p.in && !p.dragging) setTimeout(() => entra(p), 380); } // o par vai junto
     somBicho(it);
     await andaBicho(it, door.x - 250, AY - 2, clamp(Math.abs(door.x - 250 - it.x) * 2.2, 200, 1400), tk); if (!alive(tk)) return;
     await andaBicho(it, door.x, door.y + 2, 700, tk); if (!alive(tk)) return;
