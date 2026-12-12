@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'mariacolo', 'boi_andar', 'ovelha_andar', 'burro_andar', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'mariacolo', 'portaestabulo', 'boi_andar', 'ovelha_andar', 'burro_andar', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -32,6 +32,8 @@ function sfxJesus() {
     mu: () => { tone(140, 0, .9, 'sawtooth', .07, 110); tone(120, .3, .6, 'sawtooth', .05, 100); },
     coro: () => { [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .25, 1.4, 'sine', .06); tone(f / 2, i * .25, 1.4, 'triangle', .03); }); },
     brilho: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, i * .09, .5, 'sine', .05)); },
+    range: () => { tone(260, 0, .35, 'sawtooth', .025, 340); tone(330, .3, .5, 'sawtooth', .02, 190); tone(180, .75, .35, 'sawtooth', .02, 240); noise(0, 1.1, .05, 900, .3); }, // porta rangendo
+    fecha: () => { noise(0, .12, .5, 260, .06); tone(80, 0, .18, 'sine', .12, 55); },
   });
 }
 
@@ -364,7 +366,7 @@ async function sceneMagos(tk) {
   TICKERS.push(() => { camMode = clamp(camFoco != null ? camFoco - W / 2 : 1300 - W, 0, WW - W); });
   makeJose(980, 650); davi.onTap = joseDiz;
   const MB = { x: 680, y: 672 };
-  const maria = solido(gente('mariabebe', 240, MB.x, MB.y)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
+  const maria = solido(gente('mariacolo', 250, MB.x, MB.y + 6)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
   solido(gente('lamparinaacesa', 80, 540, 600));
   const estrela = gente('estrela', 110, MB.x + 30, 330, { z: 300 }); estrela.el.classList.add('glow');
   TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
@@ -384,11 +386,21 @@ async function sceneMagos(tk) {
   const magos = [];
   // a porta: contorno de toque por cima da porta pintada; aberta = luz da noite por trás
   const alvo = new Item(PORTA_ALVO, { x: PORTA.x, y: PORTA.y, w: PORTA.w, h: PORTA.h, drag: false, z: -300 }); alvo.el.style.opacity = 0;
+  // PORTA DE VERDADE (11/12/2026): a folha recortada do próprio cenário (x 1108..1234, y 306..558) por cima do desenho; atrás, o vão com a noite.
+  // Treme a cada "toc", gira na dobradiça (lado esquerdo) com rangido, o mago surge no escuro e entra, e ela fecha.
+  const VAO = { x: 1171, y: 558, w: 126, h: 252 };
+  const noiteVao = new Item(svgUrl(`viewBox="0 0 126 252"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1747"/><stop offset=".75" stop-color="#25306a"/><stop offset="1" stop-color="#4a3b2c"/></linearGradient></defs><rect width="126" height="252" fill="url(#n)"/><g fill="#fff6c8"><circle cx="24" cy="30" r="2"/><circle cx="80" cy="18" r="2.6"/><circle cx="104" cy="60" r="1.8"/><circle cx="52" cy="82" r="1.5"/><circle cx="96" cy="120" r="1.4"/></g><rect y="214" width="126" height="38" fill="#6b5338"/>`), { ...VAO, drag: false, z: -460 });
+  noiteVao.el.style.pointerEvents = 'none';
+  const folha = new Item(IMG + 'obj_portaestabulo.webp', { ...VAO, drag: false, z: -420 }); folha.el.style.pointerEvents = 'none';
+  Object.assign(folha.el.style, { transformOrigin: '0 50%', transition: 'transform .9s cubic-bezier(.3,.1,.3,1)', transform: 'perspective(700px) rotateY(0deg)', filter: 'drop-shadow(-6px 0 8px #0006)' });
+  const tremePorta = async () => { for (let i = 0; i < 3; i++) { folha.el.style.translate = '2px 0'; await wait(70); folha.el.style.translate = '-1px 0'; await wait(60); folha.el.style.translate = ''; await wait(120); } };
+  const abrePorta = async () => { SFX.play('range'); folha.el.style.transform = 'perspective(700px) rotateY(-72deg)'; await wait(900); };
+  const fechaPorta = async () => { folha.el.style.transform = 'perspective(700px) rotateY(0deg)'; await wait(850); SFX.play('fecha'); dust(VAO.x, VAO.y, 2); };
   alvo.onTap = () => abre();
   let luz = null;
   async function batem() {
     if (!alive(tk)) return;
-    fase = 'porta'; SFX.play('bate'); bubbleAt({ x: PORTA.x, y: PORTA.y - 40, h: PORTA.h - 60 }, 'Toc, toc, toc!');
+    fase = 'porta'; SFX.play('bate'); tremePorta(); bubbleAt({ x: PORTA.x, y: PORTA.y - 40, h: PORTA.h - 60 }, 'Toc, toc, toc!');
     alvo.el.style.opacity = 1; brilha(alvo); arrowTo = () => fase === 'porta' ? PORTA.x : null;
     if (vez === 0) await mission('Alguém bateu na porta! Toque na porta para o José abrir.');
     else davi.say('Bateram de novo! Vou abrir!', 1500);
@@ -397,15 +409,19 @@ async function sceneMagos(tk) {
     if (fase !== 'porta') { SFX.play('pop'); return; }
     fase = 'abrindo'; arrowTo = null; apaga(alvo); alvo.el.style.opacity = 0;
     await davi.walkTo(PORTA.x - 150, 655); if (!alive(tk)) return; davi.flip = 1;
-    SFX.play('pop');
-    luz = new Item(PORTA_LUZ, { x: PORTA.x, y: PORTA.y, w: PORTA.w, h: PORTA.h, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
+    await abrePorta(); if (!alive(tk)) return;
     const [img, h, pres, oi] = MAGOS[vez], i = vez;
-    const m = gente(img, h, PORTA.x, PORTA.y + 55, { z: -200 }); magos.push(m); await aparece(m, 450); if (!alive(tk)) return;
+    // o mago surge no vão escuro (um pouco menor: está lá fora, mais longe) e entra crescendo até o tamanho normal
+    const m = gente(img, h * .8, VAO.x, VAO.y - 4, { z: -440 }); magos.push(m); usaFolha(m, img); andaVisual(m, 0, 0, false); m.el.style.filter = 'brightness(.55)';
+    await aparece(m, 450); if (!alive(tk)) return; m.el.style.transition = 'filter .8s'; m.el.style.filter = '';
     fala(m, oi); davi.say(['Entrem, por favor!', 'Sejam bem-vindos!', 'Pode entrar!'][i], 1300);
     davi.walkTo(PORTA.x - 70, 690); // fica ao lado da porta, na frente, e deixa o mago passar
-    usaFolha(m, img); await trota(m, LUG[i][0], LUG[i][1], 1500, tk); if (!alive(tk)) return; troca(m, img, h);
+    const entra = trota(m, VAO.x - 20, 640, 1100, tk), t0 = performance.now();
+    while (alive(tk) && performance.now() - t0 < 1100) { const k = (performance.now() - t0) / 1100; m.h = Math.round(h * (.8 + .2 * k)); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.z = k < .4 ? -440 : 0; m.place(); await new Promise(requestAnimationFrame); }
+    await entra; if (!alive(tk)) return; m.h = h; m.w = Math.round(h * m.folha.fw / m.folha.fh); m.z = 0; m.el.style.transition = ''; m.place();
+    fechaPorta();
+    await trota(m, LUG[i][0], LUG[i][1], 1200, tk); if (!alive(tk)) return; troca(m, img, h);
     m.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Viemos de longe!', 'Seguimos a estrela!', 'Viemos adorar o rei!'])); };
-    some(luz, 300); luz = null;
     // o presente aparece na frente do mago: arrastar até o menino Jesus
     const p = gente(pres, pres === 'ouro' ? 78 : 70, m.x - 60, m.y + 8, { drag: true, z: 40 }); brilha(p); hop(p);
     p.onTap = q => { SFX.play('pop'); hop(q); if (fase === 'dar') davi.say('Arraste o presente até o menino Jesus!', 1500); };
