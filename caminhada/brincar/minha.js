@@ -158,6 +158,9 @@
 #mh-cr .cr-pronto { position: absolute; right: 22px; bottom: 18px; z-index: 3; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#7fe07a, #36b04a); color: #fff; font-weight: 900; font-size: clamp(16px, 2.4vw, 22px); padding: .35em 1.1em; box-shadow: 0 5px 0 #1e7a2e, 0 8px 14px #0003; text-shadow: 0 2px 0 #1e7a2e; animation: crpulsa 1.8s ease-in-out infinite; }
 @keyframes crpulsa { 50% { transform: scale(1.05); } }
 @media (max-height: 430px) { #mh-cr .cr-op.cr-corpo { height: 128px; } #mh-cr .cr-papeis { top: 54px; } #mh-cr .cr-esq { top: 104px; } #mh-cr .cr-papel { width: 48px; } #mh-cr .cr-papel canvas { width: 34px; height: 34px; } #mh-cr .cr-cat { width: 52px; height: 52px; } #mh-cr .cr-cats { width: 58px; } #mh-cr .cr-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } #mh-cr .cr-op { height: 84px; } #mh-cr .cr-redondo { width: 42px; height: 42px; font-size: 20px; } #mh-cr .cr-acoes { padding: 4px 0 5px; } }
+/* mapas inteiros: as sobras das laterais mostram o próprio mapa ampliado e desfocado */
+#mapa::before, .mh-mapa::before { content: ''; position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(16px) brightness(.92) saturate(1.1); pointer-events: none; }
+#mapa::before { background-image: url(img/mapa.webp); } .mh-mapa::before { background-image: url(img/mapa_meumundo.webp); }
 /* o mundo girando */
 .mh-gira-sai { animation: mhsai .7s ease-in forwards; } .mh-gira-entra { animation: mhentra .8s ease-out; }
 @keyframes mhsai { to { transform: perspective(900px) rotateY(-90deg) scale(.8); opacity: .3; } }
@@ -187,15 +190,15 @@
   const mapaHist = $m('#mapa');
   const seta = el('button', '', mapaHist); seta.id = 'mh-seta'; seta.innerHTML = 'Minha<br>História ➜';
   seta.onclick = e => { e.stopPropagation(); try { SFX.unlock(); } catch { } som('pop'); giraPara(true); };
+  // troca de mundo: globo 3D (globo.js) — afasta, gira até o outro mundo e mergulha de novo
+  let girando = false;
   function giraPara(meu) {
-    const sai = meu ? $m('#mapimg') : raiz.querySelector('.mh-mapimg');
-    if (sai) sai.classList.add('mh-gira-sai');
-    carrega();
-    setTimeout(() => {
-      if (sai) sai.classList.remove('mh-gira-sai');
-      if (meu) { mapaHist.hidden = true; raiz.hidden = false; mostraMeuMundo(true); fala('Este é o meu mundo! Escolha um lugar para brincar.'); }
-      else { limpa(); raiz.hidden = true; mapaHist.hidden = false; const mi = $m('#mapimg'); mi.classList.add('mh-gira-entra'); setTimeout(() => mi.classList.remove('mh-gira-entra'), 900); }
-    }, 650);
+    if (girando) return; girando = true; carrega();
+    const troca = () => { if (meu) { mapaHist.hidden = true; raiz.hidden = false; mostraMeuMundo(false); } else { limpa(); raiz.hidden = true; mapaHist.hidden = false; } };
+    const fim = () => { girando = false; if (meu) fala('Este é o meu mundo! Escolha um lugar para brincar.'); };
+    if (!window.GLOBO) { troca(); fim(); return; }
+    som('whoosh');
+    GLOBO.gira({ de: meu ? 0 : 180, para: meu ? 180 : 360, titulo: meu ? '🌎 Meu Mundo' : '📖 Histórias da Bíblia', aoMeio: troca, aoFim: fim });
   }
 
   // ---------- 1. mapa "Meu Mundo" ----------
@@ -205,7 +208,7 @@
   function mostraMeuMundo(gira) {
     limpa(); const tela = el('div', 'mh-mapa', raiz);
     const mi = el('div', 'mh-mapimg', tela); mi.style.backgroundImage = `url(${IMGM}mapa_meumundo.webp)`;
-    const ajusta = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(Math.max(a, c), Math.min(a, c) * 1.12); mi.style.width = MAPA.w * s + 'px'; mi.style.height = MAPA.h * s + 'px'; };
+    const ajusta = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(a, c); mi.style.width = MAPA.w * s + 'px'; mi.style.height = MAPA.h * s + 'px'; };
     ajusta(); addEventListener('resize', ajusta); fimLugar = () => removeEventListener('resize', ajusta);
     if (gira) { mi.classList.add('mh-gira-entra'); setTimeout(() => mi.classList.remove('mh-gira-entra'), 900); }
     for (const p of MAPA.pontos) {

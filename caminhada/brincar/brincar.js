@@ -981,7 +981,7 @@ async function sceneVale(tk) {
       if (L.ok && STORIES[L.ok]) { SFX.play('pop'); mapa.hidden = true; startStory(L.ok); return; }
       SFX.play('pop'); b.classList.remove('nao'); void b.offsetWidth; b.classList.add('nao'); VOICE.say(L.nome + ': essa história vem em breve!'); };
     mapimg.appendChild(b); }
-  const fitMapa = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(Math.max(a, c), Math.min(a, c) * 1.12); /* quase inteiro: corta só um pouco das nuvens */ Object.assign(mapimg.style, { width: MAPA.w * s + 'px', height: MAPA.h * s + 'px' }); };
+  const fitMapa = () => { const a = innerWidth / MAPA.w, c = innerHeight / MAPA.h, s = Math.min(a, c); /* mapa inteiro; as sobras mostram o próprio mapa desfocado (#mapa::before) */ Object.assign(mapimg.style, { width: MAPA.w * s + 'px', height: MAPA.h * s + 'px' }); };
   addEventListener('resize', fitMapa); fitMapa();
   const abreMapa = () => { $('#end').hidden = true; mapa.hidden = false; fitMapa(); VOICE.say('Escolha uma história para brincar!'); };
   $('#tomap').onclick = abreMapa;
