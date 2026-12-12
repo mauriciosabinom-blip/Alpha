@@ -8,7 +8,7 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'mariacolo', 'boi_andar', 'ovelha_andar', 'burro_andar', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
@@ -42,6 +42,8 @@ const brilha = it => { it.el.classList.add('glow'); };
 const apaga = it => { it.el.classList.remove('glow'); };
 function troca(it, img, h) { if (it.folha) { it.folha = null; it.el.style.backgroundSize = ""; it.el.style.backgroundPosition = ""; it.el.style.transform = ""; } it.el.style.backgroundImage = `url(${IMG}obj_${img}.webp)`; Object.assign(it, sized(img, h || it.h)); it.place(); }
 // anda até um ponto com um trotezinho (sem virar)
+// vira um bicho/pessoa para olhar um ponto x (folhas de passos olham p/ a direita)
+const olha2 = (it, x) => { const esq = x < it.x; if (it.folha) it.olhaEsq = esq; it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 async function trota(it, x, y, ms, tk) {
   const x0 = it.x, y0 = it.y, t0 = performance.now();
   while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), px = it.x, py = it.y; it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); if (k < 1) [it.x, it.y] = desvia(px, py, it.x, it.y, it); andaVisual(it, it.x - px, performance.now(), k < 1); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
@@ -49,7 +51,7 @@ async function trota(it, x, y, ms, tk) {
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 /* Maria descendo do burrinho quadro a quadro (folha alinhada pelo burro: brincar_imgtool/desce_folha.js escreve esta constante) */
-const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":350,"fh":460,"tail":39,"bot":442,"hgt":326,"mcx":132,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
+const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":250,"fh":297,"tail":24,"bot":287,"hgt":235,"mcx":96,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
 const PASTORES_FOLHA = true; // folhas de caminhada no estilo dos heróis (11/12/2026)
@@ -61,14 +63,15 @@ async function desceDoBurro(burro, tk) {
   const s0 = burro.h / F.mb.fh, DH = F.mb.hgt * s0, DY = burro.y - burro.h + F.mb.bot * s0;
   const TX = esq ? burro.x + burro.w / 2 - F.mb.tail * s0 : burro.x - burro.w / 2 + F.mb.tail * s0;
   const s1 = DH / F.hgt; burro.folha = null; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1);
-  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=1)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
+  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=2)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
   vira(burro, esq); pos(burro, F, s1);
   for (let q = 0; q < F.n; q++) { burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q ? 560 : 250); if (!alive(tk)) return null; }
   const MX = esq ? burro.x + burro.w / 2 - F.mcx * s1 : burro.x - burro.w / 2 + F.mcx * s1;
   // burro sozinho no mesmo lugar (obj_burro olha p/ a esquerda: aparece virado quando o burro olha p/ a direita)
   const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
   troca(burro, 'burro', Math.round(F.so.fh * s2)); vira(burro, !esq); pos(burro, F.so, s2);
-  return gente('mariagravida', 270, MX, DY + 8);
+  // Maria em pé com a MESMA altura do último quadro (244 px da folha, do véu à sandália; obj_mariagravida tem 360 px de figura em 365) — sem pular de tamanho
+  return gente('mariagravida', Math.round(244 * s1 * 365 / 360), MX, DY + 5 * s1);
 }
 async function aparece(it, ms = 600) { it.el.style.opacity = 0; it.el.style.transition = `opacity ${ms}ms`; await new Promise(requestAnimationFrame); it.el.style.opacity = 1; await wait(ms); }
 async function some(it, ms = 600) { it.el.style.transition = `opacity ${ms}ms`; it.el.style.opacity = 0; await wait(ms); it.remove(); }
@@ -221,20 +224,55 @@ async function sceneEstabulo(tk) {
     else { troca(burro, 'burro', 300); vira(burro, true); maria = gente('mariadesce', 312, burro.x + 150, 652); await aparece(maria, 250); if (!alive(tk)) return; }
     burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); }; maria.onTap = mariaDiz;
     await wait(500); if (!alive(tk)) return;
-    maria.h = 262; usaFolha(maria, 'maria'); await trota(maria, MJ.x - 210, 660, 2200, tk); if (!alive(tk)) return;
-    troca(maria, 'mariagravida', 270);
+    // MESMA ESCALA em todas as trocas de desenho (figura: andar 96,8% da imagem, em pé 98,6%) — antes cada imagem tinha um tamanho e ela crescia/encolhia
+    const HM = maria.h, KM = HM / 270;
+    maria.h = Math.round(HM * .986 / .968); usaFolha(maria, 'maria'); await trota(maria, MJ.x - 210, 660, 2200, tk); if (!alive(tk)) return;
+    troca(maria, 'mariagravida', HM);
     await narrate('Ela estava muito cansada, e deitou no feno macio para descansar.');
     if (!alive(tk)) return;
-    troca(maria, 'mariadeitada', 163); maria.y = 672; maria.place(); dust(maria.x, maria.y - 20, 3);
-    await wait(900); if (!alive(tk)) return;
+    troca(maria, 'mariadeitada', Math.round(163 * KM)); maria.y = 672; maria.place(); dust(maria.x, maria.y - 20, 3);
+    await wait(700); if (!alive(tk)) return;
+    // ===== O GRANDE MOMENTO (11/12/2026): a noite escurece, os animais vêm para a FRENTE da Maria e a escondem; uma luz desce do céu
+    // com o coro; os animais se afastam devagar e aparece a Maria sentada com o bebê Jesus no colo =====
+    const noite = tinta('#0b1240'); requestAnimationFrame(() => noite.style.opacity = .42);
+    const MX = maria.x, FY = maria.y + 22; // fila na frente dela (y maior = desenhado por cima)
+    const hBurro = burro.h, boi = bichos[0];
+    const cobre = [[burro, MX - 95, FY + 4], [boi, MX + 70, FY + 10], [bichos[1], MX - 200, FY + 16], [bichos[2], MX + 200, FY + 14]];
+    if (FOLHAS_ANDAR.burro) { burro.h = Math.round(hBurro * .95); usaFolha(burro, 'burro'); }
+    if (FOLHAS_ANDAR.boi && !boi.folha) { boi.h = Math.round(150 * 1.3); bichoComPatas(boi, 'boi', boi.x > MX); dust(boi.x, boi.y - 10, 2); }
+    SFX.play('mu');
+    const junta = Promise.all(cobre.map(([b, x, y], i) => wait(i * 250).then(() => trota(b, x, y, 2300, tk))));
+    await narrate('Os animais chegaram bem pertinho, para fazer companhia.'); await junta; if (!alive(tk)) return;
+    for (const [b] of cobre) olha2(b, MX); // todos virados para a Maria
+    // luz do céu descendo sobre o lugar escondido
+    const raio = div('', fxl); Object.assign(raio.style, { position: 'absolute', left: (MX - 170) + 'px', top: '-40px', width: '340px', height: (FY + 30) + 'px', background: 'linear-gradient(to bottom, #fff7c900, #fff3b04d 55%, #ffe9a080)', clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)', opacity: 0, transition: 'opacity 2.2s', pointerEvents: 'none', zIndex: 4801, mixBlendMode: 'screen' }); CLEANUP.push(() => raio.remove());
+    const brilhoChao = div('', fxl); Object.assign(brilhoChao.style, { position: 'absolute', left: (MX - 260) + 'px', top: (FY - 300) + 'px', width: '520px', height: '360px', background: 'radial-gradient(closest-side, #fff4c866, #ffd98a33 55%, #ffd98a00)', opacity: 0, transition: 'opacity 2.5s', pointerEvents: 'none', zIndex: 4802, mixBlendMode: 'screen' }); CLEANUP.push(() => brilhoChao.remove());
+    requestAnimationFrame(() => { raio.style.opacity = 1; brilhoChao.style.opacity = .7; });
+    SFX.play('coro');
+    for (let i = 0; i < 6; i++) { sparkle(MX - 120 + Math.random() * 240, FY - 230 - Math.random() * 160, 4); await wait(420); if (!alive(tk)) return; }
+    // nasceu: troca escondido atrás dos bichos
+    troca(maria, 'mariacolo', Math.round(266 * KM)); maria.y = 668; maria.place(); maria.onTap = it => { SFX.play('brilho'); sparkle(it.x + 20, it.y - it.h * .55, 5); bubbleAt(it, 'Jesus!'); };
+    await wait(400); if (!alive(tk)) return;
+    // os animais abrem espaço devagar, cada um para o seu lado, e ficam olhando
+    const abre = [[burro, MX - 215, FY - 14], [boi, MJ.x + 260, FY - 8], [bichos[1], MX - 330, FY + 10], [bichos[2], MJ.x + 430, FY + 6]]; // o boi passa a manjedoura (não deita na frente dela) e o burro não tampa o José
+    await Promise.all(abre.map(([b, x, y], i) => wait(i * 180).then(() => trota(b, x, y, 2600, tk)))); if (!alive(tk)) return;
+    for (const [b] of abre) olha2(b, MX);
+    if (burro.folha) { troca(burro, 'burro', hBurro); vira(burro, burro.x < MX); } // obj_burro e obj_boi olham p/ a esquerda
+    if (boi.folha) { troca(boi, 'boi', 150); vira(boi, boi.x < MX); dust(boi.x, boi.y - 10, 2); }
+    flash(); SFX.play('brilho'); sparkle(MX + 20, maria.y - maria.h * .55, 14); brilhoChao.style.opacity = 1;
     await narrate('E naquela noite tão especial, no meio dos animais, nasceu o bebê Jesus!');
     if (!alive(tk)) return;
-    flash(); SFX.play('coro'); sparkle(MJ.x, MJ.y - 120, 12);
-    troca(maria, 'mariasentada2', 266); maria.y = 668; maria.place();
-    troca(manj, 'manjedourajesus', 150); brilha(manj); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
-    for (const b of bichos) hop(b); hop(burro); hop(maria);
+    SFX.play('coro'); for (const [b] of abre) hop(b); hop(maria);
     fala(maria, 'Nosso bebê!');
-    await narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
+    const deita = narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
+    await wait(2600); if (!alive(tk)) return;
+    // ela põe o bebê na manjedoura: o bebê "voa" de leve do colo até a caminha
+    const bb = gente('manjedourajesus', 70, maria.x + 30, maria.y - maria.h * .42, { z: 4700 }); bb.el.style.backgroundSize = '170% auto'; bb.el.style.backgroundPosition = '62% 22%'; bb.el.style.pointerEvents = 'none';
+    troca(maria, 'mariasentada2', Math.round(266 * KM)); maria.onTap = mariaDiz;
+    await bb.flyTo(MJ.x, MJ.y - 95, 1100, 70); bb.remove(); if (!alive(tk)) return;
+    troca(manj, 'manjedourajesus', 150); brilha(manj); sparkle(MJ.x, MJ.y - 110, 10); SFX.play('brilho'); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
+    raio.style.left = (MJ.x - 170) + 'px'; brilhoChao.style.left = (MJ.x - 260) + 'px'; noite.style.opacity = .3;
+    await deita;
     if (!alive(tk)) return;
     davi.agradece(1600); davi.say('Obrigado, meu Deus!', 1600);
     await mission('Jesus nasceu! O filho de Deus veio morar com a gente.');
