@@ -36,8 +36,10 @@
   const LUGARES = {
     casa: { nome: 'Minha Casa', bg: 'mh_bg_casa2.webp', w: 5663, chao: [520, 630], comodo: 944, inicio: 2.5, abas: ['familia', 'moveis'],
       comodos: ['Quarto do papai e da mamãe', 'Cozinha', 'Sala', 'Meu quarto', 'Quarto dos irmãos', 'Banheiro'] },
-    escola: { nome: 'Minha Escola', bg: 'mh_bg_escola.webp', w: 1493, chao: [430, 628], abas: ['familia', 'amigos'] },
-    quadra: { nome: 'A Quadra', bg: 'mh_bg_quadra.webp', w: 1493, chao: [548, 632], abas: ['familia', 'amigos', 'bola'] },
+    escola: { nome: 'Minha Escola', bg: 'mh_bg_escola.webp', w: 1493, chao: [430, 628], vista: 1000, abas: ['familia', 'amigos'] },
+    quadra: { nome: 'A Quadra', bg: 'mh_bg_quadra.webp', w: 1493, chao: [462, 632], vista: 1000,
+      // traves desenhadas no fundo: boca do gol (x da linha do gol, x do fundo da rede, faixa de profundidade y)
+      gols: [{ lado: -1, linha: 240, rede: 120, y0: 446, y1: 500 }, { lado: 1, linha: 1253, rede: 1373, y0: 446, y1: 500 }], abas: ['familia', 'amigos', 'bola'] },
   };
   const SIZE = {};
   const carregaImg = n => new Promise(res => { const im = new Image(); im.onload = () => { SIZE[n] = [im.naturalWidth, im.naturalHeight]; res(true); }; im.onerror = () => res(false); im.src = IMGM + 'obj_mh_' + n + '.webp'; });
@@ -324,7 +326,7 @@
     const cena = el('div', 'mh-cena', tela), mundo = el('div', 'mh-mundo', cena);
     mundo.style.backgroundImage = `url(${IMGM}${L.bg})`;
     let s = 1; const objs = [];
-    const ajusta = () => { s = L.comodo ? Math.max(innerHeight / BGH, innerWidth / (L.comodo * 1.12)) : innerHeight / BGH;
+    const ajusta = () => { s = L.comodo ? Math.max(innerHeight / BGH, innerWidth / (L.comodo * 1.12)) : L.vista ? Math.max(innerHeight / BGH, innerWidth / L.vista) : innerHeight / BGH;
       mundo.style.width = L.w * s + 'px'; mundo.style.height = BGH * s + 'px'; mundo.style.top = (innerHeight - BGH * s) + 'px'; for (const o of objs) poe(o); };
     fala(L.nome + '!');
     // ---- objetos ----
@@ -340,7 +342,7 @@
     function poe(o) {
       const h = o.h * s, w = h * o.ar, flip = o.tipo === 'movel' ? (LADO[o.look] ? o.giro >= 2 : o.giro % 2 === 1) : o.flip;
       Object.assign(o.el.style, { left: (o.x * s - w / 2) + 'px', top: (o.y * s - h) + 'px', width: w + 'px', height: h + 'px',
-        zIndex: o.pega ? 9000 : o.sobre ? Math.round(o.sobre) + 3 : Math.round(o.y) + (o.tipo === 'movel' ? (o.look === 'tapete' ? -400 : 0) : 2) });
+        zIndex: o.pega ? 9000 : o.tipo === 'bola' ? 8000 : o.sobre ? Math.round(o.sobre) + 3 : Math.round(o.y) + (o.tipo === 'movel' ? (o.look === 'tapete' ? -400 : 0) : 2) });
       if (o.tipo !== 'gente') o.el.style.transform = flip ? 'scaleX(-1)' : '';
       if (o.nomeEl) o.nomeEl.style.transform = flip && o.tipo !== 'gente' ? 'translateX(-50%) scaleX(-1)' : '';
     }
@@ -388,7 +390,7 @@
       }
       raf = requestAnimationFrame(loop);
     };
-    const segueCamera = o => { const sx = o.x * s - cena.scrollLeft; if (sx > innerWidth - 120) cena.scrollLeft += 6; else if (sx < 120) cena.scrollLeft -= 6; };
+    const segueCamera = o => { const sx = o.x * s - cena.scrollLeft, d = sx > innerWidth * .62 ? sx - innerWidth * .62 : sx < innerWidth * .38 ? sx - innerWidth * .38 : 0; if (d) cena.scrollLeft += d * .08 + Math.sign(d) * 1.5; }; // câmera suave: mantém quem anda no meio da tela
     // ---- arrastar ----
     const lixo = el('div', 'mh-lixo', tela); lixo.textContent = '🗑️';
     function arrasta(o) {
@@ -411,7 +413,7 @@
         if (!ini) return; ini = null; o.pega = false; o.el.classList.remove('pega'); lixo.classList.remove('vis');
         if (!mexeu) { toque(o); poe(o); return; }
         if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); o.el.remove(); objs.splice(objs.indexOf(o), 1); if (sel === o) sel = null; guarda(); return; }
-        if (o.tipo === 'bola') { const a = ult[0], b = ult.at(-1), dt = Math.max(16, b.t - a.t); o.vx = (b.x - a.x) / s / dt * 16; o.vy = (b.y - a.y) / s / dt * 16; }
+        if (o.tipo === 'bola') { const a = ult[0], b = ult.at(-1), dt = Math.max(16, b.t - a.t); o.vx = (b.x - a.x) / s / dt * 16; o.vy = (b.y - a.y) / s / dt * 16; o.mira = null; const v = Math.hypot(o.vx, o.vy); if (v > 34) { o.vx *= 34 / v; o.vy *= 34 / v; } }
         if (o.b) o.b.modo('parado');
         cai(o);
       };
@@ -454,6 +456,7 @@
       cena.addEventListener('scroll', mostra); mostra(); }
     fimLugar = () => { cancelAnimationFrame(raf); removeEventListener('resize', ajusta); };
 
+    if (/[?&]debug/.test(location.search)) window.__mh = { objs, L, vaiPara, get s() { return s; }, cena };
     // ---- bola (quadra) ----
     function criaBola() {
       const b = cria({ tipo: 'bola', look: 'bola', h: 46, x: L.w / 2, y: L.chao[0] + 40 }); b.ar = 1; b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
@@ -464,16 +467,27 @@
         if (!b.pega && (Math.abs(b.vx) > .05 || Math.abs(b.vy) > .05 || b.z > 0)) {
           b.x += b.vx * dt; b.y += b.vy * .35 * dt; b.vx *= Math.pow(.975, dt); b.vy *= Math.pow(.9, dt);
           b.vz -= .9 * dt; b.z = Math.max(0, b.z + b.vz * dt); if (b.z === 0 && b.vz < -2) b.vz = -b.vz * .45; else if (b.z === 0) b.vz = 0;
-          const [c0, c1] = L.chao; if (b.y < c0 + 6) { b.y = c0 + 6; b.vy = -b.vy * .6; } if (b.y > c1) { b.y = c1; b.vy = -b.vy * .6; }
-          if (!gol && (b.x < 95 || b.x > L.w - 95)) { gol = 1; som('win'); fala(sorte(['Goooool!', 'Que golaço!', 'Gol!'])); const r = b.el.getBoundingClientRect(); brilho(r.left, r.top, raiz, 10); setTimeout(() => { b.x = L.w / 2; b.y = L.chao[0] + 40; b.vx = b.vy = 0; gol = 0; poe(b); }, 1800); }
+          if (b.mira != null) { b.y += (b.mira - b.y) * Math.min(1, .06 * dt); if (Math.abs(b.vx) < 2) b.mira = null; }
+          const [c0, c1] = L.chao; if (b.y < c0 - 12) { b.y = c0 - 12; b.vy = -b.vy * .6; } if (b.y > c1) { b.y = c1; b.vy = -b.vy * .6; }
+          for (const G of L.gols || []) { const passou = G.lado < 0 ? b.x < G.linha : b.x > G.linha;
+            if (!passou) continue;
+            if (!gol && b.y >= G.y0 && b.y <= G.y1 && b.z < 60) { gol = 1; b.mira = null; som('win'); fala(sorte(['Goooool!', 'Que golaço!', 'Gol!', 'É gol!']));
+              const r = b.el.getBoundingClientRect(); brilho(r.left, r.top, raiz, 12);
+              setTimeout(() => { b.x = L.w / 2; b.y = (L.chao[0] + L.chao[1]) / 2; b.vx = b.vy = b.vz = 0; b.z = 0; gol = 0; poe(b); b.el.style.translate = ''; }, 1900); }
+            if (gol) { // dentro da rede: a rede segura a bola
+              if (G.lado < 0 ? b.x < G.rede + 18 : b.x > G.rede - 18) { b.x = G.rede + (G.lado < 0 ? 18 : -18); b.vx = -b.vx * .15; } }
+            else if (b.y < G.y0 - 4 || b.y > G.y1 + 4) { // fora da boca do gol: só passa a linha e bate no alambrado/lateral
+              if (G.lado < 0 ? b.x < 34 : b.x > L.w - 34) { b.x = G.lado < 0 ? 34 : L.w - 34; b.vx = -b.vx * .5; } }
+            else { b.x = G.linha + (G.lado < 0 ? 4 : -4); b.vx = -b.vx * .5; } } // bateu na trave
           if (b.x < 30 || b.x > L.w - 30) { b.x = Math.max(30, Math.min(L.w - 30, b.x)); b.vx = -b.vx * .5; }
           rot += b.vx * dt * 4; poe(b); b.el.style.translate = `0 ${-b.z * s}px`; b.el.firstChild.style.transform = `rotate(${rot}deg)`;
         }
         // quem anda ou é arrastado por cima da bola chuta
-        for (const o of objs) if ((o.tipo === 'gente' || o.tipo === 'bicho') && !b.pega && (o.pega || o.alvo) && Math.abs(o.x - b.x) < 40 && Math.abs(o.y - b.y) < 30) { b.vx = (b.x - o.x >= 0 ? 1 : -1) * 14; b.vz = 9; som('pop'); }
+        for (const o of objs) if ((o.tipo === 'gente' || o.tipo === 'bicho') && !b.pega && (o.pega || o.alvo) && Math.abs(o.x - b.x) < 40 && Math.abs(o.y - b.y) < 30 && !gol) { const lado = b.x - o.x >= 0 ? 1 : -1; b.vx = lado * 19; b.vz = 9; som('pop');
+          const G = (L.gols || []).find(g => g.lado === lado); if (G) b.mira = (G.y0 + G.y1) / 2 + (Math.random() - .5) * 70; }
         requestAnimationFrame(anda);
       };
-      b.el.addEventListener('pointerup', () => { if (Math.hypot(b.vx, b.vy) > 1) b.vz = Math.min(14, Math.hypot(b.vx, b.vy) * .5); });
+      b.el.addEventListener('pointerup', () => { if (Math.hypot(b.vx, b.vy) > 1) b.vz = Math.min(8, Math.hypot(b.vx, b.vy) * .3); });
       requestAnimationFrame(anda);
     }
 

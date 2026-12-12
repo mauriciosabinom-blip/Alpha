@@ -170,7 +170,7 @@
     // parte de baixo (em pé) + sapatos
     const T = E.T, B = E.B, tn = 't_' + (J['t_' + c.blusa] ? c.blusa : 'camiseta'), bn = 'l_' + (J['l_' + c.baixo] ? c.baixo : 'shorts');
     const sapatosF = (g, Bp, y0, kx, ky) => { if (!c.sapato || c.sapato === 'descalco') return; for (const [k, pa] of [['e', Bp.peE], ['d', Bp.peD]]) { const nm = `sf_${c.sapato}_${k}`, s = J[nm]; if (!s) continue;
-      const ks = (Bp.ankW || 24) * kx * 1.08 / (s.legW || s.w); poe(g, nm, cx + (pa[0] - Bp.cint[0]) * kx, y0 + (Bp.pe[1] - Bp.cint[1]) * ky + 2, ks, ks, { azul: corS, pele }, s.sola || [s.w / 2, s.h]); } };
+      const ks = Math.min(Bp.ankW || 24, 28) * kx * 1.08 / (s.legW || s.w); poe(g, nm, cx + (pa[0] - Bp.cint[0]) * kx, y0 + (Bp.pe[1] - Bp.cint[1]) * ky + 2, ks, ks, { azul: corS, pele }, s.sola || [s.w / 2, s.h]); } };
     poe(gCorpo, bn, cx, E.yC, E.lx, E.pe, { azul: corP, pele }, B.cint);
     sapatosF(gCorpo, B, E.yC, E.lx, E.pe);
     // sentado: pernas próprias (coxas para frente, joelhos dobrados)
