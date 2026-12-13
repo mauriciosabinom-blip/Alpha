@@ -125,11 +125,12 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=15').then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=16', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   const nar = new Audio(), fala = new Audio(); let narOn = false;
+  const calaRobo = () => { try { speechSynthesis.cancel(); } catch { } }; // voz gravada começou: a do navegador (robô) nunca fica por baixo
   function tts(text, res) {
     if (!('speechSynthesis' in window)) return setTimeout(res, 1200 + text.length * 55);
     speechSynthesis.cancel();
@@ -153,7 +154,7 @@ const VOICE = (() => {
       fala.pause(); nar.pause();
       let done = false; const fin = () => { if (!done) { done = true; narOn = false; res(); } };
       nar.onended = fin; nar.onerror = () => { narOn = false; done || tts(text, fin); };
-      nar.src = 'audio/' + f; narOn = true;
+      calaRobo(); nar.src = 'audio/' + f; narOn = true;
       nar.play().catch(() => { narOn = false; done || tts(text, fin); });
       setTimeout(fin, 20000);
     });
@@ -161,7 +162,7 @@ const VOICE = (() => {
   // personagens: só o balão se o narrador estiver falando (não atropela a história)
   function line(text) {
     const f = falas[key(text)]; if (mudo || !f || narOn) return;
-    fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
+    calaRobo(); fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
   }
   // fala de personagem que a cena ESPERA terminar (diálogo em ordem: um fala, o outro responde)
   function lineWait(text) {
@@ -169,7 +170,7 @@ const VOICE = (() => {
     const f = falas[key(text)]; if (mudo || !f || narOn) return est();
     return new Promise(res => {
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = 'audio/' + f;
+      calaRobo(); fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = 'audio/' + f;
       fala.play().catch(() => est().then(fin)); setTimeout(fin, 8000);
     });
   }
@@ -307,7 +308,7 @@ class Puppet {
     const b = this.bub = div('bubble', layer); b.textContent = text; this.bubUntil = performance.now() + ms;
     this.moveBubble();
   }
-  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); this.bub.style.left = clamp(p.x, camX + 120, camX + W - 120) + 'px'; this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
+  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); const m = Math.max(120, (this.bub.offsetWidth || 240) / 2 + 14); this.bub.style.left = clamp(p.x, camX + m, camX + W - m) + 'px'; /* balão comprido não sai da tela */ this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
   // ANDAR DE LADO (como no Avatar World): quadros desenhados pelo Gemini (poses.json 'andar'),
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
@@ -650,7 +651,7 @@ function makeJose(x, y, h = 290) { davi = new Puppet('jose', { x, y, h }); davi.
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
-const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = text; b.style.left = it.x + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); };
+const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = text; const m = b.offsetWidth / 2 + 14; b.style.left = clamp(it.x, camT + m, camT + W - m) + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); }; // dentro da tela (camT = onde a câmera vai parar)
 
 /* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {

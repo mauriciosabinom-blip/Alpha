@@ -234,19 +234,19 @@ async function sceneManha(tk) {
   sfxDaniel(); davi = null; ground = { top: 610, bottom: 690 }; const HX = 1160, HY = 588;
   camMode = clamp(HX - W * .55, 0, WW - W);
   const frente = new Item(IMG + 'obj_covafora_frente.webp?v=1', { x: 1155, y: 716, w: 630, h: 216, drag: false, z: 0 }); frente.el.style.pointerEvents = 'none';
-  const pedra = gente('pedrona', 310, HX, 680, { drag: false, z: 200 });
-  const rei = gente('rei', 328, 300, 650); rei.onTap = reiDiz;
+  const pedra = gente('pedrona', 250, HX, 680, { drag: false, z: 200 }); // tamanhos menores (13/12/2026): a cova do fundo é grande, os personagens ficavam com "zoom"
+  const rei = gente('rei', 268, 300, 650); rei.onTap = reiDiz;
   let fase = 'intro', puxou = 0, corda = null;
   pedra.onTap = it => { SFX.play('pedra'); shakeP(it); };
   const shakeP = it => it.el.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 300 });
   pedra.onDrop = async (it, pt) => {
     if (fase !== 'pedra') return;
     if (Math.abs(it.x - HX) < 280) { it.x = HX; it.y = 690; it.place(); SFX.play('pedra'); return; }
-    it.drag = false; it.el.classList.remove('glow'); it.y = clamp(it.y, 640, 700); if (it.x < HX && it.x > 520) it.x = 520; it.z = 0; it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
+    it.drag = false; it.el.classList.remove('glow'); it.y = clamp(it.y, 640, 700); if (it.x < HX && it.x > 520) it.x = 520; if (it.x > HX) it.x = WW - 95; it.z = -300; /* pedra vai pro canto e fica ATRÁS dos personagens (o Daniel sai da cova pra direita) */ it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
     fase = 'falando'; arrowTo = null; hop(rei); bubbleAt(rei, 'Daniel! Você está aí?', 2400); await VOICE.lineWait('Daniel! Você está aí?'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; bubbleAt({ x: HX, y: HY - 10, h: 0 }, 'Estou aqui, rei!', 2200); await VOICE.lineWait('Estou aqui, rei!'); if (!alive(tk)) return; fase = 'puxar';
     // o Daniel aparece lá no fundo agarrado na corda; cada toque ele sobe um pouco, trocando as mãos
-    dan = new Puppet('daniel', { x: HX, y: 1060, h: 270, z: -600 }); dan.flip = 1; dan.setPose('corda', true);
+    dan = new Puppet('daniel', { x: HX, y: 1060, h: 232, z: -600 }); dan.flip = 1; dan.setPose('corda', true);
     corda = cordaItem(dan, HX, 900); corda.z = -700; corda.place(); corda.el.style.pointerEvents = '';
     const C = POSES.daniel.corda; corda.h = 900 - 528; corda.el.style.backgroundSize = `${corda.w}px ${C.cordaH * dan.s}px`; corda.el.style.backgroundPosition = 'bottom'; corda.place(); corda.el.classList.add('glow');
     corda.onTap = puxa; dan.hitEl.addEventListener('pointerdown', e => { if (fase === 'puxar') { e.stopPropagation(); puxa(); } }); count('0/3');
@@ -260,12 +260,12 @@ async function sceneManha(tk) {
     if (puxou === 3 && alive(tk)) saiu();
   }
   async function saiu() {
-    fase = 'saiu'; count(''); corda.remove(); const x0 = dan.x, y0 = dan.y - pesCorda(dan), SAI = 360; // sai pro lado DIREITO, longe do rei
-    if (Math.abs(pedra.x - (HX + SAI)) < 260) { pedra.x = WW - 110; pedra.place(); }
+    fase = 'saiu'; count(''); corda.remove(); const x0 = dan.x, y0 = dan.y - pesCorda(dan), SAI = 300; // sai pro lado DIREITO, longe do rei
+    if (Math.abs(pedra.x - (HX + SAI)) < 260) { pedra.x = WW - 95; pedra.place(); } pedra.z = -300; pedra.place();
     dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = x0 + k * SAI; dan.y = lerp(y0, 660, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     if (!alive(tk)) return; dan.zAdd = 0; davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
-    davi.flip = -1; davi.place(); sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
+    davi.flip = -1; davi.place(); camLook((rei.x + davi.x) / 2); /* rei e Daniel na tela juntos */ sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
     bubbleAt(rei, 'Daniel! Seu Deus salvou você!', 2400); await VOICE.lineWait('Daniel! Seu Deus salvou você!'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; davi.say('Deus mandou um anjo e fechou a boca dos leões!', 3200); await VOICE.lineWait('Deus mandou um anjo e fechou a boca dos leões!'); if (!alive(tk)) return;
     await narrate('Daniel saiu da cova sem nenhum arranhão, porque confiou em Deus! O rei ficou muito, muito feliz.');
@@ -274,7 +274,7 @@ async function sceneManha(tk) {
     if (alive(tk)) showNext(() => goScene(4));
   }
   await wait(400); if (!alive(tk)) return;
-  await rei.flyTo(HX - 420, 650, 1500, 30); if (!alive(tk)) return;
+  await rei.flyTo(HX - 400, 650, 1500, 30); if (!alive(tk)) return;
   bubbleAt(rei, 'Daniel! O seu Deus salvou você?', 2400); await VOICE.lineWait('Daniel! O seu Deus salvou você?'); if (!alive(tk)) return;
   await narrate('Bem cedinho, o rei Dario correu até a cova dos leões. Ele não tinha dormido nada de tanta preocupação!');
   if (!alive(tk)) return; fase = 'pedra'; pedra.drag = true; pedra.el.classList.add('glow');
