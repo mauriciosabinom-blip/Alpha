@@ -845,9 +845,10 @@ async function sceneTenda(tk) {
 async function sceneRiacho(tk) {
   ground = { top: 615, bottom: 700 };
   makeDavi(220, 670, 270);
-  const bag = new Item(IMG + 'obj_bolsa_transversal.webp?v=1', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  const R = RIGS.davi, to = R.parts.torso; bag.enfeite = true; bag.attach(davi, 'torso', 130 - to.x, 236 - to.y, 200, 230, 0); // bolsa TRANSVERSAL: alça do ombro até o quadril, bolsa penduradinha (brincar_imgtool/bolsa_transversal.js, caixa em coords do rig 30,236 200x230)
-  const bagPt = () => { const r = bag.el.getBoundingClientRect(), fx = davi.flip < 0 ? 1 - .31 : .31; return toStage(r.left + r.width * fx, r.top + r.height * .8); }; // boca da bolsa (não o centro da caixa)
+  // BOLSA TRANSVERSAL desenhada pelo Gemini (13/12/2026): parado (bolsaParado), andando de perfil (andarBolsa) e agachado pegando a pedra (pegar)
+  // brincar_imgtool/bolsa_fit.js, walk.js ... andarBolsa (+ ruivo.js), pegar_fit.js
+  const P = POSES.davi || {}; if (P.bolsaParado) davi.poseParado = 'bolsaParado'; if (P.andarBolsa) davi.andarPadrao = 'andarBolsa';
+  const bagPt = () => { const s = davi.s, lado = davi.walkOn ? 8 : -64; return { x: davi.x + lado * s * (davi.flip < 0 ? -1 : 1), y: davi.y - 150 * s }; }; // boca da bolsa no quadril
   let got = 0, done = false;
   const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
   const stones = spots.map(([x, y, k]) => {
@@ -862,7 +863,9 @@ async function sceneRiacho(tk) {
   });
   async function collect(it) {
     if (it.got || done) return; it.got = true;
-    it.drag = false; it.el.classList.remove('glow'); const bp = bagPt(); await it.flyTo(bp.x, bp.y, 300, 30); it.remove();
+    it.drag = false; it.el.classList.remove('glow');
+    if (P.pegar) { davi.walk = null; davi.flip = it.x < davi.x ? -1 : 1; davi.place(); davi.setPose('pegar'); await it.flyTo(davi.x + 95 * davi.s * davi.flip, davi.y - 40 * davi.s, 260, 10); await wait(260); davi.setPose(null, true); davi.flip = 1; davi.place(); } // agacha e pega a pedrinha do chão
+    const bp = bagPt(); await it.flyTo(bp.x, bp.y, 300, 30); it.remove();
     got++; count(`${got}/5`); SFX.play('pop'); sparkle(bp.x, bp.y, 6); davi.say(['Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!'][got - 1], 1100);
     if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); arrowTo = null; finish(); }
   }
@@ -973,7 +976,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=31').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=32').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

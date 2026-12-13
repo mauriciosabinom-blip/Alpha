@@ -229,6 +229,32 @@
      0
     ]
    ]
+  },
+  "andarBolsa": {
+   "src": "davi_andarBolsa.webp",
+   "w": 261,
+   "h": 551,
+   "ax": 123,
+   "ay": 549,
+   "frames": 6
+  },
+  "bolsaParado": {
+   "src": "davi_pose_bolsaParado.webp",
+   "w": 217,
+   "h": 548,
+   "ax": 116,
+   "ay": 547,
+   "frames": 1,
+   "v": 39036
+  },
+  "pegar": {
+   "src": "davi_pose_pegar.webp",
+   "w": 290,
+   "h": 437,
+   "ax": 145,
+   "ay": 435,
+   "frames": 1,
+   "v": 56185
   }
  },
  "noe": {
