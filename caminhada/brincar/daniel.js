@@ -264,7 +264,7 @@ async function sceneManha(tk) {
     if (Math.abs(pedra.x - (HX + SAI)) < 260) { pedra.x = WW - 95; pedra.place(); } pedra.z = -300; pedra.place();
     dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = x0 + k * SAI; dan.y = lerp(y0, 660, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
-    if (!alive(tk)) return; dan.zAdd = 0; davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
+    if (!alive(tk)) return; dan.zAdd = 0; frente.z = -1000; frente.place(); /* fora da cova: a frente do buraco não corta mais o Daniel */ davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
     davi.flip = -1; davi.place(); camLook((rei.x + davi.x) / 2); /* rei e Daniel na tela juntos */ sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
     bubbleAt(rei, 'Daniel! Seu Deus salvou você!', 2400); await VOICE.lineWait('Daniel! Seu Deus salvou você!'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; davi.say('Deus mandou um anjo e fechou a boca dos leões!', 3200); await VOICE.lineWait('Deus mandou um anjo e fechou a boca dos leões!'); if (!alive(tk)) return;
