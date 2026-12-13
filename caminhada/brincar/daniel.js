@@ -242,7 +242,7 @@ async function sceneManha(tk) {
   pedra.onDrop = async (it, pt) => {
     if (fase !== 'pedra') return;
     if (Math.abs(it.x - HX) < 280) { it.x = HX; it.y = 690; it.place(); SFX.play('pedra'); return; }
-    it.drag = false; it.el.classList.remove('glow'); it.y = clamp(it.y, 640, 700); if (it.x < HX && it.x > 520) it.x = 520; if (it.x > HX) it.x = WW - 95; it.z = -300; /* pedra vai pro canto e fica ATRÁS dos personagens (o Daniel sai da cova pra direita) */ it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
+    it.drag = false; it.el.classList.remove('glow'); it.y = 622; if (it.x < HX && it.x > 520) it.x = 520; if (it.x > HX) it.x = WW - 95; it.z = -300; /* física: atrás dos personagens = base mais ALTA na tela (mais longe), senão quem está na frente parece flutuar */ /* pedra vai pro canto e fica ATRÁS dos personagens (o Daniel sai da cova pra direita) */ it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
     fase = 'falando'; arrowTo = null; hop(rei); bubbleAt(rei, 'Daniel! Você está aí?', 2400); await VOICE.lineWait('Daniel! Você está aí?'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; bubbleAt({ x: HX, y: HY - 10, h: 0 }, 'Estou aqui, rei!', 2200); await VOICE.lineWait('Estou aqui, rei!'); if (!alive(tk)) return; fase = 'puxar';
     // o Daniel aparece lá no fundo agarrado na corda; cada toque ele sobe um pouco, trocando as mãos
@@ -261,9 +261,10 @@ async function sceneManha(tk) {
   }
   async function saiu() {
     fase = 'saiu'; count(''); corda.remove(); const x0 = dan.x, y0 = dan.y - pesCorda(dan), SAI = 300; // sai pro lado DIREITO, longe do rei
-    if (Math.abs(pedra.x - (HX + SAI)) < 260) { pedra.x = WW - 95; pedra.place(); } pedra.z = -300; pedra.place();
+    if (Math.abs(pedra.x - (HX + SAI)) < 260) pedra.x = WW - 95; pedra.y = Math.min(pedra.y, 622); pedra.z = -300; pedra.place();
+    const xF = pedra.x > HX ? Math.min(x0 + SAI, pedra.x - pedra.w / 2 - 70) : x0 + SAI; /* pousa no chão AO LADO da pedra, nunca na frente dela */
     dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = x0 + k * SAI; dan.y = lerp(y0, 660, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = lerp(x0, xF, k); dan.y = lerp(y0, 685, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     if (!alive(tk)) return; dan.zAdd = 0; frente.z = -1000; frente.place(); /* fora da cova: a frente do buraco não corta mais o Daniel */ davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
     davi.flip = -1; davi.place(); camLook((rei.x + davi.x) / 2); /* rei e Daniel na tela juntos */ sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
     bubbleAt(rei, 'Daniel! Seu Deus salvou você!', 2400); await VOICE.lineWait('Daniel! Seu Deus salvou você!'); if (!alive(tk)) return;
