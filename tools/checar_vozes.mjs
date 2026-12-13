@@ -29,9 +29,12 @@ async function transcreve(arq) {
   return 'ERRO sem resposta';
 }
 const F = JSON.parse(fs.readFileSync(path.join(OUT, 'falas.json'), 'utf8')), SO = process.argv.slice(2);
+// SO_NOVAS=1: confere só os mp3 que ainda não estão no checar_vozes.json e junta o resultado com o que já estava lá
+const ANT = process.env.SO_NOVAS && fs.existsSync('tools/checar_vozes.json') ? JSON.parse(fs.readFileSync('tools/checar_vozes.json', 'utf8')) : [], JA = new Set(ANT.map(r => r.arq));
 const res = [];
 for (const [texto, arq] of Object.entries(F)) {
   if (SO.length && !SO.some(p => arq.startsWith(p))) continue;
+  if (JA.has(arq)) continue;
   const ouvido = await transcreve(path.join(OUT, arq)), p = parecido(texto, ouvido);
   const lixo = /voz narrativ|narrador de um|voce e (o|a|um|uma) |estilo|transcript|desenho animado|criancas pequenas/i.test(norm(ouvido).join(' ')) && !/desenho|criancas/.test(norm(texto).join(' '));
   const ok = p >= .8 && !lixo;
@@ -39,5 +42,5 @@ for (const [texto, arq] of Object.entries(F)) {
   console.log((ok ? 'ok  ' : 'RUIM') + ' ' + arq.padEnd(16) + ' ' + p.toFixed(2) + (lixo ? ' LIXO' : '') + (ok ? '' : '\n   esperado: ' + texto + '\n   ouvido:   ' + ouvido));
   await dorme(4500);
 }
-fs.writeFileSync('tools/checar_vozes.json', JSON.stringify(res, null, 1));
+fs.writeFileSync('tools/checar_vozes.json', JSON.stringify([...ANT, ...res], null, 1));
 console.log(`\n${res.filter(r => !r.ok).length} de ${res.length} falas com problema (detalhes em tools/checar_vozes.json)`);

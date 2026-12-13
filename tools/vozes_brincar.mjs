@@ -107,6 +107,8 @@ const ELENCO = {
     falas: ["Não tem lugar! Está tudo cheio!","Aqui também não tem lugar!","Quarto não tem... mas tem o meu estábulo! Lá é quentinho.","Eu cuido das ovelhas!","Que noite bonita!","Vamos ver o bebê!","Que alegria!","Vamos depressa!","Que luz é essa?","Vamos a Belém ver o bebê!","É ele! O bebê na manjedoura!","Viemos de longe!","Seguimos a estrela!","Viemos adorar o rei!","Que menino lindo!","Ouro para o rei!","Incenso para adorar a Deus!","Mirra, um perfume especial!","Sinto muito, aqui também não tem lugar."] },
   moradora: { voz:"Aoede", estilo: "Você é uma moradora de Belém num desenho animado infantil, em português do Brasil. Moça gentil, com pena de não ter lugar, voz suave e um pouco triste. Falando com crianças pequenas.",
     falas: ["Desculpe... não tem lugar! Está tudo cheio!"] },
+  minha: { voz:"Sulafat", estilo: "Você é o narrador de um jogo infantil em português do Brasil, onde a criança cria o seu próprio mundo e a sua família. Voz calorosa, alegre e carinhosa, convidando a criança a brincar; instruções claras e animadas. Nada robótico, nada monótono.",
+    falas: ["Este é o meu mundo! Escolha um lugar para brincar.","Vamos criar um personagem! Escolha quem é, e monte do seu jeito.","Pronto! Os móveis ficaram no lugar.","Modo móveis: arraste e arrume a casa do seu jeito!","Toque em criar personagem para fazer a sua família!"] }, // modo Minha História (13/12/2026)
   saul: {
     voz: 'Orus',
     estilo: 'Você é o rei Saul num desenho animado infantil, em português do Brasil. Voz de rei adulto, firme e generosa, um pouco preocupada.',
