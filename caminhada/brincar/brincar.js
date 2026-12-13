@@ -247,7 +247,7 @@ class Puppet {
     // área de toque
     const T = P.torso; this.hitEl = div('hit', this.el); this.el.insertBefore(this.hitEl, this.body); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
     // pose pronta (imagem inteira) para gestos grandes; esconde as peças enquanto aparece
-    this.sprite = div('part pose', this.el); this.sprite.style.display = 'none'; this.posing = null;
+    this.sprite = div('part pose', this.el); this.sprite.style.display = 'none'; this.sprite.style.zIndex = -1; /* desenho inteiro fica atrás dos enfeites (bolsa, capacete) */ this.posing = null;
     this.action = null; this.walk = null; this.mods = {}; this.t0 = performance.now() / 1000 + Math.random() * 5;
     PUPS.push(this); this.place();
   }
@@ -255,17 +255,19 @@ class Puppet {
   place() {
     const r = this.rig, s = this.s;
     this.el.style.left = (this.x - r.root[0]) + 'px'; this.el.style.top = (this.y - r.root[1]) + 'px';
-    this.el.style.transform = `translateY(${-this.jump - (this.lift || 0)}px) scale(${s * this.flip},${s}) rotate(${(this.posing ? 0 : this.rootRot) * this.flip}deg)`;
+    this.el.style.transform = `translateY(${-this.jump - (this.lift || 0)}px) scale(${s * this.flip},${s}) rotate(${(this.posing && this.posing !== this.poseParado ? 0 : this.rootRot) * this.flip}deg)`;
     this.el.style.zIndex = Math.round(this.y) + this.zAdd;
   }
   setPose(name, semPop) {
     const P = POSES[this.name] && POSES[this.name][name];
     if (this.walkOn) this.walkSprite(false);
     this.paradoShow(false);
-    if (!P) { this.posing = null; this.sprite.style.display = 'none'; this.body.style.visibility = ''; return; }
+    if (!P) { this.posing = null; this.sprite.style.display = 'none'; if (this.spriteFrente) this.spriteFrente.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
     Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
     this.body.style.visibility = 'hidden'; this.place();
+    // 'frente': pedaço do desenho (ex.: mão fechada no cabo da espada) por cima dos enfeites (couraça), que senão tampavam a mão
+    if (P.frente) { const f = this.spriteFrente || (this.spriteFrente = div('part pose', this.el)); Object.assign(f.style, { display: 'block', zIndex: 10, backgroundImage: `url(${IMG}${P.frente}?v=${P.v || 5})`, width: P.w + 'px', height: P.h + 'px', left: this.sprite.style.left, top: this.sprite.style.top }); } else if (this.spriteFrente) this.spriteFrente.style.display = 'none';
     this.sprite.classList.remove('popin'); if (!semPop) { void this.sprite.offsetWidth; this.sprite.classList.add('popin'); }
   }
   poseFrame(i) { const P = POSES[this.name] && POSES[this.name][this.posing]; if (P && P.frames) this.sprite.style.backgroundPosition = (-(i % P.frames) * P.w) + 'px 0'; }
@@ -274,7 +276,7 @@ class Puppet {
   play(fn, ms) { return new Promise(res => { if (this.action) this.action.res(); this.action = { fn, ms, t0: performance.now(), res }; }); }
   // GESTOS com desenho pronto do Gemini (poses.json 'gestos': 0 parado, 1-2 tchau, 3 comemora) no lugar de girar o braço recortado
   // (o braço recortado girado ficava "cortado"/sumia atrás do corpo). Sem a folha, segurando algo ou andando: só um pulinho.
-  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !GESTOS_FORA.has(this.name) && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this); }
+  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !GESTOS_FORA.has(this.name) && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this && !it.enfeite); }
   gesto(frameFn, ms, fn) {
     if (!this.podeGesto()) return this.play((k, t) => (fn ? fn(k, t) : { jump: Math.abs(Math.sin(k * Math.PI * 2)) * 14 }), Math.min(ms, 900));
     const tok = this.gestoTok = (this.gestoTok || 0) + 1;
@@ -349,13 +351,13 @@ class Puppet {
   // parado de verdade? (nada na mão, sem ação, sem pose, sem andar, sem ajuste de braço)
   paradoOk() {
     const G = POSES[this.name] && POSES[this.name].gestos; if (!G || !this.paradoReady || this.noIdle || this.posing || this.walk || this.walkOn || this.held || this.actionArms) return null;
-    for (const k in this.mods) if (this.mods[k] != null) return null;
-    if (ITEMS.some(it => it.home && it.home.pup === this)) return null;
+    for (const k in this.mods) if (this.mods[k] != null && !SO_CORPO.has(k)) return null; // balançar o corpo inteiro (rootRot) não tira o desenho parado
+    if (ITEMS.some(it => it.home && it.home.pup === this && !it.enfeite)) return null; // enfeite (bolsa na cintura, capacete...) fica por cima do desenho
     return G;
   }
   paradoShow(on) {
     if (on && !this.paradoEl) {
-      const G = POSES[this.name].gestos, r = this.rig, E = EYES_PARADO[this.name], e = this.paradoEl = div('part parado', this.el);
+      const G = POSES[this.name].gestos, r = this.rig, E = EYES_PARADO[this.name], e = this.paradoEl = div('part parado', this.el); e.style.zIndex = -1;
       Object.assign(e.style, { display: 'none', left: (r.root[0] - G.ax) + 'px', top: (r.root[1] - G.ay) + 'px', width: G.w + 'px', height: G.h + 'px', backgroundImage: `url(${IMG}${G.src}?v=${G.v || 5})`, backgroundSize: (G.w * G.frames) + 'px ' + G.h + 'px', backgroundPosition: '0 0', transformOrigin: `${G.ax}px ${G.ay}px` });
       this.paradoLids = E ? E.pts.map(([ex, ey]) => { const l = div('lid', e); Object.assign(l.style, { left: (ex - E.rx) + 'px', top: (ey - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; }) : [];
       this.lidState = null;
@@ -529,12 +531,12 @@ class Item {
   attach(pup, part, lx, ly, lw, lh, rot = 0, origin = '50% 0') {
     this.home = { pup, part, lx, ly, lw, lh, rot }; const pe = pup.parts[part];
     pe.appendChild(this.el);
-    Object.assign(this.el.style, { left: (lx - lw / 2) + 'px', top: ly + 'px', width: lw + 'px', height: lh + 'px', zIndex: 5, transformOrigin: origin, transform: `rotate(${rot}deg)` });
+    Object.assign(this.el.style, { left: (lx - lw / 2) + 'px', top: ly + 'px', width: lw + 'px', height: lh + 'px', zIndex: 5, transformOrigin: origin, transform: `rotate(${rot}deg)`, visibility: this.enfeite ? 'visible' : '' });
   }
   // volta pro palco no mesmo lugar onde está na tela
   detach() {
     const r = this.el.getBoundingClientRect(), b = toStage(r.left + r.width / 2, r.bottom);
-    this.home = null; this.el.style.transform = ''; layer.appendChild(this.el);
+    this.home = null; this.el.style.transform = ''; this.el.style.visibility = ''; layer.appendChild(this.el);
     this.x = b.x; this.y = Math.min(H - 4, b.y); this.place();
   }
   async fallTo(y, ms = 450) {
@@ -767,7 +769,7 @@ async function scenePasto(tk) {
   await mission('As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.');
   async function finish() {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
-    SFX.play('win'); davi.posePlay('comemora', 1800, cheerJump);
+    SFX.play('win'); davi.posePlay(davi.poseParado === 'cajadoParado' ? 'cajadoParado' : 'comemora', 1800, cheerJump); // comemora pulando COM o cajado na mão (o desenho de braços pra cima não tem cajado)
     await mission('Muito bem! As ovelhas estão seguras. Toque na harpa para o Davi cantar!');
     if (!alive(tk)) return; harp.x = davi.x - 140; harp.y = davi.y; harp.place(); harp.el.classList.add('glow'); showNext(() => goScene(1));
   }
@@ -777,7 +779,7 @@ async function scenePasto(tk) {
 async function sceneTenda(tk) {
   ground = { top: 600, bottom: 700 };
   const saul = new Item(IMG + 'obj_saul.webp', { x: 1330, y: 672, ...sized('saul', 330), drag: false, onTap: () => { SFX.play('pop'); bubbleAt(saul, 'Use a minha armadura!'); VOICE.line('Use a minha armadura!'); } });
-  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 930, y: 630, ...sized('soldadoisrael', 300), drag: false, z: -50 });
+  const guard = new Item(IMG + 'obj_soldadoisrael.webp', { x: 640, y: 630, ...sized('soldadoisrael', 300), drag: false, z: -50 });
   makeDavi(260, 680, 270);
   const worn = new Set(); let phase = 'walk';
   const pieces = {
@@ -788,9 +790,10 @@ async function sceneTenda(tk) {
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
   const wear = {
-    capacete: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 167 - hd.x, -133, 236, 432, 0); davi.parts.head.style.backgroundImage = 'url(' + IMG + 'davi_head_capacete.webp?v=4)'; }, // cabeça sem o cabelo que escapava (brincar_imgtool/cabeca_capacete.js — mesma posição) // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
-    couraca: it => { it.el.style.backgroundImage = 'url(' + IMG + 'obj_couraca_vestida.webp?v=1)'; it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0); it.el.style.zIndex = 1; }, // abaixo da cabeça/capacete (z 2) // gola vazada (brincar_imgtool/capacete_vazado.js couraca)
-    espada: it => { it.attach(davi, 'torso', 200 - to.x, 405 - to.y - 248 * .86, 46, 248, 166, '50% 86%'); it.el.style.zIndex = 3; }, // na cintura, presa no cinto (antes ficava solta embaixo da mão aberta)
+    capacete: it => { it.enfeite = true; it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 167 - hd.x, -147, 252, 461, 0); davi.parts.head.style.backgroundImage = 'url(' + IMG + 'davi_head_capacete.webp?v=4)'; }, // cabeça sem o cabelo que escapava (brincar_imgtool/cabeca_capacete.js — mesma posição) // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
+    couraca: it => { it.enfeite = true; it.el.style.backgroundImage = 'url(' + IMG + 'obj_couraca_vestida.webp?v=1)'; it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0); it.el.style.zIndex = 1; }, // abaixo da cabeça/capacete (z 2) // gola vazada (brincar_imgtool/capacete_vazado.js couraca)
+    espada: it => { it.attach(davi, 'torso', 200 - to.x, 405 - to.y - 248 * .86, 46, 248, 166, '50% 86%'); it.el.style.zIndex = 3;
+      if (POSES.davi && POSES.davi.espadaParado) { const E = POSES.davi.espadaParado; it.enfeite = true; it.attach(davi, 'torso', R.root[0] - E.ax + 202 - to.x, R.root[1] - E.ay + 225 - to.y, 44, 320, 0); it.el.style.opacity = 0; davi.poseParado = 'espadaParado'; } },  /* invisível em cima da espada desenhada: tocar nela tira a espada */ // desenho do Gemini: mão FECHADA no cabo, ponta da espada no chão (pesada demais) // na cintura, presa no cinto (antes ficava solta embaixo da mão aberta)
   };
   for (const [n, it] of Object.entries(pieces)) {
     it.drag = false;
@@ -803,14 +806,15 @@ async function sceneTenda(tk) {
     };
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
-      it.detach(); if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
+      if (n === 'espada' && davi.poseParado === 'espadaParado') { davi.poseParado = null; davi.setPose(null, true); }
+      it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
-  davi.onTap = () => { if (phase === 'remove') return; SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.tchau(1500); };
+  davi.onTap = () => { if (phase === 'remove') { if (pieces.espada.home && davi.poseParado === 'espadaParado') pieces.espada.onTap(); return; } SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.tchau(1500); };
   async function heavy() {
     phase = 'heavy'; davi.walkSpeed = 0; davi.walk = null;
-    davi.mods.rootRot = t => Math.sin(t * 2.6) * 6; davi.mods.legL = t => Math.sin(t * 2.6) * 6; davi.mods.legR = t => Math.sin(t * 2.6) * 6; davi.mods.upperL = 10; davi.mods.upperR = -10;
+    davi.mods.rootRot = t => Math.sin(t * 2.6) * 5; // cambaleia inteiro (o desenho com mãos naturais continua)
     await wait(600); if (!alive(tk)) return;
     await narrate('Ih! A armadura ficou grande e pesada demais! O Davi nem conseguia andar.');
     if (!alive(tk)) return;
@@ -839,7 +843,7 @@ async function sceneRiacho(tk) {
   ground = { top: 615, bottom: 700 };
   makeDavi(220, 670, 270);
   const bag = new Item(IMG + 'obj_bolsa.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  const R = RIGS.davi, to = R.parts.torso; bag.attach(davi, 'torso', 14, 120, 92, 134, 8);
+  const R = RIGS.davi, to = R.parts.torso; bag.enfeite = true; bag.attach(davi, 'torso', 66, 128, 78, 114, 4); // amarrada no cinto, por cima do desenho de mãos naturais
   let got = 0, done = false;
   const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
   const stones = spots.map(([x, y, k]) => {
@@ -959,7 +963,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=29').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=30').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

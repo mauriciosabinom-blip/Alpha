@@ -196,6 +196,16 @@
    "ax": 118,
    "ay": 549,
    "frames": 6
+  },
+  "espadaParado": {
+   "src": "davi_pose_espadaParado.webp",
+   "w": 234,
+   "h": 548,
+   "ax": 116,
+   "ay": 547,
+   "frames": 1,
+   "v": 71115,
+   "frente": "davi_pose_espadaParado_frente.webp"
   }
  },
  "noe": {
