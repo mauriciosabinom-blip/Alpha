@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 9);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 10);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -84,14 +84,16 @@
   // ---------- carregar ----------
   let J = null; const IMG = {};
   const imagem = n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'img/mhr/' + n + '.webp' + V; });
-  // MANEQUIM (sistema novo, 12/12/2026 noite): corpo e roupas desenhados pelo Gemini sobre UM manequim, frente e perfil na mesma escala
-  let MM = null; const MHM_PECAS = ['f_base', 'm1_moletom', 'm1_shorts', 'm1_tenis', 'p_tronco_base', 'p_tronco_moletom', 'p_tronco_shorts', 'p_perna_base', 'p_perna_shorts', 'p_perna_tenis', 'm4_base', 'm4_moletom'];
+  // MANEQUIM (13/12/2026): corpo e TODAS as roupas desenhados pelo Gemini sobre UM manequim (frente, perfil, sentado na mesma escala)
+  // — brincar_imgtool/mhm2.js gera img/mhm/. Idades = o mesmo desenho com tronco/pernas/largura proporcionais (IDADE).
+  let MM = null;
   const imgMM = n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'img/mhm/' + n + '.webp' + V; });
   const pronto = Promise.all([fetch('img/mhr/mhr.json' + V).then(r => r.json()).then(async j => { J = j.P;
     const nomes = Object.keys(J).filter(k => k[0] !== '_'); const ims = await Promise.all(nomes.map(imagem)); nomes.forEach((n, i) => IMG[n] = ims[i]); }),
-    fetch('img/mhm/mhm.json' + V).then(r => r.json()).then(async j => { const ims = await Promise.all(MHM_PECAS.map(imgMM)); MHM_PECAS.forEach((n, i) => IMG['mm_' + n] = ims[i]); MM = j; }).catch(() => {})]).then(() => true);
-  // por enquanto (piloto): criança de moletom + short + tênis
-  const usaMM = c => MM && c.idade === 'crianca' && c.blusa === 'moletom' && c.baixo === 'shorts' && ['tenis', 'descalco'].includes(c.sapato);
+    fetch('img/mhm/mhm.json' + V).then(r => r.json()).then(async j => { const roupa = [...j.blusas, ...j.baixos, ...j.sapatos];
+      const nomes = ['f_base', 'fs_base', 's_base', 'b_base', 'f_ureg', 'f_usho', 'fs_ureg', 's_usho', ...roupa.map(n => 'f_' + n), ...j.blusas.map(n => 'fs_' + n), ...[...j.baixos, ...j.sapatos, 'vestido', 'tunica'].map(n => 's_' + n), ...Object.keys(j.pecas)];
+      const ims = await Promise.all(nomes.map(imgMM)); nomes.forEach((n, i) => IMG['mm_' + n] = ims[i]); MM = j; }).catch(() => {})]).then(() => true);
+  const usaMM = c => !!MM;
 
   // ---------- recolorir ----------
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -136,6 +138,10 @@
     const yN = K.topo * cab * 1.32 + 10; // pescoço (sobra em cima para cabelo alto)
     const yC = yN + (T.cint[1] - T.pesc[1]) * tr;
     const yP = yC + (B.pe[1] - B.cint[1]) * pe;
+    if (MM) { // manequim: queixo -> cintura (tronco) e cintura -> pé (pernas) na escala do rosto
+      const mf = MM.frente, g = K.topo * cab / J._rosto.H / mf.kRosto, yQ = yN - K.chin * cab + 10, yW = yQ + (mf.cintura - mf.queixo[1]) * g * tr, yPn = yW + (mf.pe - mf.cintura) * g * pe;
+      return { I, tr, pe, lx, cab, T, B, yN, yC: yW, yP: yPn, H: yPn + 6, alt: I.alt * fa, g, yQ, yW };
+    }
     return { I, tr, pe, lx, cab, T, B, yN, yC, yP, H: yP + 6, alt: I.alt * fa };
   }
 
@@ -242,44 +248,65 @@
     cabP(gCabP, 'hp_');
     const brC = braco(false);
 
-    // ======================= MANEQUIM (sistema novo: corpo + roupas na mesma escala, frente e perfil) =======================
-    const A = { PF, cor, peC, peL, brC, brL, gCabP, fechP, FN: null };
+    // ======================= MANEQUIM (corpo + roupas do mesmo desenho: frente, sentado e perfil) =======================
+    const A = { PF, cor, peC, peL, brC, brL, gCabP, fechP, FN: null, FS: null };
+    let fracMM = null, desceMM = 0;
     if (usaMM(c)) {
-      const mf = MM.frente, mp = MM.perfil, q1 = MM.fig[0], q3 = MM.fig[2], tenis = c.sapato === 'tenis';
-      const g = kH / mf.kRosto; // px do manequim -> px do jogo (mesma escala do rosto)
-      const sy = y => queixo[1] + (y - (q1.y0 + mf.queixo[1])) * g; // y da folha do Gemini -> y do jogo (frente e perfil no mesmo chão)
-      const RG = { base: { pele }, moletom: { azul: corB, pele }, shorts: { azul: corP, pele }, tenis: { azul: corS, pele } }, rg = n => RG[n.split('_').pop()];
-      // ---- FRENTE: manequim com pescoço de verdade + roupas por cima + rosto inteiro
-      const FN = div(raiz); A.FN = FN; FN.style.display = 'none';
-      if (c.cabelo !== 'careca') cabelo(FN, 'ht_', c.cabelo);
-      const fx = cx - mf.queixo[0] * g, fy = sy(q1.y0);
-      for (const n of ['f_base', 'm1_shorts', tenis && 'm1_tenis', 'm1_moletom'].filter(Boolean)) poe(FN, 'mm_' + n, fx, fy, g, g, rg(n));
-      poe(FN, rn, queixo[0], queixo[1], kH, kH, { pele }, R.queixo);
-      fech.push(palpebra(FN, R.oe0 && PR(R.oe0), R.oe1 && PR(R.oe1)), palpebra(FN, R.od0 && PR(R.od0), R.od1 && PR(R.od1)));
-      if (c.barba && c.barba !== 'nenhuma') cabelo(FN, 'bb_', c.barba);
-      if (c.cabelo !== 'careca') cabelo(FN, 'h_', c.cabelo);
-      // ---- PERFIL: tronco, perna e braço recortados do MESMO desenho (juntas nos lugares medidos)
+      const mf = MM.frente, mp = MM.perfil, q1 = MM.fig[0], q3 = MM.fig[2], g = E.g;
+      const gx = g * E.lx, gT = g * E.tr, gP = g * E.pe, qY = queixo[1], yW = E.yW;
+      const sap = c.sapato && c.sapato !== 'descalco' ? c.sapato : null, bl = c.blusa, bx = c.baixo;
+      const RG = n => n === 'base' ? { pele } : MM.blusas.includes(n) ? { azul: corB, pele } : MM.baixos.includes(n) ? { azul: corP, pele } : { azul: corS, pele };
+      // fatia horizontal de uma peça (linhas y0..y1 do quadro) em (left, top) com escala kx/ky
+      const fatia = (pai, nome, regras, y0, y1, left, top, kx, ky) => { const src = pinta(nome, regras); if (!src) return null; const h = Math.min(y1, src.height) - y0; if (h <= 0) return null;
+        const cv = document.createElement('canvas'); cv.width = src.width; cv.height = h; cv.getContext('2d').drawImage(src, 0, -y0);
+        Object.assign(cv.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: src.width * kx + 'px', height: h * ky + 0.6 + 'px', pointerEvents: 'none' }); pai.appendChild(cv); return cv; };
+      // peça do quadro da FRENTE: acima da cintura escala do tronco, abaixo escala das pernas
+      const frente = (pai, n, pref, rx) => { const nome = 'mm_' + pref + n, xL = cx - mf.cx * gx; rx = rx || RG(n);
+        fatia(pai, nome, rx, 0, mf.cintura, xL, qY - mf.queixo[1] * gT, gx, gT); fatia(pai, nome, rx, mf.cintura, 9999, xL, yW, gx, gP); };
+      const iReg = bl !== 'colete' && RG(bl), iSho = RG(bx); // regata/short do manequim pintados com a cor da roupa de cima / de baixo
+      const cabeca = pai => { if (c.cabelo !== 'careca') cabelo(pai, 'ht_', c.cabelo); return pai; };
+      const rosto = pai => { poe(pai, rn, queixo[0], queixo[1], kH, kH, { pele }, R.queixo);
+        fech.push(palpebra(pai, R.oe0 && PR(R.oe0), R.oe1 && PR(R.oe1)), palpebra(pai, R.od0 && PR(R.od0), R.od1 && PR(R.od1)));
+        if (c.barba && c.barba !== 'nenhuma') cabelo(pai, 'bb_', c.barba); if (c.cabelo !== 'careca') cabelo(pai, 'h_', c.cabelo); };
+      // ---- FRENTE em pé
+      const FN = cabeca(div(raiz)); A.FN = FN; FN.style.display = 'none';
+      frente(FN, 'base', 'f_'); if (iReg) frente(FN, 'ureg', 'f_', iReg); frente(FN, 'usho', 'f_', iSho);
+      for (const [n, p] of [[sap, 'f_'], [bx, 'f_'], [bl, 'f_']]) if (n) frente(FN, n, p);
+      rosto(FN);
+      // ---- FRENTE sentado: pernas dobradas desenhadas sentadas + parte de cima da frente
+      const FS = cabeca(div(raiz)); A.FS = FS; FS.style.display = 'none';
+      frente(FS, 'base', 's_'); frente(FS, 'usho', 's_', iSho);
+      for (const [n, p, rx] of [[sap, 's_'], [bx, 's_'], ['base', 'fs_'], [iReg && 'ureg', 'fs_', iReg], [bl, 'fs_'], [['vestido', 'tunica'].includes(bl) && bl, 's_']]) if (n) frente(FS, n, p, rx);
+      rosto(FS);
+      const fimS = yW + (MM.sentado.pe - mf.cintura) * gP; desceMM = E.yP - fimS; fracMM = (fimS - yW) / E.H;
+      // ---- PERFIL: tronco, perna e braço recortados do MESMO desenho (juntas medidas)
       const PN = div(raiz); PN.style.display = 'none'; const corN = div(PN); A.PF = PN; A.cor = corN;
-      const x3 = cx - mp.quadril[0] * g, y3 = sy(q3.y0), Q = (x, y) => [x3 + x * g, y3 + y * g];
-      const kc = g * mp.kRosto, [nX, nY] = Q(...mp.nariz), PQ = (ax, ay) => [nX + (ax - RP.nariz[0]) * kc, nY + (ay - RP.nariz[1]) * kc];
+      const yNeck = qY + ((q3.y0 + mp.corteCab) - (q1.y0 + mf.queixo[1])) * g, yHip = yNeck + (mp.quadril[1] - mp.corteCab) * gT;
+      const dyP = (yW + (mf.pe - mf.cintura) * gP) - (yHip + (mp.pe - mp.quadril[1]) * gP); // perfil pisa no mesmo chão da frente
+      corN.style.top = dyP + 'px';
+      const X = x => cx + (x - mp.quadril[0]) * gx;
+      const tronco = (pai, n, rx) => { const nome = 'mm_p_tronco_' + n; if (!IMG[nome]) return; rx = rx || RG(n); fatia(pai, nome, rx, 0, mp.quadril[1], X(0), yNeck - mp.corteCab * gT, gx, gT); fatia(pai, nome, rx, mp.quadril[1], 9999, X(0), yHip, gx, gP); };
+      const kc = g * mp.kRosto, nX = X(mp.nariz[0]), nY = yNeck + (mp.nariz[1] - mp.corteCab) * g, PQ = (ax, ay) => [nX + (ax - RP.nariz[0]) * kc, nY + (ay - RP.nariz[1]) * kc];
       const [ax0, ay0] = PQ(...(RP.narizP || RP.nariz));
       const cabN = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const k = kc * (h.esc || 1); return poe(pai, pref + nome, ax0, ay0, k, k, { cabelo: corC }, h.nariz); };
       const memb = (x, y) => { const m = div(corN); m.style.left = x + 'px'; m.style.top = y + 'px'; return m; };
-      const [hx, hy] = Q(...mp.quadril), [ox, oy] = Q(...mp.ombro);
-      const pernaN = (longe, dx) => { const m = memb(hx + dx * g, hy);
-        for (const n of ['p_perna_base', 'p_perna_shorts', tenis && 'p_perna_tenis'].filter(Boolean)) { const cv = poe(m, 'mm_' + n, -mp.quadril[0] * g, -mp.quadril[1] * g, g, g, rg(n)); if (longe) sombra(cv); } return m; };
-      const bracoN = (longe, dx) => { const m = memb(ox + dx * g, oy - 5 * g);
-        for (const n of ['m4_base', 'm4_moletom']) { const cv = poe(m, 'mm_' + n, 0, 0, g * 1.07, g * 1.07, rg(n), mp.bracoPivo); if (longe) sombra(cv); } return m; };
-      const gT = div(corN); cabN(gT, 'hpt_');
+      const pernaN = (longe, dx) => { const m = memb(X(mp.quadril[0]) + dx * gx, yHip);
+        for (const n of ['base', bx, sap]) { if (!n || !IMG['mm_p_perna_' + n]) continue; const cv = poe(m, 'mm_p_perna_' + n, -mp.quadril[0] * gx, -mp.quadril[1] * gP, gx, gP, RG(n)); if (longe) sombra(cv); } return m; };
+      const bracoN = (longe, dx) => { const m = memb(X(mp.ombro[0]) + dx * gx, yNeck + (mp.ombro[1] - mp.corteCab - 5) * gT);
+        for (const n of ['base', bl]) { const cv = poe(m, 'mm_b_' + n, 0, 0, gx * 1.07, gT * 1.07, RG(n), mp.bracoPivo); if (longe) sombra(cv); } return m; };
+      const gT2 = div(corN); cabN(gT2, 'hpt_');
       A.brL = bracoN(true, 14); A.peL = pernaN(true, 10); A.peC = pernaN(false, 0);
-      for (const n of ['p_tronco_base', 'p_tronco_shorts', 'p_tronco_moletom']) poe(corN, 'mm_' + n, x3, y3, g, g, rg(n));
-      const gH = div(corN); gH.style.transformOrigin = `${cx}px ${Q(0, mp.ombro[1])[1]}px`; A.gCabP = gH;
+      const qq = ['calca', 'legging', 'bermuda'].includes(bx) ? '_q' : ''; // perna comprida: o quadril fica com a perna (sem degrau ao andar)
+      tronco(corN, 'base' + qq, RG('base')); if (iReg) tronco(corN, 'ureg', iReg); tronco(corN, 'usho' + qq, iSho);
+      const gH = div(corN); gH.style.transformOrigin = `${cx}px ${yNeck}px`; A.gCabP = gH; // cabeça antes da roupa: a gola cobre a base do pescoço
       const [tx, ty] = PQ(0, 0); poe(gH, rpn, tx, ty, kc, kc, { pele });
       A.fechP = RP.o0 ? palpebra(gH, PQ(...RP.o0), PQ(...RP.o1)) : null;
       if (c.barba && c.barba !== 'nenhuma') cabN(gH, 'bp_', c.barba);
-      cabN(gH, 'hp_');
+      const gR = div(corN); for (const n of [bx, bl]) if (n) tronco(gR, n);
+      const gHc = div(corN); gHc.style.transformOrigin = gH.style.transformOrigin; A.gCabP2 = gHc; cabN(gHc, 'hp_'); // cabelo por cima da roupa (cabelo comprido cai nas costas)
       A.brC = bracoN(false, 0);
     }
+
 
     // ======================= ANIMAÇÃO =======================
     const st = { modo: 'parado', fase: Math.random() * 6, dir: 1, prox: performance.now() + 1500 + Math.random() * 2000, pisca: 0 };
@@ -287,8 +314,8 @@
     function quadro(now, dt) {
       const m = st.modo; st.fase += dt * (m === 'anda' ? 7.5 : m === 'pega' ? 5 : 1.6); const f = st.fase;
       const v = m === 'anda' ? 'perfil' : 'frente';
-      const sent = m === 'senta', vN = A.FN && !sent ? v + 'N' : v; // sentado ainda usa as pernas dobradas do sistema antigo
-      if (vN !== vista) { vista = vN; F.style.display = vN === 'frente' ? '' : 'none'; if (A.FN) A.FN.style.display = vN === 'frenteN' ? '' : 'none'; PF.style.display = A.PF.style.display = 'none'; if (v === 'perfil') A.PF.style.display = ''; }
+      const sent = m === 'senta', vN = A.FN && v === 'frente' ? (sent ? 'sentaN' : 'frenteN') : v;
+      if (vN !== vista) { vista = vN; F.style.display = vN === 'frente' ? '' : 'none'; if (A.FN) { A.FN.style.display = vN === 'frenteN' ? '' : 'none'; A.FS.style.display = vN === 'sentaN' ? '' : 'none'; } PF.style.display = A.PF.style.display = 'none'; if (v === 'perfil') A.PF.style.display = ''; }
       if (now > st.prox) { st.pisca = now; st.prox = now + 2200 + Math.random() * 3200; }
       const fechado = st.pisca && now - st.pisca < 140;
       fech.forEach(o => o && (o.style.visibility = fechado ? '' : 'hidden')); if (A.fechP) A.fechP.style.visibility = fechado ? '' : 'hidden';
@@ -297,9 +324,9 @@
         A.peC.style.transform = `rotate(${-s * aP}deg)`; A.peL.style.transform = `rotate(${s * aP}deg)`;
         A.brC.style.transform = `rotate(${s * 26}deg)`; A.brL.style.transform = `rotate(${-s * 26}deg)`;
         A.cor.style.transform = `translateY(${-Math.abs(Math.cos(f)) * 6}px)`;
-        A.gCabP.style.rotate = `${Math.sin(f * 2) * 1.2}deg`;
+        A.gCabP.style.rotate = `${Math.sin(f * 2) * 1.2}deg`; if (A.gCabP2) A.gCabP2.style.rotate = A.gCabP.style.rotate;
       } else {
-        if (A.FN) { A.FN.style.transformOrigin = `${cx}px ${E.yN}px`; A.FN.style.translate = `0 ${m === 'parado' ? Math.sin(f) * .8 : 0}px`; A.FN.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : '0deg'; }
+        if (A.FN) { A.FN.style.transformOrigin = `${cx}px ${E.yN}px`; A.FN.style.translate = `0 ${m === 'parado' ? Math.sin(f) * .8 : 0}px`; A.FN.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : '0deg'; A.FS.style.translate = `0 ${desceMM}px`; }
         gSent.style.display = sent ? '' : 'none'; gCorpo.style.display = sent ? 'none' : '';
         const bob = m === 'parado' ? Math.sin(f) * .8 : 0, d = sent ? desceSenta : 0;
         for (const g of [gTras, gTop, gCab]) g.style.translate = `0 ${bob + d}px`;
@@ -310,7 +337,7 @@
       const s = (el.clientHeight || 100) / E.H; raiz.style.transform = `scale(${s})` + (st.dir < 0 ? ` translateX(${W}px) scaleX(-1)` : '');
     }
     quadro(performance.now(), 0);
-    return { st, quadro, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta, proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
+    return { st, quadro, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta: fracMM ?? fracSenta, proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
   }
 
   // ---------- miniaturas para o criador ----------
