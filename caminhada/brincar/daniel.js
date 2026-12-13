@@ -24,7 +24,7 @@ function sfxDaniel() {
   if (typeof sfxArca === 'function') sfxArca();
   if (SFX.fx.rugido) return; const { tone, noise } = SFX;
   Object.assign(SFX.fx, {
-    rugido: () => { noise(0, .9, .32, 260, .8); tone(95, 0, .9, 'sawtooth', .1, 55); },
+    rugido: () => { noise(0, .9, .1, 260, .8); tone(95, 0, .9, 'sawtooth', .035, 55); },
     ronrom: () => { for (let i = 0; i < 6; i++) tone(58, i * .13, .1, 'sawtooth', .05, 50); },
     anjo: () => { tone(880, 0, .7, 'sine', .1); tone(1320, .15, .7, 'sine', .08); tone(1760, .3, .9, 'sine', .07); },
     pedra: () => { noise(0, .6, .3, 180, .6); tone(70, 0, .5, 'sine', .15, 50); },
@@ -48,10 +48,23 @@ async function oracao(ms, tk) {
   davi.setPose(null);
 }
 // janela (fechada / aberta para Jerusalém)
-const JAN_F = svgUrl(`viewBox="0 0 260 300"><rect x="8" y="8" width="244" height="284" rx="14" fill="#8a5a32" stroke="#3b2616" stroke-width="8"/><rect x="26" y="26" width="100" height="248" fill="#c8955c" stroke="#3b2616" stroke-width="6"/><rect x="134" y="26" width="100" height="248" fill="#c8955c" stroke="#3b2616" stroke-width="6"/><path stroke="#8a5a32" stroke-width="5" d="M40,70h72M40,120h72M40,170h72M40,220h72M148,70h72M148,120h72M148,170h72M148,220h72"/><circle cx="116" cy="150" r="7" fill="#ffd35c" stroke="#3b2616" stroke-width="3"/><circle cx="144" cy="150" r="7" fill="#ffd35c" stroke="#3b2616" stroke-width="3"/>`);
+const JAN_F = 'img/obj_janela_fechada.webp?v=1'; // janela fechada do Gemini (13/12/2026), mesma moldura da aberta
 const JAN_A = 'img/obj_janela_aberta.webp?v=1'; // vista de Jerusalém do Gemini (brincar_imgtool/janela_jerusalem.js), no lugar das caixinhas em SVG (10/12/2026)
 const BORDA = svgUrl(`viewBox="0 0 360 200"><path fill="#d9c28c" d="M0,40 Q180,70 360,40 L360,200 L0,200Z"/><path fill="#7d6a58" stroke="#3b2616" stroke-width="6" d="M6,30 Q180,64 354,30 L346,58 Q180,92 14,58Z"/><path fill="#9c8a76" d="M26,40 Q180,70 334,40 L332,48 Q180,78 28,48Z"/>`); // borda da frente da cova + chão por baixo (esconde o corpo do Daniel subindo)
 const CORDA = svgUrl(`viewBox="0 0 30 300"><path fill="none" stroke="#3b2616" stroke-width="14" d="M15,0 L15,300"/><path fill="none" stroke="#d8b06a" stroke-width="8" stroke-dasharray="10 6" d="M15,0 L15,300"/>`);
+// CORDA do Gemini (13/12/2026): img/obj_corda.webp (emendável) + daniel.corda (2 quadros: mãos alternando, a corda passa na mão)
+function cordaItem(pup, x, yBase) { const C = POSES.daniel.corda, s = pup.s; const c = new Item(IMG + 'obj_corda.webp?v=' + C.v, { x, y: yBase, w: C.cordaW * s, h: C.cordaH * s, drag: false, z: -400 }); c.el.style.pointerEvents = 'none'; return c; }
+const pesCorda = pup => Math.round(76 * pup.s); // do pé até o fim do quadro (a ponta da corda abaixo do pé)
+// desce (ou sobe, se yIni > yFim) pela corda, trocando as mãos; termina em pé no chão (yFim)
+async function desceCorda(pup, x, yIni, yFim, ms, tk) {
+  const C = POSES.daniel && POSES.daniel.corda; if (!C) { pup.y = yFim; pup.place(); return; }
+  pup.walk = null; pup.flip = 1; pup.x = x; pup.setPose('corda', true); const off = pesCorda(pup);
+  const corda = cordaItem(pup, x, yFim + 40), t0 = performance.now(); let q = -1;
+  while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms); pup.y = lerp(yIni, yFim + off, ease(k)); pup.place(); const nq = Math.floor(k * ms / 260) % 2; if (nq !== q) { q = nq; pup.poseFrame(q); } if (k >= 1) break; await new Promise(requestAnimationFrame); }
+  if (!alive(tk)) return; pup.setPose(null); pup.y = yFim; pup.place(); SFX.play('drop'); dust(pup.x, pup.y, 4);
+  // os soldados puxam a corda de volta lá para cima
+  corda.flyTo(x, -60, 1300, 0).then(() => corda.remove());
+}
 function tinta(cor) { const e = div('', fxl); Object.assign(e.style, { position: 'absolute', left: 0, top: 0, width: WW + 'px', height: '716px', background: cor, opacity: 0, transition: 'opacity 1.6s, background 1.6s', pointerEvents: 'none', zIndex: 4800 }); CLEANUP.push(() => e.remove()); return e; }
 
 /* ---------- 1. O PALÁCIO (Daniel trabalha bem; leva os pergaminhos ao rei) ---------- */
@@ -88,10 +101,15 @@ async function scenePalacio(tk) {
     entregando = true; davi.walk = null; await wait(250); if (!alive(tk)) return;
     davi.walkKey = null; davi.walkSprite(false); $('#mission').classList.add('off');
     // diálogo em ordem: o Daniel fala, entrega um pergaminho, o rei responde e só então vem o próximo
+    // ENTREGA (13/12/2026): desenho parado com os 3 no braço; estende um de cada vez e ele sai da mão (folha davi... daniel.entrega)
+    const E = POSES.daniel && POSES.daniel.entrega; if (E) { davi.flip = 1; davi.setPose('entrega'); davi.poseFrame(0); }
+    const maoPt = k => { const r = davi.sprite.getBoundingClientRect(), p = E.pts[k]; return toStage(r.left + r.width * p[0] / E.w, r.top + r.height * p[1] / E.h); };
     davi.say('Aqui estão, meu rei!', 2000); await VOICE.lineWait('Aqui estão, meu rei!'); if (!alive(tk)) return;
     for (let k = 0; k < 3; k++) {
-      const it = new Item(IMG + 'obj_pergaminho.webp', { x: davi.x + 40, y: davi.y - 120, ...sized('pergaminho', 64), drag: false });
-      await it.flyTo(rei.x - 70, rei.y - 150, 600, 90); it.remove(); if (!alive(tk)) return;
+      let x0 = davi.x + 40, y0 = davi.y - 120;
+      if (E) { davi.poseFrame(k + 1); await wait(650); if (!alive(tk)) return; const h = maoPt(k + 1); x0 = h.x; y0 = h.y + 30; if (k < 2) davi.poseFrame(k + 2); else davi.setPose(null); }
+      const it = new Item(IMG + 'obj_pergaminho.webp', { x: x0, y: y0, ...sized('pergaminho', 58), drag: false }); it.z = 4000; it.place();
+      await it.flyTo(rei.x - 70, rei.y - 150, 700, 50); it.remove(); if (!alive(tk)) return;
       entregues++; count(`${entregues}/3`); hop(rei); SFX.play('c' + (entregues + 1));
       const t = ['Obrigado, Daniel!', 'Muito bem!', 'Excelente trabalho!'][entregues - 1];
       bubbleAt(rei, t, 2200); await VOICE.lineWait(t); if (!alive(tk)) return; await wait(350); if (!alive(tk)) return;
@@ -119,8 +137,8 @@ async function scenePalacio(tk) {
 /* ---------- 2. A JANELA (Daniel continua orando três vezes por dia) ---------- */
 async function sceneJanela(tk) {
   sfxDaniel(); ground = { top: 600, bottom: 680 };
-  const JX = 1000, janela = new Item(JAN_F, { x: JX, y: 470, w: 230, h: 265, drag: false, z: -300 });
-  makeDaniel(380, 650); walkMax = () => WW - 260; davi.onTap = danielDiz;
+  const JX = 880, janela = new Item(JAN_F, { x: JX, y: 470, w: 230, h: 265, drag: false, z: -300 });
+  makeDaniel(560, 660); walkMax = () => WW - 260; davi.onTap = danielDiz;
   const tom = tinta('#ff9a3c'); let aberta = false, orou = 0, fase = 'intro', ocupado = false;
   janela.onTap = async () => {
     if (aberta || fase === 'intro') { SFX.play('knock'); hop(janela); return; }
@@ -165,12 +183,10 @@ async function sceneCova(tk) {
   let mansos = 0, fase = 'intro', ruge = performance.now() + 1500;
   for (const l of leoes) l.onTap = it => { if (it.manso) { SFX.play('ronrom'); hop(it); sparkle(it.x, it.y - it.h, 4); if (davi) davi.say(sorteia(['Leãozinho bonzinho!', 'Que gatinho grande!']), 1300); } else { SFX.play('rugido'); shakeIt(it); } };
   function shakeIt(it) { it.el.animate([{ translate: '0 0' }, { translate: '-6px -4px' }, { translate: '6px 0' }, { translate: '0 0' }], { duration: 380 }); }
-  TICKERS.push(now => { if (now < ruge || mansos >= 4) return; ruge = now + 2600 + Math.random() * 2600; const b = leoes.filter(l => !l.manso); if (!b.length) return; const l = sorteia(b); SFX.play('rugido'); shakeIt(l); });
+  TICKERS.push(now => { if (now < ruge || mansos >= 4) return; ruge = now + 5000 + Math.random() * 4000; const b = leoes.filter(l => !l.manso); if (!b.length) return; const l = sorteia(b); SFX.play('rugido'); shakeIt(l); });
   // Daniel desce pela corda até o chão da cova
-  const corda = new Item(CORDA, { x: CX + 40, y: 120, w: 22, h: 300, drag: false, z: -400 }); corda.el.style.pointerEvents = 'none';
   makeDaniel(CX, 250); walkMax = () => WW - 200; davi.onTap = danielDiz;
-  { const t0 = performance.now(); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 1600); davi.y = lerp(250, 650, ease(k)); corda.y = lerp(120, 520, ease(k)); corda.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); } }
-  if (!alive(tk)) return; SFX.play('drop'); dust(davi.x, davi.y, 4); corda.fallTo(-40, 600).then(() => corda.remove());
+  await desceCorda(davi, CX, 0, 650, 2400, tk); if (!alive(tk)) return;
   davi.onTap = async () => {
     if (fase !== 'orar') return danielDiz();
     fase = 'anjo'; davi.walk = null; davi.say('Senhor, eu confio em ti!', 2200); SFX.play('c3');
@@ -213,46 +229,53 @@ async function sceneCova(tk) {
 
 /* ---------- 4. DE MANHÃ (o rei tira a pedra; Daniel sai da cova sem nenhum arranhão) ---------- */
 async function sceneManha(tk) {
-  sfxDaniel(); davi = null; ground = { top: 610, bottom: 690 }; const HX = 1150, HY = 600;
+  // cenário do Gemini (13/12/2026, bg_covafora): a boca da cova é desenho do fundo, centro (1160, 588); a frente do buraco
+  // (img/obj_covafora_frente.webp, recorte do próprio fundo abaixo da borda) fica POR CIMA do Daniel lá dentro.
+  sfxDaniel(); davi = null; ground = { top: 610, bottom: 690 }; const HX = 1160, HY = 588;
   camMode = clamp(HX - W * .55, 0, WW - W);
-  const borda = new Item(BORDA, { x: HX, y: HY + 170, w: 340, h: 200, drag: false, z: 120 }); borda.el.style.pointerEvents = 'none';
-  const pedra = gente('pedrona', 230, HX, HY + 12, { drag: false, z: 200 });
+  const frente = new Item(IMG + 'obj_covafora_frente.webp?v=1', { x: 1155, y: 716, w: 630, h: 216, drag: false, z: 0 }); frente.el.style.pointerEvents = 'none';
+  const pedra = gente('pedrona', 310, HX, 680, { drag: false, z: 200 });
   const rei = gente('rei', 328, 300, 650); rei.onTap = reiDiz;
   let fase = 'intro', puxou = 0, corda = null;
   pedra.onTap = it => { SFX.play('pedra'); shakeP(it); };
   const shakeP = it => it.el.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 300 });
   pedra.onDrop = async (it, pt) => {
     if (fase !== 'pedra') return;
-    if (Math.abs(it.x - HX) < 170) { it.x = HX; it.y = HY + 10; it.place(); SFX.play('pedra'); return; }
-    it.drag = false; it.el.classList.remove('glow'); it.y = clamp(it.y, 620, 690); it.z = 0; it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
-    fase = 'puxar'; arrowTo = null; hop(rei); fala(rei, 'Daniel! Você está aí?');
-    await wait(1400); if (!alive(tk)) return; bubbleAt({ x: HX, y: HY - 10, h: 0 }, 'Estou aqui, rei!'); VOICE.line('Estou aqui, rei!');
-    corda = new Item(CORDA, { x: HX + 30, y: HY + 40, w: 26, h: 300, drag: false, z: 300 }); corda.el.classList.add('glow');
-    corda.onTap = puxa; count('0/3');
+    if (Math.abs(it.x - HX) < 280) { it.x = HX; it.y = 690; it.place(); SFX.play('pedra'); return; }
+    it.drag = false; it.el.classList.remove('glow'); it.y = clamp(it.y, 640, 700); if (it.x < HX && it.x > 520) it.x = 520; it.z = 0; it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
+    fase = 'falando'; arrowTo = null; hop(rei); bubbleAt(rei, 'Daniel! Você está aí?', 2400); await VOICE.lineWait('Daniel! Você está aí?'); if (!alive(tk)) return;
+    await wait(250); if (!alive(tk)) return; bubbleAt({ x: HX, y: HY - 10, h: 0 }, 'Estou aqui, rei!', 2200); await VOICE.lineWait('Estou aqui, rei!'); if (!alive(tk)) return; fase = 'puxar';
+    // o Daniel aparece lá no fundo agarrado na corda; cada toque ele sobe um pouco, trocando as mãos
+    dan = new Puppet('daniel', { x: HX, y: 1060, h: 270, z: -600 }); dan.flip = 1; dan.setPose('corda', true);
+    corda = cordaItem(dan, HX, 900); corda.z = -700; corda.place(); corda.el.style.pointerEvents = '';
+    const C = POSES.daniel.corda; corda.h = 900 - 528; corda.el.style.backgroundSize = `${corda.w}px ${C.cordaH * dan.s}px`; corda.el.style.backgroundPosition = 'bottom'; corda.place(); corda.el.classList.add('glow');
+    corda.onTap = puxa; dan.hitEl.addEventListener('pointerdown', e => { if (fase === 'puxar') { e.stopPropagation(); puxa(); } }); count('0/3');
     await mission('Toque na corda para puxar o Daniel para fora da cova!');
   };
   let dan = null;
   async function puxa() {
     if (fase !== 'puxar' || puxou >= 3) return; puxou++; count(`${puxou}/3`); SFX.play('c' + (puxou + 1)); hop(rei);
-    if (!dan) dan = new Puppet('daniel', { x: HX, y: HY + 330, h: 270, z: -500 });
-    const y0 = dan.y, y1 = HY + 330 - puxou * 110, t0 = performance.now();
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 500); dan.y = lerp(y0, y1, ease(k)); corda.y = HY + 40 - puxou * 30 * k; corda.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    const y0 = dan.y, y1 = 1060 - puxou * 100, t0 = performance.now(); let q = -1;
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 700); dan.y = lerp(y0, y1, ease(k)); dan.place(); const nq = Math.floor(k * 2.99) % 2; if (nq !== q) { q = nq; dan.poseFrame(q + puxou); } if (k >= 1) break; await new Promise(requestAnimationFrame); }
     if (puxou === 3 && alive(tk)) saiu();
   }
   async function saiu() {
-    count(''); corda.remove(); const t0 = performance.now(), x0 = dan.x;
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 700); dan.x = x0 - k * 230; dan.y = lerp(HY, HY + 5, k) - Math.sin(k * Math.PI) * 120; if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    fase = 'saiu'; count(''); corda.remove(); const x0 = dan.x, y0 = dan.y - pesCorda(dan), SAI = 360; // sai pro lado DIREITO, longe do rei
+    if (Math.abs(pedra.x - (HX + SAI)) < 260) { pedra.x = WW - 110; pedra.place(); }
+    dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = x0 + k * SAI; dan.y = lerp(y0, 660, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     if (!alive(tk)) return; dan.zAdd = 0; davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
-    sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei); fala(rei, 'Daniel! Seu Deus salvou você!');
-    await wait(1500); if (!alive(tk)) return; davi.say('Deus mandou um anjo e fechou a boca dos leões!', 2400);
+    davi.flip = -1; davi.place(); sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
+    bubbleAt(rei, 'Daniel! Seu Deus salvou você!', 2400); await VOICE.lineWait('Daniel! Seu Deus salvou você!'); if (!alive(tk)) return;
+    await wait(250); if (!alive(tk)) return; davi.say('Deus mandou um anjo e fechou a boca dos leões!', 3200); await VOICE.lineWait('Deus mandou um anjo e fechou a boca dos leões!'); if (!alive(tk)) return;
     await narrate('Daniel saiu da cova sem nenhum arranhão, porque confiou em Deus! O rei ficou muito, muito feliz.');
     if (!alive(tk)) return;
     await mission('Deus protegeu o Daniel a noite inteira!');
     if (alive(tk)) showNext(() => goScene(4));
   }
   await wait(400); if (!alive(tk)) return;
-  await rei.flyTo(HX - 330, 650, 1500, 30); if (!alive(tk)) return;
-  fala(rei, 'Daniel! O seu Deus salvou você?');
+  await rei.flyTo(HX - 420, 650, 1500, 30); if (!alive(tk)) return;
+  bubbleAt(rei, 'Daniel! O seu Deus salvou você?', 2400); await VOICE.lineWait('Daniel! O seu Deus salvou você?'); if (!alive(tk)) return;
   await narrate('Bem cedinho, o rei Dario correu até a cova dos leões. Ele não tinha dormido nada de tanta preocupação!');
   if (!alive(tk)) return; fase = 'pedra'; pedra.drag = true; pedra.el.classList.add('glow');
   await mission('Arraste a pedra para longe da entrada da cova!');
@@ -264,24 +287,24 @@ async function sceneDecreto(tk) {
   makeDaniel(260, 650); davi.onTap = danielDiz; walkMax = () => 1960; // não encosta no rei (x 2150)
   const rei = gente('rei', 340, 2150, 640); rei.onTap = reiDiz;
   const POS = [[650, 640], [1020, 615], [1400, 662], [1780, 628]], POVO = POVO_TAM; // tamanhos únicos no brincar.js (topo da cabeça do adulto ~ altura do herói)
-  let ouviram = 0;
+  let ouviram = 0, conversando = false;
   const povo = POVO.map(([img, h], i) => { const p = gente(img, h, POS[i][0], POS[i][1]); p.ouviu = false; return p; });
   async function conta(p) {
-    if (p.ouviu) return; p.ouviu = true; davi.walk = null; davi.flip = p.x > davi.x ? 1 : -1;
-    davi.say(['Deus fechou a boca dos leões!', 'Deus mandou um anjo!', 'Deus cuida de nós!', 'Confie em Deus!'][ouviram % 4], 1600);
-    await wait(1200); if (!alive(tk)) return;
+    if (p.ouviu || conversando) return; p.ouviu = true; conversando = true; davi.walk = null; davi.flip = p.x > davi.x ? 1 : -1;
+    const t = ['Deus fechou a boca dos leões!', 'Deus mandou um anjo!', 'Deus cuida de nós!', 'Confie em Deus!'][ouviram % 4];
+    davi.say(t, 2600); await VOICE.lineWait(t); if (!alive(tk)) return; await wait(200); if (!alive(tk)) return;
     hop(p); SFX.play('c' + (2 + ouviram)); sparkle(p.x, p.y - p.h * .8, 6);
-    fala(p, ['Que Deus maravilhoso!', 'O Deus de Daniel é o Deus vivo!', 'Eu também vou confiar!', 'Deus é bom!'][ouviram % 4]);
-    ouviram++; count(`${ouviram}/4`);
+    const r = ['Que Deus maravilhoso!', 'O Deus de Daniel é o Deus vivo!', 'Eu também vou confiar!', 'Deus é bom!'][ouviram % 4];
+    bubbleAt(p, r, 2600); await VOICE.lineWait(r); if (!alive(tk)) return;
+    ouviram++; count(`${ouviram}/4`); conversando = false;
     if (ouviram === 4 && alive(tk)) fim();
   }
   for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) conta(it); else { SFX.play('pop'); hop(it); } };
-  TICKERS.push(() => { if (!davi || davi.held) return; for (const p of povo) if (!p.ouviu && Math.abs(p.x - davi.x) < 130) conta(p); });
+  TICKERS.push(() => { if (!davi || davi.held || conversando) return; for (const p of povo) if (!p.ouviu && Math.abs(p.x - davi.x) < 130) conta(p); });
   arrowTo = () => { const p = povo.find(p => !p.ouviu); return p ? p.x : null; };
   async function fim() {
     arrowTo = null; await wait(1200); if (!alive(tk)) return;
-    hop(rei); fala(rei, 'Todos devem respeitar o Deus de Daniel!');
-    SFX.play('win'); davi.festa(1800);
+    hop(rei); bubbleAt(rei, 'Todos devem respeitar o Deus de Daniel!', 3000); SFX.play('win'); davi.festa(1800); await VOICE.lineWait('Todos devem respeitar o Deus de Daniel!'); if (!alive(tk)) return;
     for (const p of povo) { hop(p); sparkle(p.x, p.y - p.h, 5); }
     await narrate('Então o rei Dario escreveu para todo o reino: respeitem o Deus de Daniel, porque ele é o Deus vivo, que salva e faz maravilhas!');
     if (!alive(tk)) return;

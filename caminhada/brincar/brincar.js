@@ -109,6 +109,7 @@ const SFX = (() => {
   const GRAV = { mu: 'mu', roar: 'leao', rugido: 'leao', roarLeoa: 'leoa', ronrom: 'ronrom', trumpet: 'elefante', neigh: 'cavalo', cavalos: 'cavalos', squeak: 'rato', coo: 'pomba', bird: 'passaro',
     thunder: 'trovao', trovao: 'trovao', onda: 'onda', splash: 'splash', vento: 'vento', bolha: 'bolha', gulp: 'gulp', knock: 'martelo', toc: 'porta', bate: 'porta', pedra: 'pedra',
     tamborim: 'tamborim', coro: 'coro', zurro: 'burro', bleat: 'ovelha' };
+  const VOL = { rugido: .22 }; // rugido dos leões do Daniel bem mais baixo (13/12/2026: assustava as crianças)
   const brutos = {}, bufs = {};
   for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=5').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
   function gravado(n, rate = 1, vol = .8) {
@@ -118,13 +119,13 @@ const SFX = (() => {
     const src = x.createBufferSource(), g = x.createGain(); src.buffer = bufs[a]; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(x.destination); src.start(); return true;
   }
   const preparaTodos = () => { const x = ac(); for (const a of Object.keys(brutos)) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } };
-  return { tone, noise, fx, play: n => { try { if (!gravado(n)) fx[n](); } catch { } }, bleat: p => { try { if (!gravado('bleat', p || 1)) bleat(p); } catch { } }, prepara: () => { try { preparaTodos(); } catch { } }, unlock: () => { try { ac(); preparaTodos(); } catch { } } };
+  return { tone, noise, fx, play: n => { try { if (!gravado(n, 1, VOL[n] ?? .8)) fx[n](); } catch { } }, bleat: p => { try { if (!gravado('bleat', p || 1)) bleat(p); } catch { } }, prepara: () => { try { preparaTodos(); } catch { } }, unlock: () => { try { ac(); preparaTodos(); } catch { } } };
 })();
 
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=14').then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=15').then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
@@ -912,6 +913,12 @@ async function sceneVale(tk) {
       for (let f = fi + 1; f % G.frames !== REL; f++) { davi.poseFrame(f); await new Promise(r => setTimeout(r, 45)); }
       davi.poseFrame(REL);
       const r = davi.sprite.getBoundingClientRect(), p = G.pts[REL]; hp = toStage(r.left + r.width * p[0] / G.w, r.top + r.height * p[1] / G.h);
+      if (POSES.davi.lancar) {
+        // LANÇAMENTO (13/12/2026, ref. foto do usuário): braço vem de trás -> estica para a frente e solta -> segura a pose; a pedra sai da mão esticada
+        const L = POSES.davi.lancar; davi.setPose('lancar'); davi.poseFrame(0); await new Promise(r => setTimeout(r, 120));
+        davi.poseFrame(1); const r2 = davi.sprite.getBoundingClientRect(); hp = toStage(r2.left + r2.width * L.pts[1][0] / L.w, r2.top + r2.height * L.pts[1][1] / L.h);
+        (async () => { await new Promise(r => setTimeout(r, 320)); if (davi.posing === 'lancar') davi.poseFrame(2); await new Promise(r => setTimeout(r, 900)); if (davi.posing === 'lancar') davi.setPose(null); })();
+      } else
       (async () => { for (let f = REL + 1; f < REL + 6 && davi.posing === 'girar'; f++) { await new Promise(r => setTimeout(r, 70 + (f - REL) * 25)); davi.poseFrame(f); } if (davi.posing === 'girar') davi.setPose(null); })();
       sling.el.style.display = 'none';
     } else {
@@ -963,14 +970,14 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=30').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=31').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
   requestAnimationFrame(loop);
   BG.build('pasto', 2400, W, BGL, BGIMG.pasto); world.style.width = '2400px';
   // MAPA DO MUNDINHO (World Bible): cada lugar é uma história; por enquanto só Davi e Golias está pronta
-  const MAPA = { img: 'mapa.webp?v=1', w: 1376, h: 768, lugares: [
+  const MAPA = { img: 'mapa.webp?v=2', w: 1376, h: 768, lugares: [
     { nome: 'Davi e Golias', x: .5, y: .46, ok: 'davi', w: 24 },
     { nome: 'A Arca de Noé', x: .28, y: .23, ok: 'noe', w: 20 },
     { nome: 'O Nascimento de Jesus', x: .76, y: .27, ok: 'jesus', w: 20 },

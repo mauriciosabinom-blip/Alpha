@@ -158,7 +158,7 @@
    "ax": 164,
    "ay": 550,
    "frames": 5,
-   "v": 6949,
+   "v": 6956,
    "agradece": 4,
    "h0": 547,
    "ay0": 547
@@ -170,7 +170,7 @@
    "ax": 115,
    "ay": 547,
    "frames": 1,
-   "v": 53191
+   "v": 53198
   },
   "andarCajado": {
    "src": "davi_andarCajado.webp",
@@ -187,7 +187,7 @@
    "ax": 104,
    "ay": 547,
    "frames": 1,
-   "v": 73639
+   "v": 73646
   },
   "andarFunda": {
    "src": "davi_andarFunda.webp",
@@ -204,8 +204,31 @@
    "ax": 116,
    "ay": 547,
    "frames": 1,
-   "v": 71115,
+   "v": 71122,
    "frente": "davi_pose_espadaParado_frente.webp"
+  },
+  "lancar": {
+   "src": "davi_pose_lancar.webp",
+   "w": 443,
+   "h": 505,
+   "ax": 229,
+   "ay": 505,
+   "frames": 3,
+   "v": 74974,
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     426,
+     180
+    ],
+    [
+     0,
+     0
+    ]
+   ]
   }
  },
  "noe": {
@@ -417,11 +440,50 @@
   },
   "andarPergaminhos3": {
    "src": "daniel_andarPergaminhos3.webp",
-   "w": 225,
+   "w": 226,
    "h": 550,
-   "ax": 113,
+   "ax": 114,
    "ay": 548,
-   "frames": 5
+   "frames": 5,
+   "v": 26038
+  },
+  "entrega": {
+   "src": "daniel_pose_entrega.webp",
+   "w": 318,
+   "h": 546,
+   "ax": 125,
+   "ay": 546,
+   "frames": 4,
+   "v": 2901,
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     250,
+     285
+    ],
+    [
+     254,
+     285
+    ],
+    [
+     256,
+     282
+    ]
+   ]
+  },
+  "corda": {
+   "src": "daniel_pose_corda.webp",
+   "w": 311,
+   "h": 756,
+   "ax": 154,
+   "ay": 756,
+   "frames": 2,
+   "v": 80526,
+   "cordaW": 21,
+   "cordaH": 1470
   }
  },
  "moises": {

@@ -381,7 +381,7 @@ async function sceneNinive(tk) {
     davi.say(['Deus ama vocês!', 'Voltem para Deus!', 'Deus quer perdoar!', 'Parem de fazer o mal!'][ouviram % 4], 1600);
     await wait(1200); if (!alive(tk)) return;
     p.el.style.filter = ''; hop(p); SFX.play('c' + (2 + ouviram)); sparkle(p.x, p.y - p.h * .8, 6);
-    bubbleAt(p, ['Perdão, Deus!', 'Vou mudar!', 'Obrigado, Jonas!', 'Deus é bom!'][ouviram % 4] + ' 🙏');
+    { const t = ['Perdão, Deus!', 'Vou mudar!', 'Obrigado, Jonas!', 'Deus é bom!'][ouviram % 4]; bubbleAt(p, t + ' 🙏'); VOICE.line(t); }
     ouviram++; count(`${ouviram}/4`);
     if (ouviram === 4 && alive(tk)) fim();
   }
