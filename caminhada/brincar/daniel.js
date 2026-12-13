@@ -88,7 +88,7 @@ async function scenePalacio(tk) {
     if (it.got) return; it.got = true; it.drag = false; it.el.classList.remove('glow'); it.remove();
     levando++; count(`${levando}/3`); SFX.play('c' + (levando + 1));
     // a folha mostra quantos ele leva de verdade: 1, 2 ou 3 pergaminhos no braço
-    const fk = ['andarPergaminhos1', 'andarPergaminhos', 'andarPergaminhos3'][levando - 1]; davi.walkKey = POSES.daniel && POSES.daniel[fk] ? fk : 'andarPergaminhos';
+    const fk = ['andarPergaminhos1', 'andarPergaminhos2', 'andarPergaminhos3'][levando - 1]; davi.walkKey = POSES.daniel && POSES.daniel[fk] ? fk : 'andarPergaminhos';
     const t = ['Eu levo!', 'Mais um pergaminho!', 'Peguei todos!'][levando - 1]; davi.say(t, 1300);
     if (levando === 3) VOICE.lineWait(t).then(() => { if (alive(tk) && !entregando) mission('Agora leve todos os pergaminhos até o rei!'); });
   }

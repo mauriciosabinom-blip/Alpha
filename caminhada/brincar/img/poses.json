@@ -431,12 +431,13 @@
    "ay0": 546
   },
   "andarPergaminhos1": {
-   "src": "daniel_andarPergaminhos1.webp",
-   "w": 226,
-   "h": 550,
-   "ax": 102,
-   "ay": 548,
-   "frames": 5
+   "src": "daniel_carrega1.webp",
+   "w": 318,
+   "h": 546,
+   "ax": 125,
+   "ay": 546,
+   "frames": 5,
+   "v": 65723
   },
   "andarPergaminhos3": {
    "src": "daniel_andarPergaminhos3.webp",
@@ -484,6 +485,15 @@
    "v": 80526,
    "cordaW": 21,
    "cordaH": 1470
+  },
+  "andarPergaminhos2": {
+   "src": "daniel_carrega2.webp",
+   "w": 318,
+   "h": 546,
+   "ax": 125,
+   "ay": 546,
+   "frames": 5,
+   "v": 66006
   }
  },
  "moises": {

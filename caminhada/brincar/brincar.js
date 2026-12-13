@@ -215,6 +215,7 @@ function andaVisual(it, dx, now, on) {
 }
 const EYES_PARADO = {"jose":{"pts":[[118,140],[183,140]],"rx":19,"ry":20,"skin":"#e6a47d"},"jonas":{"pts":[[116,139],[181,139]],"rx":19,"ry":20,"skin":"#e0a174"},"daniel":{"pts":[[118,139],[183,139]],"rx":19,"ry":20,"skin":"#c5825b"},"davi":{"pts":[[116,151],[189,151]],"rx":22,"ry":23,"skin":"#e59c74"},"noe":{"pts":[[103,142],[167,142]],"rx":19,"ry":20,"skin":"#ebab7d"},"moises":{"pts":[[115,135],[180,135]],"rx":19,"ry":20,"skin":"#e6aa84"},"golias":{"pts":[[123,174],[186,174]],"rx":23,"ry":21,"skin":"#ecaa81"}};
 const GESTOS_FORA = new Set(['golias']); // só o quadro 0 (parado) está no padrão; tchau/comemora desses ainda com outro rosto (Golias nem tem) -> pulinho
+const POSE_CAPACETE = new Set(['espadaParado']); // desenho com o cabelo de fora do capacete apagado (brincar_imgtool/capacete_pose.js)
 const SO_CORPO = new Set(['jump', 'bob', 'rootRot']); // ação que não mexe braço/perna: a pose parada pode continuar
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
@@ -265,7 +266,7 @@ class Puppet {
     this.paradoShow(false);
     if (!P) { this.posing = null; this.sprite.style.display = 'none'; if (this.spriteFrente) this.spriteFrente.style.display = 'none'; this.body.style.visibility = ''; return; }
     const r = this.rig; this.posing = name;
-    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
+    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${this.capacete && POSE_CAPACETE.has(name) ? P.src.replace('.webp', '_capacete.webp') : P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
     this.body.style.visibility = 'hidden'; this.place();
     // 'frente': pedaço do desenho (ex.: mão fechada no cabo da espada) por cima dos enfeites (couraça), que senão tampavam a mão
     if (P.frente) { const f = this.spriteFrente || (this.spriteFrente = div('part pose', this.el)); Object.assign(f.style, { display: 'block', zIndex: 10, backgroundImage: `url(${IMG}${P.frente}?v=${P.v || 5})`, width: P.w + 'px', height: P.h + 'px', left: this.sprite.style.left, top: this.sprite.style.top }); } else if (this.spriteFrente) this.spriteFrente.style.display = 'none';
@@ -277,7 +278,7 @@ class Puppet {
   play(fn, ms) { return new Promise(res => { if (this.action) this.action.res(); this.action = { fn, ms, t0: performance.now(), res }; }); }
   // GESTOS com desenho pronto do Gemini (poses.json 'gestos': 0 parado, 1-2 tchau, 3 comemora) no lugar de girar o braço recortado
   // (o braço recortado girado ficava "cortado"/sumia atrás do corpo). Sem a folha, segurando algo ou andando: só um pulinho.
-  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !GESTOS_FORA.has(this.name) && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this && !it.enfeite); }
+  podeGesto() { return POSES[this.name] && POSES[this.name].gestos && !GESTOS_FORA.has(this.name) && !this.capacete && !this.walk && !this.held && !this.walkOn && !ITEMS.some(it => it.home && it.home.pup === this && !it.enfeite); }
   gesto(frameFn, ms, fn) {
     if (!this.podeGesto()) return this.play((k, t) => (fn ? fn(k, t) : { jump: Math.abs(Math.sin(k * Math.PI * 2)) * 14 }), Math.min(ms, 900));
     const tok = this.gestoTok = (this.gestoTok || 0) + 1;
@@ -351,7 +352,7 @@ class Puppet {
   lidsTick(now) { const c = this.eyesShut || now < (this.blinkUntil || 0); if (c !== this.lidState) { this.lidState = c; this.lids.concat(this.paradoLids || []).forEach(l => l.style.transform = c ? 'scaleY(1)' : 'scaleY(0)'); } }
   // parado de verdade? (nada na mão, sem ação, sem pose, sem andar, sem ajuste de braço)
   paradoOk() {
-    const G = POSES[this.name] && POSES[this.name].gestos; if (!G || !this.paradoReady || this.noIdle || this.posing || this.walk || this.walkOn || this.held || this.actionArms) return null;
+    const G = POSES[this.name] && POSES[this.name].gestos; if (!G || !this.paradoReady || this.noIdle || this.capacete || this.posing || this.walk || this.walkOn || this.held || this.actionArms) return null;
     for (const k in this.mods) if (this.mods[k] != null && !SO_CORPO.has(k)) return null; // balançar o corpo inteiro (rootRot) não tira o desenho parado
     if (ITEMS.some(it => it.home && it.home.pup === this && !it.enfeite)) return null; // enfeite (bolsa na cintura, capacete...) fica por cima do desenho
     return G;
@@ -791,7 +792,7 @@ async function sceneTenda(tk) {
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
   const wear = {
-    capacete: it => { it.enfeite = true; it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 167 - hd.x, -147, 252, 461, 0); davi.parts.head.style.backgroundImage = 'url(' + IMG + 'davi_head_capacete.webp?v=4)'; }, // cabeça sem o cabelo que escapava (brincar_imgtool/cabeca_capacete.js — mesma posição) // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
+    capacete: it => { it.enfeite = true; it.el.style.backgroundImage = 'url(' + IMG + 'obj_capacete_vestido.webp?v=3)'; it.attach(davi, 'head', 167 - hd.x, -133, 236, 432, 0); davi.parts.head.style.backgroundImage = 'url(' + IMG + 'davi_head_capacete.webp?v=4)'; davi.capacete = true; if (davi.posing) davi.setPose(davi.posing, true); /* versão aprovada (v=24) */ }, // cabeça sem o cabelo que escapava (brincar_imgtool/cabeca_capacete.js — mesma posição) // capacete inteiro espelhado, rosto aparece pela abertura (brincar_imgtool/capacete_vazado.js)
     couraca: it => { it.enfeite = true; it.el.style.backgroundImage = 'url(' + IMG + 'obj_couraca_vestida.webp?v=1)'; it.attach(davi, 'torso', R.root[0] - to.x, -6, 196, 262, 0); it.el.style.zIndex = 1; }, // abaixo da cabeça/capacete (z 2) // gola vazada (brincar_imgtool/capacete_vazado.js couraca)
     espada: it => { it.attach(davi, 'torso', 200 - to.x, 405 - to.y - 248 * .86, 46, 248, 166, '50% 86%'); it.el.style.zIndex = 3;
       if (POSES.davi && POSES.davi.espadaParado) { const E = POSES.davi.espadaParado; it.enfeite = true; it.attach(davi, 'torso', R.root[0] - E.ax + 202 - to.x, R.root[1] - E.ay + 225 - to.y, 44, 320, 0); it.el.style.opacity = 0; davi.poseParado = 'espadaParado'; } },  /* invisível em cima da espada desenhada: tocar nela tira a espada */ // desenho do Gemini: mão FECHADA no cabo, ponta da espada no chão (pesada demais) // na cintura, presa no cinto (antes ficava solta embaixo da mão aberta)
@@ -808,7 +809,7 @@ async function sceneTenda(tk) {
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
       if (n === 'espada' && davi.poseParado === 'espadaParado') { davi.poseParado = null; davi.setPose(null, true); }
-      it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
+      it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') { davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; davi.capacete = false; if (davi.posing) davi.setPose(davi.posing, true); } it.el.classList.remove('glow'); SFX.play('clank'); worn.delete(n); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
@@ -843,8 +844,9 @@ async function sceneTenda(tk) {
 async function sceneRiacho(tk) {
   ground = { top: 615, bottom: 700 };
   makeDavi(220, 670, 270);
-  const bag = new Item(IMG + 'obj_bolsa.webp', { x: 0, y: 0, w: 10, h: 10, drag: false });
-  const R = RIGS.davi, to = R.parts.torso; bag.enfeite = true; bag.attach(davi, 'torso', 66, 128, 78, 114, 4); // amarrada no cinto, por cima do desenho de mãos naturais
+  const bag = new Item(IMG + 'obj_bolsa_transversal.webp?v=1', { x: 0, y: 0, w: 10, h: 10, drag: false });
+  const R = RIGS.davi, to = R.parts.torso; bag.enfeite = true; bag.attach(davi, 'torso', 130 - to.x, 236 - to.y, 200, 230, 0); // bolsa TRANSVERSAL: alça do ombro até o quadril, bolsa penduradinha (brincar_imgtool/bolsa_transversal.js, caixa em coords do rig 30,236 200x230)
+  const bagPt = () => { const r = bag.el.getBoundingClientRect(), fx = davi.flip < 0 ? 1 - .31 : .31; return toStage(r.left + r.width * fx, r.top + r.height * .8); }; // boca da bolsa (não o centro da caixa)
   let got = 0, done = false;
   const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
   const stones = spots.map(([x, y, k]) => {
@@ -859,7 +861,7 @@ async function sceneRiacho(tk) {
   });
   async function collect(it) {
     if (it.got || done) return; it.got = true;
-    it.drag = false; it.el.classList.remove('glow'); const bp = ptOf(bag.el); await it.flyTo(bp.x, bp.y + 30, 300, 30); it.remove();
+    it.drag = false; it.el.classList.remove('glow'); const bp = bagPt(); await it.flyTo(bp.x, bp.y, 300, 30); it.remove();
     got++; count(`${got}/5`); SFX.play('pop'); sparkle(bp.x, bp.y, 6); davi.say(['Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!'][got - 1], 1100);
     if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); arrowTo = null; finish(); }
   }
