@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 10);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 11);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -286,7 +286,7 @@
       corN.style.top = dyP + 'px';
       const X = x => cx + (x - mp.quadril[0]) * gx;
       const tronco = (pai, n, rx) => { const nome = 'mm_p_tronco_' + n; if (!IMG[nome]) return; rx = rx || RG(n); fatia(pai, nome, rx, 0, mp.quadril[1], X(0), yNeck - mp.corteCab * gT, gx, gT); fatia(pai, nome, rx, mp.quadril[1], 9999, X(0), yHip, gx, gP); };
-      const kc = g * mp.kRosto, nX = X(mp.nariz[0]), nY = yNeck + (mp.nariz[1] - mp.corteCab) * g, PQ = (ax, ay) => [nX + (ax - RP.nariz[0]) * kc, nY + (ay - RP.nariz[1]) * kc];
+      const kc = g * mp.kRosto, nX = X(142) + (RP.nariz[0] - RP.pesc[0] - 10) * kc - 5 * g, /* garganta do rosto na garganta do manequim (largura do corpo não empurra a cabeça p/ frente) + 5px p/ trás */ nY = yNeck + (mp.nariz[1] - mp.corteCab) * g, PQ = (ax, ay) => [nX + (ax - RP.nariz[0]) * kc, nY + (ay - RP.nariz[1]) * kc];
       const [ax0, ay0] = PQ(...(RP.narizP || RP.nariz));
       const cabN = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const k = kc * (h.esc || 1); return poe(pai, pref + nome, ax0, ay0, k, k, { cabelo: corC }, h.nariz); };
       const memb = (x, y) => { const m = div(corN); m.style.left = x + 'px'; m.style.top = y + 'px'; return m; };
