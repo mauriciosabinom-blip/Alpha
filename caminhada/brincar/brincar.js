@@ -182,6 +182,12 @@ const VOICE = (() => {
    rig.json: cada peça tem posição na imagem original, pivô (junta) e pai.
    Hierarquia: corpo > [pernaE, pernaD, tronco > [cabeça, braçoE > antebraçoE, braçoD > antebraçoD]]
    ========================================================= */
+/* IMAGENS DE POSE SEMPRE PRONTAS (14/12/2026, "pisca/some"): mesma URL no pré-carregamento e no uso, e a Image fica guardada
+   (decodificada). Folha que ainda não chegou não é mostrada: o boneco continua como estava em vez de sumir. */
+const IMGS_PRONTAS = new Map();
+function preImg(url) { let im = IMGS_PRONTAS.get(url); if (!im) { im = new Image(); im.decoding = 'async'; im.src = url; IMGS_PRONTAS.set(url, im); if (im.decode) im.decode().catch(() => { }); } return im; }
+const imgOk = url => { const im = preImg(url); return im.complete && im.naturalWidth > 0; };
+const poseUrl = (P, src) => `${IMG}${src || P.src}?v=${P.v || 5}`;
 const RIGS = {}; let POSES = {}, BGIMG = {}; // BGIMG: cenários prontos (img/cenarios.json), se houver
 async function loadRig(n) { RIGS[n] = await fetch(IMG + n + '.rig.json?v=2').then(r => r.json()); }
 // olhos (coordenadas do rig) para a pálpebra que pisca
@@ -246,7 +252,7 @@ class Puppet {
     // pálpebras (piscar)
     this.lids = E.pts.map(([ex, ey]) => { const l = div('lid', this.parts.head); Object.assign(l.style, { left: (ex - hd.x - E.rx) + 'px', top: (ey - hd.y - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; });
     this.nextBlink = performance.now() + 1500 + Math.random() * 2500;
-    { const G = POSES[name] && POSES[name].gestos; if (G && EYES_PARADO[name]) { const im = new Image(); im.onload = () => { this.paradoReady = true; }; im.src = `${IMG}${G.src}?v=${G.v || 5}`; } } // só troca para a pose parada depois de carregada (senão o boneco some)
+    { const G = POSES[name] && POSES[name].gestos; if (G && EYES_PARADO[name]) { const im = preImg(poseUrl(G)); if (im.complete && im.naturalWidth) this.paradoReady = true; else im.addEventListener('load', () => { this.paradoReady = true; }); } } // só troca para a pose parada depois de carregada (senão o boneco some)
     // área de toque
     const T = P.torso; this.hitEl = div('hit', this.el); this.el.insertBefore(this.hitEl, this.body); Object.assign(this.hitEl.style, { left: T.x + 'px', top: '0px', width: T.w + 'px', height: rig.h + 'px' });
     // pose pronta (imagem inteira) para gestos grandes; esconde as peças enquanto aparece
@@ -265,12 +271,15 @@ class Puppet {
     const P = POSES[this.name] && POSES[this.name][name];
     if (this.walkOn) this.walkSprite(false);
     this.paradoShow(false);
-    if (!P) { this.posing = null; this.sprite.style.display = 'none'; if (this.spriteFrente) this.spriteFrente.style.display = 'none'; this.body.style.visibility = ''; return; }
+    if (!P) { this.posing = null; this.sprite.style.display = 'none'; if (this.spriteFrente) this.spriteFrente.style.display = 'none'; this.body.style.visibility = ''; if (this.paradoOk()) this.paradoShow(true); /* volta direto pro desenho parado, sem 1 quadro do boneco recortado */ return; }
     const r = this.rig; this.posing = name;
-    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${IMG}${this.capacete && POSE_CAPACETE.has(name) ? P.src.replace('.webp', '_capacete.webp') : P.src}?v=${P.v || 5})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
-    this.body.style.visibility = 'hidden'; this.place();
+    Object.assign(this.sprite.style, { display: 'block', backgroundImage: `url(${poseUrl(P, this.capacete && POSE_CAPACETE.has(name) ? P.src.replace('.webp', '_capacete.webp') : P.src)})`, backgroundSize: P.frames ? (P.w * P.frames) + 'px ' + P.h + 'px' : '', backgroundPosition: '0 0', width: P.w + 'px', height: P.h + 'px', left: (r.root[0] - P.ax) + 'px', top: (r.root[1] - P.ay) + 'px', transformOrigin: `${P.ax}px ${P.ay}px` });
+    { const url = poseUrl(P, this.capacete && POSE_CAPACETE.has(name) ? P.src.replace('.webp', '_capacete.webp') : P.src), ok = imgOk(url);
+      this.sprite.style.visibility = ok ? '' : 'hidden'; this.body.style.visibility = ok ? 'hidden' : '';
+      if (!ok) preImg(url).addEventListener('load', () => { if (this.posing === name) { this.sprite.style.visibility = ''; this.body.style.visibility = 'hidden'; } }, { once: true }); }
+    this.place();
     // 'frente': pedaço do desenho (ex.: mão fechada no cabo da espada) por cima dos enfeites (couraça), que senão tampavam a mão
-    if (P.frente) { const f = this.spriteFrente || (this.spriteFrente = div('part pose', this.el)); Object.assign(f.style, { display: 'block', zIndex: 10, backgroundImage: `url(${IMG}${P.frente}?v=${P.v || 5})`, width: P.w + 'px', height: P.h + 'px', left: this.sprite.style.left, top: this.sprite.style.top }); } else if (this.spriteFrente) this.spriteFrente.style.display = 'none';
+    if (P.frente) { const f = this.spriteFrente || (this.spriteFrente = div('part pose', this.el)); Object.assign(f.style, { display: 'block', zIndex: 10, backgroundImage: `url(${poseUrl(P, P.frente)})`, width: P.w + 'px', height: P.h + 'px', left: this.sprite.style.left, top: this.sprite.style.top }); } else if (this.spriteFrente) this.spriteFrente.style.display = 'none';
     this.sprite.classList.remove('popin'); if (!semPop) { void this.sprite.offsetWidth; this.sprite.classList.add('popin'); }
   }
   poseFrame(i) { const P = POSES[this.name] && POSES[this.name][this.posing]; if (P && P.frames) this.sprite.style.backgroundPosition = (-(i % P.frames) * P.w) + 'px 0'; }
@@ -283,7 +292,7 @@ class Puppet {
   gesto(frameFn, ms, fn) {
     if (!this.podeGesto()) return this.play((k, t) => (fn ? fn(k, t) : { jump: Math.abs(Math.sin(k * Math.PI * 2)) * 14 }), Math.min(ms, 900));
     const tok = this.gestoTok = (this.gestoTok || 0) + 1;
-    this.setPose('gestos'); this.poseFrame(frameFn(0));
+    this.setPose('gestos', true); this.poseFrame(frameFn(0));
     return this.play((k, t) => { if (this.posing === 'gestos') this.poseFrame(frameFn(k)); return fn ? fn(k, t) : {}; }, ms)
       .then(() => { if (this.gestoTok === tok && this.posing === 'gestos') this.setPose(null); });
   }
@@ -313,7 +322,7 @@ class Puppet {
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
     const Wk = POSES[this.name] && POSES[this.name][this.walkKey || this.andarPadrao || 'andar']; // andarPadrao: caminhada própria de quem anda sempre com algo na mão (ex.: Moisés com o cajado); walkKey: outra folha (ex.: andando com a ovelha no braço)
-    if (!Wk || this.posing || this.noWalkSprite) return null;
+    if (!Wk || this.posing || this.noWalkSprite || !imgOk(poseUrl(Wk))) return null; // folha ainda carregando: anda com o boneco (não some)
     for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
     return Wk;
   }
@@ -321,7 +330,7 @@ class Puppet {
     if (on && this.walkEl && this.walkWk !== Wk) { this.walkSprite(false); this.walkEl.remove(); this.walkEl = null; } // trocou de folha
     if (on && !this.walkEl) {
       const r = this.rig, e = this.walkEl = div('part walk', this.el); this.walkWk = Wk;
-      Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${IMG}${Wk.src}?v=${Wk.v || 1})`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
+      Object.assign(e.style, { display: 'none', left: (r.root[0] - Wk.ax) + 'px', top: (r.root[1] - Wk.ay) + 'px', width: Wk.w + 'px', height: Wk.h + 'px', backgroundImage: `url(${poseUrl(Wk)})`, backgroundSize: `${Wk.w * Wk.frames}px ${Wk.h}px`, transformOrigin: `${Wk.ax}px ${Wk.ay}px` });
     }
     if (!this.walkEl) return;
     const mine = ITEMS.filter(it => it.home && it.home.pup === this);
@@ -361,7 +370,7 @@ class Puppet {
   paradoShow(on) {
     if (on && !this.paradoEl) {
       const G = POSES[this.name].gestos, r = this.rig, E = EYES_PARADO[this.name], e = this.paradoEl = div('part parado', this.el); e.style.zIndex = -1;
-      Object.assign(e.style, { display: 'none', left: (r.root[0] - G.ax) + 'px', top: (r.root[1] - G.ay) + 'px', width: G.w + 'px', height: G.h + 'px', backgroundImage: `url(${IMG}${G.src}?v=${G.v || 5})`, backgroundSize: (G.w * G.frames) + 'px ' + G.h + 'px', backgroundPosition: '0 0', transformOrigin: `${G.ax}px ${G.ay}px` });
+      Object.assign(e.style, { display: 'none', left: (r.root[0] - G.ax) + 'px', top: (r.root[1] - G.ay) + 'px', width: G.w + 'px', height: G.h + 'px', backgroundImage: `url(${poseUrl(G)})`, backgroundSize: (G.w * G.frames) + 'px ' + G.h + 'px', backgroundPosition: '0 0', transformOrigin: `${G.ax}px ${G.ay}px` });
       this.paradoLids = E ? E.pts.map(([ex, ey]) => { const l = div('lid', e); Object.assign(l.style, { left: (ex - E.rx) + 'px', top: (ey - E.ry) + 'px', width: 2 * E.rx + 'px', height: 2 * E.ry + 'px', background: E.skin }); return l; }) : [];
       this.lidState = null;
     }
@@ -976,7 +985,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=32').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) new Image().src = IMG + p[w][k].src + (p[w][k].v ? '?v=' + p[w][k].v : '?v=5'); }),
+    fetch(IMG + 'poses.json?v=32').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) { const P = p[w][k]; if (!P || !P.src) continue; preImg(poseUrl(P)); if (POSE_CAPACETE.has(k)) preImg(poseUrl(P, P.src.replace('.webp', '_capacete.webp'))); if (P.frente) preImg(poseUrl(P, P.frente)); } }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

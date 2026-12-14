@@ -76,7 +76,7 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 
 /* pose pronta (imagem inteira) */
 .pup .pose.popin { animation: posein .18s ease-out; }
-@keyframes posein { from { scale: .94; opacity: .5 } }
+@keyframes posein { from { scale: .97 } } /* sem opacidade: o fade de 50% piscava a cada troca de pose */
 
 /* seta: o objetivo está fora da tela */
 #arrow { position: absolute; top: 46%; font-size: 64px; color: #ffcf5a; text-shadow: 0 4px 0 #a5660e, 0 0 14px rgba(0,0,0,.35); animation: nudge .8s ease-in-out infinite; }
