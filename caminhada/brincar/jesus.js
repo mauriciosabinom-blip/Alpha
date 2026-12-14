@@ -54,7 +54,7 @@ async function trota(it, x, y, ms, tk) {
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 /* Maria descendo do burrinho quadro a quadro (folha alinhada pelo burro: brincar_imgtool/desce_folha.js escreve esta constante) */
-const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":250,"fh":297,"tail":24,"bot":287,"hgt":235,"mcx":96,"mb":{"tail":72,"bot":924,"hgt":768,"fw":813,"fh":942},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
+const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":750,"fh":891,"tail":72,"bot":861,"hgt":705,"mcx":288,"mb":{"tail":72,"bot":924,"hgt":768,"fw":813,"fh":942},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
 const PASTORES_FOLHA = true; // folhas de caminhada no estilo dos heróis (11/12/2026)
@@ -66,15 +66,15 @@ async function desceDoBurro(burro, tk) {
   const s0 = burro.h / F.mb.fh, DH = F.mb.hgt * s0, DY = burro.y - burro.h + F.mb.bot * s0;
   const TX = esq ? burro.x + burro.w / 2 - F.mb.tail * s0 : burro.x - burro.w / 2 + F.mb.tail * s0;
   const s1 = DH / F.hgt; burro.folha = null; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1);
-  { const im = new Image(); im.src = `${IMG}${F.src}?v=2`; await im.decode().catch(() => { }); } // folha pronta antes de trocar (senão o burro some por um instante)
-  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=2)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
+  { const im = new Image(); im.src = `${IMG}${F.src}?v=3`; await im.decode().catch(() => { }); } // folha pronta antes de trocar (senão o burro some por um instante)
+  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=3)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
   vira(burro, esq); pos(burro, F, s1);
   for (let q = 0; q < F.n; q++) { burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q ? 560 : 250); if (!alive(tk)) return null; }
   const MX = esq ? burro.x + burro.w / 2 - F.mcx * s1 : burro.x - burro.w / 2 + F.mcx * s1;
   // burro sozinho no mesmo lugar (obj_burro olha p/ a esquerda: aparece virado quando o burro olha p/ a direita)
   // SEM PISCAR (14/12/2026): a Maria em pé é criada ESCONDIDA, espera as duas imagens estarem decodificadas e só então, no MESMO quadro,
   // o burro vira 'burro sozinho' e a Maria aparece (antes havia um instante sem Maria nenhuma na tela).
-  const maria = gente('mariagravida', Math.round(244 * s1 * 365 / 360), MX, DY + 5 * s1); maria.el.style.visibility = 'hidden';
+  const maria = gente('mariagravida', Math.round(244 * 3 * s1 * 365 / 360), MX, DY + 5 * 3 * s1); // 244 e 5 = px da folha antiga; a folha em alta (14/12/2026) é 3x maior maria.el.style.visibility = 'hidden';
   await Promise.all(['obj_burro.webp', 'obj_mariagravida.webp'].map(f => { const im = new Image(); im.src = IMG + f; return im.decode().catch(() => { }); }));
   await new Promise(requestAnimationFrame); if (!alive(tk)) return null;
   const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
@@ -270,7 +270,7 @@ async function scenePortas(tk) {
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
-  const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=2', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); } // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
+  const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=3', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); } // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
   const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz; solido(burro, 200);
   const MJ = { x: 960, y: 665 };
   const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
@@ -362,7 +362,7 @@ async function sceneEstabulo(tk) {
     // 0 em pé com o bebê, 1-2 passos, 3 inclinada deitando o bebê, 4 mãos vazias, 5 mãos juntas, 6 em pé sem o bebê, 7-8 passos, 9 sentando.
     // O feno onde ela estava sentada fica no chão (obj_fenomaria) enquanto ela vai e volta. Antes o bebê "voava" recortado do colo.
     {
-      const FL = { src: 'obj_marialeva_folha.webp', n: 10, fw: 251, fh: 424, pe: 95 };
+      const FL = { src: 'obj_marialeva_folha.webp?v=2', n: 10, fw: 753, fh: 1272, pe: 285 };
       const XS = maria.x, YS = maria.y, WS = maria.w;
       const feno = new Item(IMG + 'obj_fenomaria.webp', { x: XS, y: YS + 6, w: Math.round(WS * .92), h: Math.round(WS * .92 * 172 / 292), drag: false, z: -8 }); feno.el.style.pointerEvents = 'none';
       const hF = Math.round(HM * 424 / 420), sF = hF / FL.fh, dPe = (FL.fw / 2 - FL.pe) * sF;
