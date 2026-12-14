@@ -404,7 +404,7 @@ async function scenePastores(tk) {
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .15);
   const ST = 2140; // o estábulo no fim do pasto
   davi = null; // 14/12/2026: a família está DENTRO do estábulo (cena seguinte, o presépio); aqui fora só o estábulo no fim do caminho
-  const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
+  const abrigo = gente('estabulofora', 360, ST - 120, 664, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo abrigo.el.style.pointerEvents = 'none';
   const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
