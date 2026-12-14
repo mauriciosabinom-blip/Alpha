@@ -54,7 +54,7 @@ async function trota(it, x, y, ms, tk) {
 }
 const vira = (it, esq) => { it.el.style.transform = esq ? 'scaleX(-1)' : ''; };
 /* Maria descendo do burrinho quadro a quadro (folha alinhada pelo burro: brincar_imgtool/desce_folha.js escreve esta constante) */
-const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":250,"fh":297,"tail":24,"bot":287,"hgt":235,"mcx":96,"mb":{"tail":24,"bot":308,"hgt":256,"fw":271,"fh":314},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
+const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":250,"fh":297,"tail":24,"bot":287,"hgt":235,"mcx":96,"mb":{"tail":72,"bot":924,"hgt":768,"fw":813,"fh":942},"so":{"tail":19,"bot":331,"hgt":253,"fw":235,"fh":336}};
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
 const PASTORES_FOLHA = true; // folhas de caminhada no estilo dos heróis (11/12/2026)
