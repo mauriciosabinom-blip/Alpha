@@ -5,7 +5,7 @@
    (aqui, o Daniel, feito por makeDaniel).
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['rei', 'oficial1', 'oficial2', 'guarda', 'leao1', 'leao2', 'leao1manso', 'leao2manso', 'anjo', 'pergaminho', 'pedrona']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['rei', 'oficial1', 'oficial2', 'guarda', 'leao1', 'leao2', 'leao1manso', 'leao2manso', 'anjo', 'pergaminho', 'pedrona', 'tampa']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   daniel: {
@@ -188,10 +188,16 @@ async function sceneCova(tk) {
   sfxDaniel(); ground = { top: 605, bottom: 680 };
   const CX = WW / 2; camMode = clamp(CX - W / 2, 0, WW - W);
   const POS = [[CX - 470, 640, 'leao1', -1], [CX - 250, 672, 'leao2', -1], [CX + 250, 668, 'leao1', 1], [CX + 470, 636, 'leao2', 1]];
-  const leoes = POS.map(([x, y, img, dir]) => { const l = gente(img, 190, x, y); l.dir = dir; l.img = img; if (dir < 0) l.el.style.scale = '-1 1'; return l; });
+  const leoes = POS.map(([x, y, img, dir]) => { const l = gente(img, 190, x, y); l.dir = dir; l.img = img; if (dir < 0) l.el.style.scale = '-1 1'; l.el.style.backgroundImage = `url(${IMG}obj_${img}_r0.webp)`; return l; });
+  // RUGIDO DE VERDADE (14/12/2026): 4 desenhos do Gemini (calmo, abrindo, rugindo de cabeça erguida, fechando) no lugar da tremida
+  for (const n of ['leao1', 'leao2']) for (let i = 0; i < 4; i++) { const im = new Image(); im.src = `${IMG}obj_${n}_r${i}.webp`; }
   let mansos = 0, fase = 'intro', ruge = performance.now() + 1500;
   for (const l of leoes) l.onTap = it => { if (it.manso) { SFX.play('ronrom'); hop(it); sparkle(it.x, it.y - it.h, 4); if (davi) davi.say(sorteia(['Leãozinho bonzinho!', 'Que gatinho grande!']), 1300); } else { SFX.play('rugido'); shakeIt(it); } };
-  function shakeIt(it) { it.el.animate([{ translate: '0 0' }, { translate: '-6px -4px' }, { translate: '6px 0' }, { translate: '0 0' }], { duration: 380 }); }
+  function shakeIt(it) {
+    if (it.rugindo || it.manso) return; it.rugindo = true; const seq = [[1, 140], [2, 160], [2, 700], [3, 160], [0, 0]]; let t = 0;
+    for (const [q, d] of seq) { setTimeout(() => { if (!it.el.isConnected || it.manso) return; it.el.style.backgroundImage = `url(${IMG}obj_${it.img}_r${q}.webp)`; if (q === 0) it.rugindo = false; }, t); t += d; }
+    it.el.animate([{ translate: '0 0' }, { translate: '0 0', offset: .3 }, { translate: '0 -5px', offset: .45 }, { translate: '0 0', offset: .7 }, { translate: '0 0' }], { duration: 1160 });
+  }
   TICKERS.push(now => { if (now < ruge || mansos >= 4) return; ruge = now + 5000 + Math.random() * 4000; const b = leoes.filter(l => !l.manso); if (!b.length) return; const l = sorteia(b); SFX.play('rugido'); shakeIt(l); });
   // Daniel desce pela corda até o chão da cova
   makeDaniel(CX, 250); walkMax = () => WW - 200; davi.onTap = danielDiz;
@@ -245,15 +251,20 @@ async function sceneManha(tk) {
   sfxDaniel(); davi = null; ground = { top: 610, bottom: 690 }; const HX = 1160, HY = 588;
   camMode = clamp(HX - W * .55, 0, WW - W);
   const frente = new Item(IMG + 'obj_covafora_frente.webp?v=1', { x: 1155, y: 716, w: 630, h: 216, drag: false, z: 0 }); frente.el.style.pointerEvents = 'none';
-  const pedra = gente('pedrona', 250, HX, 680, { drag: false, z: 200 }); // tamanhos menores (13/12/2026): a cova do fundo é grande, os personagens ficavam com "zoom"
+  // TAMPA DE PEDRA (14/12/2026, Gemini obj_tampa): do tamanho da boca da cova inteira; ao ser arrastada vai para o pátio ATRÁS da cova (longe do Daniel e do rei)
+  const pedra = new Item(IMG + 'obj_tampa.webp?v=1', { x: HX - 5, y: 700, w: 640, h: 229, drag: false, z: 200 });
   const rei = gente('rei', 268, 300, 650); rei.onTap = reiDiz;
   let fase = 'intro', puxou = 0, corda = null;
+  async function deslizaTampa(it) { // empurrada para trás da cova: menor (mais longe) e atrás de todo mundo
+    const x0 = it.x, y0 = it.y, w0 = it.w, h0 = it.h, t0 = performance.now(); it.z = -300; SFX.play('pedra');
+    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 700), e = ease(k); it.x = lerp(x0, HX - 5, e); it.y = lerp(y0, 496, e); it.w = lerp(w0, 380, e); it.h = lerp(h0, 136, e); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+  }
   pedra.onTap = it => { SFX.play('pedra'); shakeP(it); };
   const shakeP = it => it.el.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 300 });
   pedra.onDrop = async (it, pt) => {
     if (fase !== 'pedra') return;
-    if (Math.abs(it.x - HX) < 280) { it.x = HX; it.y = 690; it.place(); SFX.play('pedra'); return; }
-    it.drag = false; it.el.classList.remove('glow'); it.y = 622; if (it.x < HX && it.x > 520) it.x = 520; if (it.x > HX) it.x = WW - 95; it.z = -300; /* física: atrás dos personagens = base mais ALTA na tela (mais longe), senão quem está na frente parece flutuar */ /* pedra vai pro canto e fica ATRÁS dos personagens (o Daniel sai da cova pra direita) */ it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
+    if (Math.abs(it.x - HX) < 200 && it.y > 560) { it.x = HX - 5; it.y = 700; it.place(); SFX.play('pedra'); return; }
+    it.drag = false; it.el.classList.remove('glow'); await deslizaTampa(it); if (!alive(tk)) return; /* física: atrás dos personagens = base mais ALTA na tela (mais longe), senão quem está na frente parece flutuar */ /* pedra vai pro canto e fica ATRÁS dos personagens (o Daniel sai da cova pra direita) */ it.place(); SFX.play('pedra'); dust(it.x, it.y, 5); shake();
     fase = 'falando'; arrowTo = null; hop(rei); bubbleAt(rei, 'Daniel! Você está aí?', 2400); await VOICE.lineWait('Daniel! Você está aí?'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; bubbleAt({ x: HX, y: HY - 10, h: 0 }, 'Estou aqui, rei!', 2200); await VOICE.lineWait('Estou aqui, rei!'); if (!alive(tk)) return; fase = 'puxar';
     // o Daniel aparece lá no fundo agarrado na corda; cada toque ele sobe um pouco, trocando as mãos
@@ -272,8 +283,8 @@ async function sceneManha(tk) {
   }
   async function saiu() {
     fase = 'saiu'; count(''); corda.remove(); const x0 = dan.x, y0 = dan.y - pesCorda(dan), SAI = 300; // sai pro lado DIREITO, longe do rei
-    if (Math.abs(pedra.x - (HX + SAI)) < 260) pedra.x = WW - 95; pedra.y = Math.min(pedra.y, 622); pedra.z = -300; pedra.place();
-    const xF = pedra.x > HX ? Math.min(x0 + SAI, pedra.x - pedra.w / 2 - 70) : x0 + SAI; /* pousa no chão AO LADO da pedra, nunca na frente dela */
+    /* a tampa já está atrás da cova (no pátio do fundo), nunca no caminho do Daniel */
+    const xF = x0 + SAI;
     dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = lerp(x0, xF, k); dan.y = lerp(y0, 685, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     if (!alive(tk)) return; dan.zAdd = 0; frente.z = -1000; frente.place(); /* fora da cova: a frente do buraco não corta mais o Daniel */ davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);

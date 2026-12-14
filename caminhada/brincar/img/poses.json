@@ -17,13 +17,11 @@
   "gestos": {
    "src": "golias_pose_gestos.webp",
    "w": 326,
-   "h": 567,
+   "h": 566,
    "ax": 163,
-   "ay": 563,
+   "ay": 562,
    "frames": 1,
-   "v": 3,
-   "h0": 560,
-   "ay0": 560
+   "v": 4
   }
  },
  "davi": {
@@ -149,7 +147,7 @@
      58
     ]
    ],
-   "v": 1
+   "v": 81389
   },
   "gestos": {
    "src": "davi_pose_gestos.webp",
@@ -182,20 +180,21 @@
   },
   "fundaParado": {
    "src": "davi_pose_fundaParado.webp",
-   "w": 221,
-   "h": 547,
-   "ax": 104,
-   "ay": 547,
+   "w": 236,
+   "h": 552,
+   "ax": 136,
+   "ay": 551,
    "frames": 1,
-   "v": 73646
+   "v": 48054
   },
   "andarFunda": {
    "src": "davi_andarFunda.webp",
-   "w": 272,
+   "w": 283,
    "h": 551,
-   "ax": 118,
+   "ax": 146,
    "ay": 549,
-   "frames": 6
+   "frames": 6,
+   "v": 97070
   },
   "espadaParado": {
    "src": "davi_pose_espadaParado.webp",
@@ -209,12 +208,12 @@
   },
   "lancar": {
    "src": "davi_pose_lancar.webp",
-   "w": 443,
-   "h": 505,
-   "ax": 229,
-   "ay": 505,
+   "w": 496,
+   "h": 568,
+   "ax": 258,
+   "ay": 568,
    "frames": 3,
-   "v": 74974,
+   "v": 1276,
    "pts": [
     [
      0,
@@ -255,6 +254,24 @@
    "ay": 435,
    "frames": 1,
    "v": 56185
+  },
+  "couracaParado": {
+   "src": "davi_pose_couracaParado.webp",
+   "w": 212,
+   "h": 542,
+   "ax": 114,
+   "ay": 541,
+   "frames": 1,
+   "v": 44249
+  },
+  "couracaEspadaParado": {
+   "src": "davi_pose_couracaEspadaParado.webp",
+   "w": 229,
+   "h": 541,
+   "ax": 114,
+   "ay": 540,
+   "frames": 1,
+   "v": 46139
   }
  },
  "noe": {
@@ -457,13 +474,13 @@
    "ay0": 546
   },
   "andarPergaminhos1": {
-   "src": "daniel_carrega1.webp",
-   "w": 318,
-   "h": 546,
-   "ax": 125,
-   "ay": 546,
-   "frames": 5,
-   "v": 65723
+   "src": "daniel_andarPergaminhos1.webp",
+   "w": 235,
+   "h": 550,
+   "ax": 103,
+   "ay": 548,
+   "frames": 4,
+   "v": 72730
   },
   "andarPergaminhos3": {
    "src": "daniel_andarPergaminhos3.webp",
@@ -513,13 +530,13 @@
    "cordaH": 1470
   },
   "andarPergaminhos2": {
-   "src": "daniel_carrega2.webp",
-   "w": 318,
-   "h": 546,
-   "ax": 125,
-   "ay": 546,
+   "src": "daniel_andarPergaminhos2.webp",
+   "w": 235,
+   "h": 550,
+   "ax": 114,
+   "ay": 548,
    "frames": 5,
-   "v": 66006
+   "v": 40516
   }
  },
  "moises": {
