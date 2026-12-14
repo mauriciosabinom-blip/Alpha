@@ -138,7 +138,16 @@ async function scenePalacio(tk) {
 async function sceneJanela(tk) {
   sfxDaniel(); ground = { top: 600, bottom: 680 };
   const JX = 880, janela = new Item(JAN_F, { x: JX, y: 470, w: 230, h: 265, drag: false, z: -300 });
-  makeDaniel(560, 660); walkMax = () => WW - 260; davi.onTap = danielDiz;
+  makeDaniel(700, 660); walkMax = () => WW - 260; davi.onTap = danielDiz;
+  // ALMOFADAS DO CENÁRIO (14/12/2026, pedido do usuário: "respeitar a física"): pés sobre a almofada pintada = sobe a altura dela; saiu = desce.
+  // [centro x, centro y, raio x, raio y, altura] em coordenadas do mundo (bg_quarto 1600x716)
+  const ALMOFADAS = [[494, 640, 96, 34, 24], [212, 688, 118, 30, 22]];
+  TICKERS.push((now, dt) => {
+    if (!alive(tk) || !davi) return;
+    let alvo = 0; for (const [cx, cy, rx, ry, h] of ALMOFADAS) { const u = (davi.x - cx) / rx, v = (davi.y - cy) / ry; if (u * u + v * v < 1) alvo = Math.max(alvo, h * Math.min(1, (1 - (u * u + v * v)) * 3)); } // borda arredondada: sobe aos poucos
+    davi.lift = (davi.lift || 0) + (alvo - (davi.lift || 0)) * Math.min(1, dt * 12);
+  });
+  CLEANUP.push(() => { if (davi) davi.lift = 0; });
   const tom = tinta('#ff9a3c'); let aberta = false, orou = 0, fase = 'intro', ocupado = false;
   janela.onTap = async () => {
     if (aberta || fase === 'intro') { SFX.play('knock'); hop(janela); return; }
@@ -199,6 +208,8 @@ async function sceneCova(tk) {
     const anjo = gente('anjo', 290, CX + 120, -40, { drag: true, z: 900 }); anjo.el.classList.add('glow');
     await anjo.flyTo(CX + 150, 520, 1400, -40); if (!alive(tk)) return; sparkle(anjo.x, anjo.y - 120, 10);
     TICKERS.push(now => { if (!anjo.dragging) anjo.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
+    // ENCOSTOU JÁ VALE (14/12/2026, pedido do usuário): arrastando o anjo, basta passar por cima do leão que ele fica manso — não precisa soltar
+    TICKERS.push(() => { if (!anjo.dragging || !alive(tk)) return; const ay = anjo.y - anjo.h / 2; for (const l of leoes.slice()) { if (l.manso) continue; if (Math.abs(l.x - anjo.x) < l.w / 2 + 40 && Math.abs((l.y - l.h / 2) - ay) < l.h / 2 + 110) { amansa(l); break; } } });
     anjo.onTap = it => { SFX.play('anjo'); sparkle(it.x, it.y - 120, 6); };
     anjo.onDrop = (it, pt) => {
       let alvo = null, d = 260; for (const l of leoes) { if (l.manso) continue; const dd = Math.hypot(l.x - pt.x, (l.y - l.h / 2) - pt.y); if (dd < d) { d = dd; alvo = l; } }
@@ -295,7 +306,7 @@ async function sceneDecreto(tk) {
     const t = ['Deus fechou a boca dos leões!', 'Deus mandou um anjo!', 'Deus cuida de nós!', 'Confie em Deus!'][ouviram % 4];
     davi.say(t, 2600); await VOICE.lineWait(t); if (!alive(tk)) return; await wait(200); if (!alive(tk)) return;
     hop(p); SFX.play('c' + (2 + ouviram)); sparkle(p.x, p.y - p.h * .8, 6);
-    const r = ['Que Deus maravilhoso!', 'O Deus de Daniel é o Deus vivo!', 'Eu também vou confiar!', 'Deus é bom!'][ouviram % 4];
+    const r = ['O Deus de Daniel é o Deus vivo!', 'Que Deus maravilhoso!', 'Eu também vou confiar!', 'Deus é muito bom!'][povo.indexOf(p)]; // fala de cada pessoa (povo1 homem, povo2 mulher, povo3 menino, povo4 senhor) = voz certa
     bubbleAt(p, r, 2600); await VOICE.lineWait(r); if (!alive(tk)) return;
     ouviram++; count(`${ouviram}/4`); conversando = false;
     if (ouviram === 4 && alive(tk)) fim();

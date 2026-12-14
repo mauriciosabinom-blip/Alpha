@@ -125,7 +125,7 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {};
-  fetch('audio/falas.json?v=17', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=18', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
@@ -757,7 +757,8 @@ async function scenePasto(tk) {
   async function playHarp() {
     if (playing) return; playing = true; davi.walk = null;
     harp.el.style.visibility = 'hidden';
-    SFX.play('harp'); const n = setInterval(() => { const p = ptOf(davi.parts.head); notes(p.x + 40, p.y - 40, 1); }, 380);
+    SFX.play('harp'); const quem = davi, ate = performance.now() + 4600; // notas só deste Davi e só enquanto toca (antes seguiam o herói de outra história se a cena mudasse no meio)
+    const n = setInterval(() => { if (davi !== quem || !quem.el.isConnected || performance.now() > ate) return clearInterval(n); const p = ptOf(quem.parts.head); notes(p.x + 40, p.y - 40, 1); }, 380);
     davi.say('Eu canto para Deus! ♪', 3000);
     await davi.posePlay('harpa', 4300, (k, t) => ({ jump: Math.abs(Math.sin(t * 2.6)) * 4 }));
     clearInterval(n); harp.el.style.visibility = ''; harp.y = davi.y; harp.x = davi.x + 120; harp.place(); playing = false;
@@ -861,7 +862,7 @@ async function sceneRiacho(tk) {
   let got = 0, done = false;
   const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
   const stones = spots.map(([x, y, k]) => {
-    const st = new Item(IMG + `obj_pedra${k}.webp`, { x, y, w: 50, h: Math.round(50 * SIZES['pedra' + k][1] / SIZES['pedra' + k][0]) });
+    const st = new Item(IMG + `obj_pedra${k}.webp`, { x, y, w: 38, h: Math.round(38 * SIZES['pedra' + k][1] / SIZES['pedra' + k][0]) }); // pedrinha de funda (50 era grande demais perto do Davi)
     st.el.classList.add('glow');
     st.onDrop = async (it, p) => {
       if (done) return;
@@ -873,7 +874,11 @@ async function sceneRiacho(tk) {
   async function collect(it) {
     if (it.got || done) return; it.got = true;
     it.drag = false; it.el.classList.remove('glow');
-    if (P.pegar) { davi.walk = null; davi.flip = it.x < davi.x ? -1 : 1; davi.place(); davi.setPose('pegar'); await it.flyTo(davi.x + 95 * davi.s * davi.flip, davi.y - 40 * davi.s, 260, 10); await wait(260); davi.setPose(null, true); davi.flip = 1; davi.place(); } // agacha e pega a pedrinha do chão
+    // UMA PEDRA SÓ, NO TAMANHO CERTO (14/12/2026): o desenho 'pegar' já tem a pedrinha na mão (24px, centro x+118 / fundo y-57 da âncora);
+    // a pedra do chão encolhe até esse tamanho, chega na mão e some (fica só a desenhada); depois sai pequena da mão para a bolsa
+    const peq = () => { it.el.style.transformOrigin = '50% 100%'; it.el.style.transition = 'scale .22s'; it.el.style.scale = String(Math.min(1, 24 * davi.s / it.w)); };
+    if (P.pegar) { davi.walk = null; davi.flip = it.x < davi.x ? -1 : 1; davi.place(); davi.setPose('pegar'); peq(); await it.flyTo(davi.x + 118 * davi.s * davi.flip, davi.y - 57 * davi.s, 220, 8); it.el.style.visibility = 'hidden'; await wait(300); davi.setPose(null, true); davi.flip = 1; davi.place(); it.el.style.visibility = ''; } // agacha e pega a pedrinha do chão
+    else peq();
     const bp = bagPt(); await it.flyTo(bp.x, bp.y, 300, 30); it.remove();
     got++; count(`${got}/5`); SFX.play('pop'); sparkle(bp.x, bp.y, 6); davi.say(['Uma!', 'Duas!', 'Três!', 'Quatro!', 'Cinco!'][got - 1], 1100);
     if (got === 5) { done = true; ITEMS.forEach(i => i.el.classList.remove('glow')); arrowTo = null; finish(); }

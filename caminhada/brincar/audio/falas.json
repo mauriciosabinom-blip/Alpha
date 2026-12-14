@@ -218,12 +218,12 @@
  "Peguei! Ele está orando!": "oficiais_4.mp3",
  "Vamos contar ao rei!": "oficiais_5.mp3",
  "Que Deus maravilhoso!": "povodaniel_1.mp3",
- "O Deus de Daniel é o Deus vivo!": "povodaniel_2.mp3",
- "Eu também vou confiar!": "povodaniel_3.mp3",
+ "O Deus de Daniel é o Deus vivo!": "povohomem_1.mp3",
+ "Eu também vou confiar!": "povomenino_1.mp3",
  "Deus é bom!": "maria_2.mp3",
- "Perdão, Deus!": "povodaniel_5.mp3",
+ "Perdão, Deus!": "povohomem_2.mp3",
  "Vou mudar!": "povodaniel_6.mp3",
- "Obrigado, Jonas!": "povodaniel_7.mp3",
+ "Obrigado, Jonas!": "povomenino_2.mp3",
  "E assim o povo de Deus saiu do Egito, livre! Eram muitas e muitas famílias, com seus animais e tudo o que tinham.": "moisesnarra_1.mp3",
  "Para onde o povo vai agora? Deus vai mostrar o caminho!": "moisesnarra_2.mp3",
  "O povo de Deus vivia no Egito e era escravo do faraó. Deus escolheu Moisés para levar o povo embora, e mandou ele dizer ao faraó: Deixe o meu povo ir!": "moisesnarra_3.mp3",
@@ -362,5 +362,7 @@
  "Pronto! Os móveis ficaram no lugar.": "minha_3.mp3",
  "Modo móveis: arraste e arrume a casa do seu jeito!": "minha_4.mp3",
  "Toque em criar personagem para fazer a sua família!": "minha_5.mp3",
- "Use a minha armadura!": "saul_1.mp3"
+ "Use a minha armadura!": "saul_1.mp3",
+ "Deus é muito bom!": "povoidoso_1.mp3",
+ "Perdão, Senhor!": "povoidoso_2.mp3"
 }

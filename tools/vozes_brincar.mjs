@@ -114,6 +114,14 @@ const ELENCO = {
     estilo: 'Você é o rei Saul num desenho animado infantil, em português do Brasil. Voz de rei adulto, firme e generosa, um pouco preocupada.',
     falas: ['Use a minha armadura!'],
   },
+  // VOZ CERTA PARA CADA PESSOA DO POVO (14/12/2026, usuário: "o senhor tem voz de mulher"): povo1 homem, povo2 mulher (fica no povodaniel/Aoede),
+  // povo3 menino, povo4 senhor de bengala. Ficam no FIM do elenco: o mesmo texto gravado antes no povodaniel passa a tocar com esta voz.
+  povohomem: { voz: 'Orus', estilo: 'Você é um homem adulto do povo, de barba, num desenho animado infantil, em português do Brasil. Voz masculina grave e calorosa, maravilhado com o que Deus fez. Falando com crianças pequenas.',
+    falas: ['O Deus de Daniel é o Deus vivo!', 'Perdão, Deus!'] },
+  povomenino: { voz: 'Leda', estilo: 'Você é um menino de uns 8 anos num desenho animado infantil, em português do Brasil. Voz de criança, leve e aguda, animada e cheia de alegria.',
+    falas: ['Eu também vou confiar!', 'Obrigado, Jonas!'] },
+  povoidoso: { voz: 'Gacrux', estilo: 'Você é um senhor bem idoso, de barba branca e bengala, num desenho animado infantil, em português do Brasil. Voz de vovô, masculina, grave, devagar e carinhosa, um pouco trêmula de emoção.',
+    falas: ['Deus é muito bom!', 'Perdão, Senhor!'] },
 };
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));
