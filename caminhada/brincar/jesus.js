@@ -530,7 +530,7 @@ async function sceneMagos(tk) {
     await trota(m, LUG[i][0], LUG[i][1], 1200, tk); if (!alive(tk)) return; troca(m, img, h);
     m.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Viemos de longe!', 'Seguimos a estrela!', 'Viemos adorar o rei!'])); };
     // o presente aparece na frente do mago: arrastar até o menino Jesus
-    const p = gente(pres, pres === 'ouro' ? 78 : 70, m.x - 60, m.y + 8, { drag: true, z: 40 }); brilha(p); hop(p);
+    const p = gente(pres, { ouro: 80, incenso: 104, mirra: 84 }[pres], m.x - 60, m.y + 8, { drag: true, z: 40 }); // presentes novos do Gemini 14/12/2026 (baú de ouro, incensário com fumaça, vaso de alabastro) brilha(p); hop(p);
     p.onTap = q => { SFX.play('pop'); hop(q); if (fase === 'dar') davi.say('Arraste o presente até o menino Jesus!', 1500); };
     p.onDrop = async q => {
       if (fase !== 'dar' || q.dado) return;
