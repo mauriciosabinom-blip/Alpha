@@ -13,10 +13,11 @@ window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', '
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
     titulo: 'O Nascimento de Jesus', scenes: [
-      { bg: 'deserto', ww: 2400, name: 'A caminho de Belém', run: sceneBelem },
+      { bg: 'caminhobelem', ww: 3600, name: 'A caminho de Belém', run: sceneBelem },
       { bg: 'belem', ww: 2400, name: 'Não tem lugar', run: scenePortas },
       { bg: 'estabulo', ww: 1900, name: 'O estábulo', run: sceneEstabulo },
       { bg: 'campo', ww: 2400, name: 'Os pastores', run: scenePastores },
+      { bg: 'estabulo', ww: 1900, name: 'O presépio', run: scenePresepio },
       { bg: 'estabulo', ww: 1900, name: 'Os magos', run: sceneMagos },
     ], fim: { h1: 'Jesus é o maior presente de Deus para nós.', verso: '"Hoje nasceu para vocês o Salvador, que é Cristo, o Senhor."', ref: 'Lucas 2:11', perguntas: ['Onde o bebê Jesus foi deitado?', 'Quem foi visitar o bebê Jesus?'] },
   },
@@ -65,16 +66,101 @@ async function desceDoBurro(burro, tk) {
   const s0 = burro.h / F.mb.fh, DH = F.mb.hgt * s0, DY = burro.y - burro.h + F.mb.bot * s0;
   const TX = esq ? burro.x + burro.w / 2 - F.mb.tail * s0 : burro.x - burro.w / 2 + F.mb.tail * s0;
   const s1 = DH / F.hgt; burro.folha = null; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1);
+  { const im = new Image(); im.src = `${IMG}${F.src}?v=2`; await im.decode().catch(() => { }); } // folha pronta antes de trocar (senão o burro some por um instante)
   Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=2)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
   vira(burro, esq); pos(burro, F, s1);
   for (let q = 0; q < F.n; q++) { burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q ? 560 : 250); if (!alive(tk)) return null; }
   const MX = esq ? burro.x + burro.w / 2 - F.mcx * s1 : burro.x - burro.w / 2 + F.mcx * s1;
   // burro sozinho no mesmo lugar (obj_burro olha p/ a esquerda: aparece virado quando o burro olha p/ a direita)
+  // SEM PISCAR (14/12/2026): a Maria em pé é criada ESCONDIDA, espera as duas imagens estarem decodificadas e só então, no MESMO quadro,
+  // o burro vira 'burro sozinho' e a Maria aparece (antes havia um instante sem Maria nenhuma na tela).
+  const maria = gente('mariagravida', Math.round(244 * s1 * 365 / 360), MX, DY + 5 * s1); maria.el.style.visibility = 'hidden';
+  await Promise.all(['obj_burro.webp', 'obj_mariagravida.webp'].map(f => { const im = new Image(); im.src = IMG + f; return im.decode().catch(() => { }); }));
+  await new Promise(requestAnimationFrame); if (!alive(tk)) return null;
   const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
   troca(burro, 'burro', Math.round(F.so.fh * s2)); vira(burro, !esq); pos(burro, F.so, s2);
+  maria.el.style.visibility = '';
   // Maria em pé com a MESMA altura do último quadro (244 px da folha, do véu à sandália; obj_mariagravida tem 360 px de figura em 365) — sem pular de tamanho
-  return gente('mariagravida', Math.round(244 * s1 * 365 / 360), MX, DY + 5 * s1);
+  return maria;
 }
+// LAMPARINA NO ALTO (14/12/2026): pendurada pela argolinha num gancho da viga do bg_estabulo (ganchos em x 743 e 1205, y ~104),
+// longe do chão para ninguém tropeçar; balança de leve. Desenho do Gemini: obj_lamparinapend(acesa).webp, argola a 41% da largura.
+function lampada(hx, acesa, tk, hy = 104, h = 150) {
+  const w = Math.round(h * 223 / 260), it = new Item(IMG + `obj_lamparinapend${acesa ? 'acesa' : ''}.webp`, { x: hx + (.5 - .41) * w, y: hy + h, w, h, drag: false });
+  it.el.style.transformOrigin = '41% 2%'; const f = Math.random() * 6;
+  TICKERS.push(now => { if (it.el.isConnected) it.el.style.rotate = (Math.sin(now / 900 + f) * 2.2).toFixed(2) + 'deg'; });
+  it.acende = () => { it.el.style.backgroundImage = `url(${IMG}obj_lamparinapendacesa.webp)`; };
+  return it;
+}
+// PORTA DO ESTÁBULO (14/12/2026): bg_estabulo novo do Gemini tem UMA porta na parede da direita; o Gemini também desenhou a mesma cena com a
+// porta ENTREABERTA e ABERTA (rua de Belém à noite e a estrela lá fora). Só se troca o recorte da área da porta (obj_porta_meia/aberta,
+// x 1545..1815, y 165..625): fechada -> entreaberta -> aberta; quem chega surge no vão e entra crescendo (vinha de longe); depois ela fecha.
+function portaEstabulo(tk) {
+  const mk = f => { const p = new Item(IMG + f, { x: 1680, y: 626, w: 271, h: 461, drag: false, z: -600 }); Object.assign(p.el.style, { pointerEvents: 'none', opacity: 0, transition: 'opacity .14s' }); return p; };
+  const meia = mk('obj_porta_meia.webp'), aberta = mk('obj_porta_aberta.webp'), VAO = { x: 1685, y: 560 };
+  const abre = async () => { SFX.play('range'); meia.el.style.opacity = 1; await wait(220); aberta.el.style.opacity = 1; await wait(160); meia.el.style.opacity = 0; await wait(200); };
+  const fecha = async () => { meia.el.style.opacity = 1; await wait(60); aberta.el.style.opacity = 0; await wait(240); meia.el.style.opacity = 0; await wait(160); SFX.play('fecha'); };
+  // pessoa (já com folha de passos) aparece no vão e entra até (x, y)
+  async function entra(m, h, x, y) {
+    m.x = VAO.x; m.y = VAO.y - 4; m.z = -440; m.h = Math.round(h * .8); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.place(); andaVisual(m, 0, 0, false); m.el.style.filter = 'brightness(.55)';
+    await aparece(m, 450); if (!alive(tk)) return; m.el.style.transition = 'filter .8s'; m.el.style.filter = '';
+    const vai = trota(m, VAO.x - 30, 640, 1000, tk), t0 = performance.now();
+    while (alive(tk) && performance.now() - t0 < 1000) { const k = (performance.now() - t0) / 1000; m.h = Math.round(h * (.8 + .2 * k)); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.z = k < .4 ? -440 : 0; m.place(); await new Promise(requestAnimationFrame); }
+    await vai; if (!alive(tk)) return; m.h = h; m.w = Math.round(h * m.folha.fw / m.folha.fh); m.z = 0; m.el.style.transition = ''; m.place();
+    if (x != null) await trota(m, x, y, Math.max(500, Math.abs(x - m.x) * 4), tk);
+  }
+  return { VAO, abre, fecha, entra };
+}
+
+/* ---------- 5. O PRESÉPIO (14/12/2026): os pastores chegam no MESMO estábulo onde Jesus nasceu ---------- */
+async function scenePresepio(tk) {
+  sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => 1640;
+  TICKERS.push(() => { camMode = clamp(1840 - W, 0, WW - W); }); // a família e a porta na tela juntas
+  const noite = tinta('#0b1240'); requestAnimationFrame(() => noite.style.opacity = .12);
+  lampada(743, true, tk); lampada(1205, true, tk);
+  const MJ = { x: 1230, y: 668 };
+  // o presépio: manjedoura no meio, Maria sentada no feno à esquerda, José em pé ao lado dela, os bichos em volta
+  const manj = solido(gente('manjedourajesus', 150, MJ.x, MJ.y)); manj.el.classList.add('glow');
+  const maria = solido(gente('mariasentada2', 250, MJ.x - 200, 672)); maria.onTap = mariaDiz;
+  makeJose(MJ.x - 70, 640); davi.onTap = joseDiz; davi.flip = 1;
+  const burro = solido(gente('burro', 250, MJ.x - 420, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const boi = solido(gente('boi', 150, MJ.x + 230, 652)); boi.onTap = it => { SFX.play('mu'); hop(it); };
+  const ov = bichoComPatas(gente('ovelha', 92, MJ.x - 330, 690), 'ovelha'); ov.onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
+  const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: (MJ.x - 300) + 'px', top: '330px', width: '600px', height: '420px', background: 'radial-gradient(closest-side, #fff4c877, #ffd98a00)', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
+  const P = portaEstabulo(tk);
+  let fase = 'intro', tocou = 0;
+  manj.onTap = async it => {
+    SFX.play('brilho'); sparkle(it.x, it.y - 120, 6); hop(maria);
+    if (fase !== 'ver') return; fase = 'fim'; count(''); apaga(it);
+    fala(pastores[1], 'Glória a Deus! O Salvador nasceu!'); for (const p of pastores) hop(p);
+    await narrate('Os pastores acharam Maria, José e o bebê deitado na manjedoura, do jeitinho que o anjo falou! E voltaram louvando a Deus por tudo o que viram.');
+    if (!alive(tk)) return;
+    await mission('Os pastores contaram para todo mundo a boa notícia!');
+    if (alive(tk)) showNext(() => goScene(5));
+  };
+  const pastores = [];
+  await wait(400); if (!alive(tk)) return;
+  await narrate('No estábulo, Maria e José cuidavam do bebê Jesus, deitado na manjedoura. Então alguém chegou na porta...');
+  if (!alive(tk)) return;
+  SFX.play('bate'); bubbleAt({ x: P.VAO.x, y: P.VAO.y - 40, h: 260 }, 'Toc, toc, toc!'); await wait(900); if (!alive(tk)) return;
+  davi.say('Quem será?', 1200); await davi.walkTo(P.VAO.x - 190, 655); if (!alive(tk)) return; davi.flip = 1;
+  await P.abre(); if (!alive(tk)) return;
+  davi.walkTo(P.VAO.x - 260, 690);
+  const QUEM = [['pastor1j', 'pastor1', 320, MJ.x + 380, 650], ['pastor2', 'pastor2', 290, MJ.x + 520, 676]];
+  for (const [img, folha, h, x, y] of QUEM) {
+    const p = gente(img, h, P.VAO.x, P.VAO.y, { z: -440 }); p.el.style.opacity = 0; usaFolha(p, folha); pastores.push(p);
+    await P.entra(p, h, x, y); if (!alive(tk)) return; troca(p, img, h); vira(p, true);
+  }
+  const ov2 = bichoComPatas(gente('ovelha', 88, P.VAO.x, 690), 'ovelha', true); await trota(ov2, MJ.x + 440, 692, 900, tk); if (!alive(tk)) return;
+  P.fecha(); await davi.walkTo(MJ.x - 70, 640); if (!alive(tk)) return; davi.flip = 1;
+  pastores[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Um anjo nos contou!', 'Que bebê lindo!', 'É o Salvador!'])); };
+  pastores[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Eu vi os anjos!'])); };
+  fala(pastores[0], 'Um anjo nos contou que o Salvador nasceu!'); await VOICE.lineWait('Um anjo nos contou que o Salvador nasceu!'); if (!alive(tk)) return;
+  davi.say('Entrem! Venham ver o bebê Jesus!', 1800); await VOICE.lineWait('Entrem! Venham ver o bebê Jesus!'); if (!alive(tk)) return;
+  fase = 'ver'; brilha(manj); count('0/1'); arrowTo = () => fase === 'ver' ? MJ.x : null;
+  await mission('Toque no bebê Jesus na manjedoura!');
+}
+
 async function aparece(it, ms = 600) { it.el.style.opacity = 0; it.el.style.transition = `opacity ${ms}ms`; await new Promise(requestAnimationFrame); it.el.style.opacity = 1; await wait(ms); }
 async function some(it, ms = 600) { it.el.style.transition = `opacity ${ms}ms`; it.el.style.opacity = 0; await wait(ms); it.remove(); }
 // portas: as portas estão PINTADAS no cenário bg_belem; aqui só o contorno de toque e a luz da porta aberta
@@ -87,18 +173,19 @@ async function sceneBelem(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const tarde = tinta('#ff8a3d'); requestAnimationFrame(() => tarde.style.opacity = .22);
   makeJose(560, 655); davi.onTap = joseDiz;
-  const portao = gente('portaobelem', 360, WW - 300, 596, { z: -300 }); portao.el.style.pointerEvents = 'none'; // base ATRÁS do caminho (pés em 650; antes ficava na linha dos pés e o burrinho parecia em cima do muro); a entrada de Belém no fim do caminho
+  // CAMINHO LONGO (14/12/2026, bg_caminhobelem do Gemini): começa no deserto, Belém aparece no morro e a estrada chega no PORTÃO da cidade (pintado no fundo, x ~3180)
+  const PORTAO = 3150; // base ATRÁS do caminho (pés em 650; antes ficava na linha dos pés e o burrinho parecia em cima do muro); a entrada de Belém no fim do caminho
   const burro = usaFolha(gente('mariaburrog', 340, 300, 650), 'mariaburrog'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
-  const PED = [850, 1300, 1700];
+  const PED = [1000, 1850, 2650];
   const pedras = PED.map((x, i) => {
     const p = new Item(IMG + `obj_pedra${i + 1}.webp`, { x, y: 650 + (i % 2) * 20, ...sized('pedra' + (i + 1), 80), drag: false }); brilha(p);
     p.onTap = it => tira(it); return p;
   });
   let tiradas = 0, fase = 'intro', feito = false;
   const proxima = () => pedras.find(p => !p.fora);
-  walkMax = () => { const p = proxima(); return p ? p.x - 110 : WW - 200; };
-  arrowTo = () => fase === 'andar' ? (proxima() ? proxima().x : WW - 220) : null;
+  walkMax = () => { const p = proxima(); return p ? p.x - 110 : PORTAO - 120; };
+  arrowTo = () => fase === 'andar' ? (proxima() ? proxima().x : PORTAO) : null;
   async function tira(it) {
     if (fase !== 'andar' || it.fora) return;
     if (Math.abs(davi.x - it.x) > 260) { davi.say('Vou até lá!', 1000); davi.walkTo(it.x - 150, 655); return; }
@@ -106,13 +193,13 @@ async function sceneBelem(tk) {
     davi.say(['Sai, pedrinha!', 'Caminho livre!', 'Pronto, Maria!'][tiradas - 1], 1200);
     await it.flyTo(it.x + 40, 560, 500, 90); dust(it.x, 600, 4); it.remove();
   }
-  TICKERS.push(() => { if (!feito && fase === 'andar' && !proxima() && davi.x >= WW - 260) fim(); });
+  TICKERS.push(() => { if (!feito && fase === 'andar' && !proxima() && davi.x >= PORTAO - 300) fim(); });
   async function fim() {
     feito = true; fase = 'fim'; arrowTo = null; count(''); davi.walk = null; SFX.play('win'); sparkle(davi.x + 120, davi.y - 260, 8);
     fala(burro, 'Chegamos em Belém!');
-    await narrate('Depois de muitos dias de viagem, José e Maria chegaram em Belém. Já estava ficando de noite, e eles precisavam de um lugar para dormir.');
+    await narrate('Depois de muitos dias de viagem, José e Maria chegaram em Belém. Já estava ficando de noite, e eles precisavam de uma hospedaria para dormir.');
     if (!alive(tk)) return;
-    await mission('Vamos procurar um lugar para ficar!');
+    await mission('Vamos procurar uma hospedaria!');
     if (alive(tk)) showNext(() => goScene(1));
   }
   await wait(400); if (!alive(tk)) return;
@@ -136,7 +223,7 @@ async function scenePortas(tk) {
   makeJose(330, 655); davi.onTap = joseDiz;
   const burro = usaFolha(gente('mariaburrog', 340, 120, 650), 'mariaburrog'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
-  const XS = [513, 1117, 1719], PY = 573, DONOS = [['morador1', 300, 'Desculpe... não tem lugar! Está tudo cheio!'], ['morador2', 300, 'Sinto muito, aqui também não tem lugar.'], ['morador3', 315, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
+  const XS = [513, 1117, 1719], PY = 573, DONOS = [['morador1', 300, 'Desculpe... a hospedaria está cheia!'], ['morador2', 300, 'Sinto muito, aqui também não tem quarto.'], ['morador3', 330, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
   let batidas = 0, fase = 'intro', ocupado = false;
   const portas = XS.map((x, i) => {
     const p = new Item(PORTA_ALVO, { x, y: PY, w: 112, h: 190, drag: false, z: -300 }); p.i = i; p.el.style.opacity = 0;
@@ -148,10 +235,11 @@ async function scenePortas(tk) {
   arrowTo = () => fase === 'bater' && proxima() ? proxima().x : null;
   async function bate(it) {
     if (fase !== 'bater' || ocupado || it.i !== batidas) { SFX.play('pop'); return; }
-    if (Math.abs(davi.x - it.x) > 200) { davi.say('Vou bater nessa porta!', 1100); davi.walkTo(it.x - 150, 655); return; }
+    if (Math.abs(davi.x - it.x) > 200) { davi.say('Vou bater nessa hospedaria!', 1100); davi.walkTo(it.x - 150, 655); return; }
     ocupado = true; davi.walk = null; davi.flip = 1; apaga(it); it.el.style.opacity = 0;
     await davi.walkTo(it.x - 98, 655); if (!alive(tk)) return; davi.flip = 1; // chega com a mão na porta
     davi.say('Toc, toc, toc!', 1400); await bateAnim(); if (!alive(tk)) return;
+    davi.say('Boa noite! Tem um quarto para nós?', 1900); await VOICE.lineWait('Boa noite! Tem um quarto para nós?'); if (!alive(tk)) return; // ele procura HOSPEDARIA (estalagem), não casa
     davi.walkTo(it.x - 150, 655); // dá um passo para trás para o dono aparecer
     await wait(350); if (!alive(tk)) return;
     const luz = new Item(PORTA_LUZ, { x: it.x, y: PY, w: 110, h: 188, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
@@ -160,7 +248,7 @@ async function scenePortas(tk) {
     batidas++; count(`${batidas}/3`);
     if (batidas < 3) {
       await wait(1800); if (!alive(tk)) return;
-      await some(dono, 400); await some(luz, 300); davi.say(batidas === 1 ? 'Vamos tentar outra casa!' : 'Mais uma porta...', 1400);
+      await some(dono, 400); await some(luz, 300); davi.say(batidas === 1 ? 'Vamos tentar outra hospedaria!' : 'Mais uma hospedaria...', 1400);
       alvo(portas[batidas]); ocupado = false;
     } else fim(dono);
   }
@@ -173,15 +261,16 @@ async function scenePortas(tk) {
     if (alive(tk)) showNext(() => goScene(2));
   }
   await wait(400); if (!alive(tk)) return;
-  await narrate('Belém estava cheia de gente! José foi de casa em casa procurando um lugar para a Maria descansar.');
+  await narrate('Belém estava cheia de gente! José foi de hospedaria em hospedaria procurando um quarto para a Maria descansar.');
   if (!alive(tk)) return; fase = 'bater'; count('0/3'); alvo(portas[0]);
-  await mission('Leve o José até as portas e toque nelas para bater!');
+  await mission('Leve o José até as hospedarias e toque nas portas para bater!');
 }
 
 /* ---------- 3. O ESTÁBULO (preparar o lugar; nasce Jesus) ---------- */
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
+  const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=2', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); } // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
   const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz; solido(burro, 200);
   const MJ = { x: 960, y: 665 };
   const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
@@ -196,9 +285,10 @@ async function sceneEstabulo(tk) {
     else { it.y = clamp(it.y, 600, 690); it.place(); }
   };
   // lamparina: tocar para acender
-  const lamp = solido(gente('lamparina', 64, 1440, 605)); brilha(lamp);
-  lamp.onTap = it => { if (fase !== 'prep' || it.acesa) { SFX.play('pop'); return; } it.acesa = true; apaga(it); troca(it, 'lamparinaacesa', 84); SFX.play('brilho'); sparkle(it.x, it.y - 60, 6); luz.style.opacity = 1; ok('Agora tem luz!'); };
-  const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: '880px', top: '330px', width: '600px', height: '420px', background: 'radial-gradient(closest-side, #ffd98a88, #ffd98a00)', opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
+  const escuro = tinta('#0b1028'); requestAnimationFrame(() => escuro.style.opacity = .5); // começa escuro: só a luz da janela
+  const lamp = lampada(1205, false, tk); brilha(lamp); new Image().src = IMG + 'obj_lamparinapendacesa.webp';
+  lamp.onTap = it => { if (fase !== 'prep' || it.acesa) { SFX.play('pop'); return; } it.acesa = true; apaga(it); it.acende(); SFX.play('brilho'); sparkle(it.x + 20, it.y - it.h * .35, 6); luz.style.opacity = 1; escuro.style.opacity = .04; ok('Agora tem luz!'); };
+  const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: '505px', top: '-160px', width: '1400px', height: '1000px', background: 'radial-gradient(closest-side, #ffd98a66, #ffd98a22 60%, #ffd98a00)', opacity: 0, transition: 'opacity 1.6s', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
   // animais: tocar para chegarem perto
   const ANIM = [['boi', 150, 1680, 640, 1200, 640, 'mu'], ['ovelha', 100, 1560, 690, 1100, 692, 'bee'], ['ovelha', 92, 1780, 690, 1330, 684, 'bee']];
   const bichos = ANIM.map(([img, h, x, y, tx, ty, som], i) => {
@@ -268,10 +358,31 @@ async function sceneEstabulo(tk) {
     fala(maria, 'Nosso bebê!');
     const deita = narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
     await wait(2600); if (!alive(tk)) return;
-    // ela põe o bebê na manjedoura: o bebê "voa" de leve do colo até a caminha
-    const bb = gente('manjedourajesus', 70, maria.x + 30, maria.y - maria.h * .42, { z: 4700 }); bb.el.style.backgroundSize = '170% auto'; bb.el.style.backgroundPosition = '62% 22%'; bb.el.style.pointerEvents = 'none';
-    troca(maria, 'mariasentada2', Math.round(266 * KM)); maria.onTap = mariaDiz;
-    await bb.flyTo(MJ.x, MJ.y - 95, 1100, 70); bb.remove(); if (!alive(tk)) return;
+    // MARIA LEVA O BEBÊ ATÉ A MANJEDOURA (14/12/2026): 10 quadros do Gemini (img/obj_marialeva_folha.webp, brincar_imgtool/maria_bebe.js):
+    // 0 em pé com o bebê, 1-2 passos, 3 inclinada deitando o bebê, 4 mãos vazias, 5 mãos juntas, 6 em pé sem o bebê, 7-8 passos, 9 sentando.
+    // O feno onde ela estava sentada fica no chão (obj_fenomaria) enquanto ela vai e volta. Antes o bebê "voava" recortado do colo.
+    {
+      const FL = { src: 'obj_marialeva_folha.webp', n: 10, fw: 251, fh: 424, pe: 95 };
+      const XS = maria.x, YS = maria.y, WS = maria.w;
+      const feno = new Item(IMG + 'obj_fenomaria.webp', { x: XS, y: YS + 6, w: Math.round(WS * .92), h: Math.round(WS * .92 * 172 / 292), drag: false, z: -8 }); feno.el.style.pointerEvents = 'none';
+      const hF = Math.round(HM * 424 / 420), sF = hF / FL.fh, dPe = (FL.fw / 2 - FL.pe) * sF;
+      maria.folha = null; Object.assign(maria.el.style, { backgroundImage: `url(${IMG}${FL.src})`, backgroundSize: `${FL.n * 100}% 100%` });
+      maria.w = Math.round(hF * FL.fw / FL.fh); maria.h = hF; maria.onTap = mariaDiz;
+      let pe = XS + 25, esq = false;
+      const quadro = q => { maria.el.style.backgroundPosition = `${q / (FL.n - 1) * 100}% 0`; maria.el.style.transform = esq ? 'scaleX(-1)' : ''; maria.x = pe + (esq ? -dPe : dPe); maria.y = 670; maria.place(); };
+      const anda = async (x1, q1, q2, qFim) => { const x0 = pe, ms = Math.max(500, Math.abs(x1 - x0) * 7), t0 = performance.now(); let k = 0;
+        while (alive(tk) && k < 1) { k = Math.min(1, (performance.now() - t0) / ms); pe = lerp(x0, x1, k); quadro(k >= 1 ? qFim : (Math.floor((performance.now() - t0) / 260) % 2 ? q2 : q1)); await new Promise(requestAnimationFrame); } };
+      quadro(0); dust(XS, YS - 10, 2); await wait(600); if (!alive(tk)) return;               // levanta com o bebê no colo
+      await anda(MJ.x - 112, 1, 2, 0); if (!alive(tk)) return; await wait(200); if (!alive(tk)) return;
+      quadro(3); await wait(750); if (!alive(tk)) return;                                       // inclina e deita o bebê
+      troca(manj, 'manjedourajesus', 150); quadro(4); await wait(650); if (!alive(tk)) return;  // o bebê já está na caminha
+      quadro(5); hop(maria); await wait(1100); if (!alive(tk)) return;                          // mãos juntas, feliz
+      esq = true; quadro(6); await wait(300); if (!alive(tk)) return;                           // vira e volta para o feno
+      await anda(XS + 15, 7, 8, 6); if (!alive(tk)) return;
+      esq = false; quadro(9); await wait(420); if (!alive(tk)) return;                          // senta
+      Object.assign(maria.el.style, { backgroundSize: '', backgroundPosition: '', transform: '' }); // sai da folha de quadros
+      troca(maria, 'mariasentada2', Math.round(266 * KM)); maria.x = XS; maria.y = YS; maria.place(); feno.remove();
+    }
     troca(manj, 'manjedourajesus', 150); brilha(manj); sparkle(MJ.x, MJ.y - 110, 10); SFX.play('brilho'); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
     raio.style.left = (MJ.x - 170) + 'px'; brilhoChao.style.left = (MJ.x - 260) + 'px'; noite.style.opacity = .3;
     await deita;
@@ -292,13 +403,8 @@ async function scenePastores(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 }; camMode = 0;
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .15);
   const ST = 2140; // o estábulo no fim do pasto
-  makeJose(ST - 250, 692); davi.onTap = joseDiz; walkMax = () => WW - 120; walkMin = () => ST - 420; // José fica no estábulo, não vai até os pastores
+  davi = null; // 14/12/2026: a família está DENTRO do estábulo (cena seguinte, o presépio); aqui fora só o estábulo no fim do caminho
   const abrigo = gente('estabulofora', 430, ST - 20, 662, { z: -400 }); abrigo.el.style.pointerEvents = 'none';
-  // depois do nascimento: Maria sentada no feno ao lado da manjedoura; o burrinho descansa sozinho
-  const burro = solido(gente('burro', 250, ST + 175, 645, { z: 4390 })); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
-  const maria = solido(gente('mariasentada2', 235, ST + 45, 668, { z: 4400 })); maria.onTap = mariaDiz;
-  const manj = solido(gente('manjedourajesus', 140, ST - 90, 672, { z: 4400 })); manj.el.classList.add('glow');
-  manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 110, 5); };
   const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
@@ -345,10 +451,10 @@ async function scenePastores(tk) {
     fase = 'fim'; count(''); await estrela.flyTo(ST - 90, 300, 900, 20); if (!alive(tk)) return; sparkle(ST - 90, 380, 10);
     if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
     SFX.play('win'); for (const t of turma) hop(t);
-    fala(turma[0], 'É ele! O bebê na manjedoura!');
-    await narrate('Os pastores foram depressa e acharam Maria, José e o bebê deitado na manjedoura, do jeitinho que o anjo falou! E voltaram louvando a Deus por tudo o que viram.');
+    fala(turma[0], 'A estrela parou em cima daquele estábulo!');
+    await narrate('A estrela parou bem em cima de um estábulo, em Belém. Os pastores foram depressa até lá!');
     if (!alive(tk)) return;
-    await mission('Os pastores contaram para todo mundo a boa notícia!');
+    await mission('Vamos entrar no estábulo!');
     if (alive(tk)) showNext(() => goScene(4));
   }
   await wait(400); if (!alive(tk)) return;
@@ -359,21 +465,21 @@ async function scenePastores(tk) {
 
 /* ---------- 5. OS MAGOS (seguem a estrela e dão presentes ao menino Jesus) ---------- */
 async function sceneMagos(tk) {
-  sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => 1090;
+  sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => 1660;
   // câmera parada mostrando de Maria até a porta do estábulo (a porta pintada no cenário, folha da esquerda x 1110..1230)
-  const PORTA = { x: 1170, y: 585, w: 124, h: 300 };
+  const PORTA = { x: 1685, y: 568, w: 130, h: 330 }; // vão da porta do bg_estabulo novo (14/12/2026)
   let camFoco = null; // null = olhando a porta; número = centro da câmera (acompanha o mago indo para o feno)
-  TICKERS.push(() => { camMode = clamp(camFoco != null ? camFoco - W / 2 : 1300 - W, 0, WW - W); });
-  makeJose(980, 650); davi.onTap = joseDiz;
-  const MB = { x: 680, y: 672 };
+  TICKERS.push(() => { camMode = clamp(camFoco != null ? camFoco - W / 2 : 1840 - W, 0, WW - W); });
+  makeJose(1400, 650); davi.onTap = joseDiz;
+  const MB = { x: 1060, y: 672 }; // Maria mais perto da porta: na tela estreita (4:3) dá para ver os dois
   const maria = solido(gente('mariacolo', 250, MB.x, MB.y + 6)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
-  solido(gente('lamparinaacesa', 80, 540, 600));
+  lampada(743, true, tk); lampada(1205, true, tk); // as lamparinas acesas lá no alto, como o José deixou
   const estrela = gente('estrela', 110, MB.x + 30, 330, { z: 300 }); estrela.el.classList.add('glow');
   TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
   estrela.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 50, 6); };
   const MAGOS = [['mago1', 320, 'ouro', 'Viemos adorar o rei!'], ['mago2b', 315, 'incenso', 'Que menino lindo!'], ['mago3', 320, 'mirra', 'Seguimos a estrela!']];
-  const LUG = [[850, 660], [940, 688], [1030, 655]]; // onde entrega (perto da Maria)
-  const FENO = [[270, 664], [395, 690], [150, 692]]; // depois de entregar, vai para perto do feno (desenho do usuário): a porta fica livre
+  const LUG = [[1230, 660], [1320, 688], [1410, 655]]; // onde entrega (perto da Maria)
+  const FENO = [[820, 664], [700, 690], [580, 692]]; // depois de entregar, vai para perto do feno (desenho do usuário): a porta fica livre
   // do lugar da entrega até o feno: um passo para o FUNDO, atravessa por TRÁS da lamparina (y 600) e da Maria, e desce até o lugar dele
   // (em linha reta passava na frente da lamparina e ela parecia voar). Velocidade constante pelo comprimento do caminho.
   const FUNDO = 585;
@@ -388,14 +494,15 @@ async function sceneMagos(tk) {
   const alvo = new Item(PORTA_ALVO, { x: PORTA.x, y: PORTA.y, w: PORTA.w, h: PORTA.h, drag: false, z: -300 }); alvo.el.style.opacity = 0;
   // PORTA DE VERDADE (11/12/2026): a folha recortada do próprio cenário (x 1108..1234, y 306..558) por cima do desenho; atrás, o vão com a noite.
   // Treme a cada "toc", gira na dobradiça (lado esquerdo) com rangido, o mago surge no escuro e entra, e ela fecha.
-  const VAO = { x: 1171, y: 558, w: 126, h: 252 };
-  const noiteVao = new Item(svgUrl(`viewBox="0 0 126 252"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1747"/><stop offset=".75" stop-color="#25306a"/><stop offset="1" stop-color="#4a3b2c"/></linearGradient></defs><rect width="126" height="252" fill="url(#n)"/><g fill="#fff6c8"><circle cx="24" cy="30" r="2"/><circle cx="80" cy="18" r="2.6"/><circle cx="104" cy="60" r="1.8"/><circle cx="52" cy="82" r="1.5"/><circle cx="96" cy="120" r="1.4"/></g><rect y="214" width="126" height="38" fill="#6b5338"/>`), { ...VAO, drag: false, z: -460 });
-  noiteVao.el.style.pointerEvents = 'none';
-  const folha = new Item(IMG + 'obj_portaestabulo.webp', { ...VAO, drag: false, z: -420 }); folha.el.style.pointerEvents = 'none';
-  Object.assign(folha.el.style, { transformOrigin: '0 50%', transition: 'transform .9s cubic-bezier(.3,.1,.3,1)', transform: 'perspective(700px) rotateY(0deg)', filter: 'drop-shadow(-6px 0 8px #0006)' });
-  const tremePorta = async () => { for (let i = 0; i < 3; i++) { folha.el.style.translate = '2px 0'; await wait(70); folha.el.style.translate = '-1px 0'; await wait(60); folha.el.style.translate = ''; await wait(120); } };
-  const abrePorta = async () => { SFX.play('range'); folha.el.style.transform = 'perspective(700px) rotateY(-72deg)'; await wait(900); };
-  const fechaPorta = async () => { folha.el.style.transform = 'perspective(700px) rotateY(0deg)'; await wait(850); SFX.play('fecha'); dust(VAO.x, VAO.y, 2); };
+  // PORTA DE VERDADE (14/12/2026): bg_estabulo novo do Gemini com UMA porta na parede da direita; o Gemini também desenhou a mesma
+  // cena com a porta ENTREABERTA e ABERTA (rua de Belém à noite e a estrela lá fora). Aqui só se troca o recorte da área da porta
+  // (obj_porta_meia/aberta, x 1545..1815, y 165..625): fechada -> entreaberta -> aberta, o mago surge no vão e entra, e ela fecha.
+  const VAO = { x: 1685, y: 560 };
+  const pMeia = new Item(IMG + 'obj_porta_meia.webp', { x: 1680, y: 626, w: 271, h: 461, drag: false, z: -600 }), pAberta = new Item(IMG + 'obj_porta_aberta.webp', { x: 1680, y: 626, w: 271, h: 461, drag: false, z: -600 });
+  for (const p of [pMeia, pAberta]) Object.assign(p.el.style, { pointerEvents: 'none', opacity: 0, transition: 'opacity .14s' });
+  const tremePorta = async () => { };
+  const abrePorta = async () => { SFX.play('range'); pMeia.el.style.opacity = 1; await wait(220); pAberta.el.style.opacity = 1; await wait(160); pMeia.el.style.opacity = 0; await wait(200); };
+  const fechaPorta = async () => { pMeia.el.style.opacity = 1; await wait(60); pAberta.el.style.opacity = 0; await wait(240); pMeia.el.style.opacity = 0; await wait(160); SFX.play('fecha'); };
   alvo.onTap = () => abre();
   let luz = null;
   async function batem() {
@@ -432,7 +539,7 @@ async function sceneMagos(tk) {
         vez++; count(`${vez}/3`); hop(maria); hop(m); fala(m, DEU[pres]);
         await wait(1500); if (!alive(tk)) return;
         camFoco = FENO[i][0] + 260; usaFolha(m, img); await rodeia(m, FENO[i]); if (!alive(tk)) return; troca(m, img, h);
-        await wait(500); if (!alive(tk)) return; if (vez < 3) camFoco = null; else camFoco = 560;
+        await wait(500); if (!alive(tk)) return; if (vez < 3) camFoco = null; else camFoco = 900;
         if (vez < 3) { await davi.walkTo(PORTA.x - 190, 655); if (alive(tk)) batem(); } else fim();
       } else { q.y = clamp(q.y, 600, 690); q.place(); }
     };

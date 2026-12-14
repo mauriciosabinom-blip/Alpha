@@ -124,6 +124,16 @@ const ELENCO = {
     falas: ['Deus é muito bom!', 'Perdão, Senhor!'] },
 };
 
+// NASCIMENTO 14/12/2026: hospedaria (não casa), dono da estalagem idoso, pastores entram no MESMO estábulo (cena O presépio)
+Object.assign(ELENCO, {
+  jesusnarra2: { voz: 'Sulafat', estilo: ELENCO.jesusnarra.estilo, falas: ['Depois de muitos dias de viagem, José e Maria chegaram em Belém. Já estava ficando de noite, e eles precisavam de uma hospedaria para dormir.', 'Vamos procurar uma hospedaria!', 'Belém estava cheia de gente! José foi de hospedaria em hospedaria procurando um quarto para a Maria descansar.', 'Leve o José até as hospedarias e toque nas portas para bater!', 'A estrela parou bem em cima de um estábulo, em Belém. Os pastores foram depressa até lá!', 'Vamos entrar no estábulo!', 'No estábulo, Maria e José cuidavam do bebê Jesus, deitado na manjedoura. Então alguém chegou na porta...', 'Os pastores acharam Maria, José e o bebê deitado na manjedoura, do jeitinho que o anjo falou! E voltaram louvando a Deus por tudo o que viram.', 'Toque no bebê Jesus na manjedoura!'] },
+  jose2: { voz: 'Charon', estilo: ELENCO.jose.estilo, falas: ['Boa noite! Tem um quarto para nós?', 'Vou bater nessa hospedaria!', 'Vamos tentar outra hospedaria!', 'Mais uma hospedaria...', 'Quem será?', 'Entrem! Venham ver o bebê Jesus!'] },
+  moradora2: { voz: 'Aoede', estilo: ELENCO.moradora.estilo, falas: ['Desculpe... a hospedaria está cheia!'] },
+  povojesus2: { voz: 'Iapetus', estilo: ELENCO.povojesus.estilo, falas: ['Sinto muito, aqui também não tem quarto.', 'A estrela parou em cima daquele estábulo!', 'Um anjo nos contou que o Salvador nasceu!', 'Um anjo nos contou!', 'Que bebê lindo!', 'É o Salvador!'] },
+  estalajadeiro: { voz: 'Gacrux', estilo: 'Você é um senhor idoso e bondoso, dono de uma estalagem em Belém, num desenho animado infantil, em português do Brasil. Voz de vovô, masculina, grave, calma e acolhedora. Falando com crianças pequenas.', falas: ['Quarto não tem... mas tem o meu estábulo! Lá é quentinho.'] },
+  pastoridoso: { voz: 'Gacrux', estilo: 'Você é um pastor bem idoso, de barba branca, num desenho animado infantil, em português do Brasil. Voz de vovô, masculina e grave, cheia de alegria e emoção com o bebê Jesus. Falando com crianças pequenas.', falas: ['Glória a Deus! O Salvador nasceu!', 'Eu vi os anjos!'] },
+});
+
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 let modelo = 0, TAXA = '24000';
 async function falar(estilo, voz, texto) {

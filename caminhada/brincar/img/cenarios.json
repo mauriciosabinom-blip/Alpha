@@ -113,7 +113,7 @@
  ],
  "estabulo": [
   {
-   "src": "bg_estabulo.webp?v=157835",
+   "src": "bg_estabulo.webp?v=965902",
    "w": 1900,
    "h": 716
   }
@@ -141,8 +141,15 @@
  ],
  "covafora": [
   {
-   "src": "bg_covafora.webp?v=99636",
+   "src": "bg_covafora.webp?v=973558",
    "w": 1800,
+   "h": 716
+  }
+ ],
+ "caminhobelem": [
+  {
+   "src": "bg_caminhobelem.webp?v=973558",
+   "w": 3600,
    "h": 716
   }
  ]

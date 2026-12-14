@@ -108,10 +108,10 @@ const SFX = (() => {
   // em audio/sfx_*.mp3 (lista em audio/sfx_creditos.json). Se o arquivo ainda não carregou, cai no som sintetizado acima.
   const GRAV = { mu: 'mu', roar: 'leao', rugido: 'leao', roarLeoa: 'leoa', ronrom: 'ronrom', trumpet: 'elefante', neigh: 'cavalo', cavalos: 'cavalos', squeak: 'rato', coo: 'pomba', bird: 'passaro',
     thunder: 'trovao', trovao: 'trovao', onda: 'onda', splash: 'splash', vento: 'vento', bolha: 'bolha', gulp: 'gulp', knock: 'martelo', toc: 'porta', bate: 'porta', pedra: 'pedra',
-    tamborim: 'tamborim', coro: 'coro', zurro: 'burro', bleat: 'ovelha' };
+    tamborim: 'tamborim', coro: 'doce', anjo: 'doce', zurro: 'burro', bleat: 'ovelha' }; // coro/anjo (14/12/2026): a gravação de coral assustava as crianças; agora é um arpejo doce de caixinha de música (brincar_imgtool/som_doce.js)
   const VOL = { rugido: .22 }; // rugido dos leões do Daniel bem mais baixo (13/12/2026: assustava as crianças)
   const brutos = {}, bufs = {};
-  for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=5').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
+  for (const a of new Set(Object.values(GRAV))) fetch('audio/sfx_' + a + '.mp3?v=6').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) brutos[a] = b; }).catch(() => { });
   function gravado(n, rate = 1, vol = .8) {
     const a = GRAV[n]; if (!a) return false;
     const x = ac(); if (!bufs[a]) { if (brutos[a]) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } return false; }
