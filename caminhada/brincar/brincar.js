@@ -165,16 +165,20 @@ const VOICE = (() => {
     calaRobo(); fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
   }
   // fala de personagem que a cena ESPERA terminar (diálogo em ordem: um fala, o outro responde)
-  function lineWait(text) {
+  // 14/12/2026 ("cada personagem precisa esperar o outro terminar de falar"): se OUTRA fala estiver tocando, espera ela acabar
+  // antes de começar; se for a MESMA fala (acabou de sair pelo say()), só espera ela terminar, sem recomeçar.
+  async function lineWait(text) {
     const est = () => new Promise(r => setTimeout(r, 900 + String(text).length * 55));
     const f = falas[key(text)]; if (mudo || !f || narOn) return est();
+    if (fala.src.endsWith('audio/' + f) && !fala.ended) return new Promise(res => { const t0 = performance.now(); const chk = () => (fala.ended || !fala.src.endsWith('audio/' + f) || (fala.paused && fala.currentTime > 0) || performance.now() - t0 > 8000) ? res() : setTimeout(chk, 80); chk(); });
+    await esperaFala();
     return new Promise(res => {
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
       calaRobo(); fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = 'audio/' + f;
       fala.play().catch(() => est().then(fin)); setTimeout(fin, 8000);
     });
   }
-  return { say, line, lineWait, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
+  return { say, line, lineWait, espera: esperaFala, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
 })();
 
 /* =========================================================

@@ -238,23 +238,23 @@ async function scenePortas(tk) {
     if (Math.abs(davi.x - it.x) > 200) { davi.say('Vou bater nessa hospedaria!', 1100); davi.walkTo(it.x - 150, 655); return; }
     ocupado = true; davi.walk = null; davi.flip = 1; apaga(it); it.el.style.opacity = 0;
     await davi.walkTo(it.x - 98, 655); if (!alive(tk)) return; davi.flip = 1; // chega com a mão na porta
-    davi.say('Toc, toc, toc!', 1400); await bateAnim(); if (!alive(tk)) return;
+    davi.say('Toc, toc, toc!', 1400); await Promise.all([bateAnim(), VOICE.lineWait('Toc, toc, toc!')]); if (!alive(tk)) return;
     davi.say('Boa noite! Tem um quarto para nós?', 1900); await VOICE.lineWait('Boa noite! Tem um quarto para nós?'); if (!alive(tk)) return; // ele procura HOSPEDARIA (estalagem), não casa
     davi.walkTo(it.x - 150, 655); // dá um passo para trás para o dono aparecer
     await wait(350); if (!alive(tk)) return;
     const luz = new Item(PORTA_LUZ, { x: it.x, y: PY, w: 110, h: 188, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
     const [img, h, txt] = DONOS[it.i], dono = gente(img, h * .78, it.x, PY + 50, { z: -200 }); await aparece(dono, 400); if (!alive(tk)) return;
-    hop(dono); fala(dono, txt);
+    hop(dono); bubbleAt(dono, txt); await VOICE.lineWait(txt); if (!alive(tk)) return; // o José só responde depois que o dono termina
     batidas++; count(`${batidas}/3`);
     if (batidas < 3) {
-      await wait(1800); if (!alive(tk)) return;
-      await some(dono, 400); await some(luz, 300); davi.say(batidas === 1 ? 'Vamos tentar outra hospedaria!' : 'Mais uma hospedaria...', 1400);
+      await wait(400); if (!alive(tk)) return;
+      await some(dono, 400); await some(luz, 300); const t = batidas === 1 ? 'Vamos tentar outra hospedaria!' : 'Mais uma hospedaria...'; davi.say(t, 1600); await VOICE.lineWait(t); if (!alive(tk)) return;
       alvo(portas[batidas]); ocupado = false;
     } else fim(dono);
   }
   async function fim(dono) {
     fase = 'fim'; arrowTo = null; count(''); SFX.play('win'); sparkle(dono.x, dono.y - 300, 8);
-    davi.say('Muito obrigado!', 1500);
+    davi.say('Muito obrigado!', 1500); await VOICE.lineWait('Muito obrigado!'); if (!alive(tk)) return;
     await narrate('Não tinha lugar para eles na hospedaria. Mas um homem bondoso ofereceu o seu estábulo, o lugar onde ficavam os animais.');
     if (!alive(tk)) return;
     await mission('Vamos para o estábulo!');
