@@ -63,7 +63,9 @@ async function scenePorto(tk) {
   const SHIP = { x: 2020, y: 655 }, CAIS = 1660; // cais de madeira até ~CAIS; depois é mar
   const barco = barcoAt(SHIP.x, SHIP.y, 760, -150);
   TICKERS.push(now => { barco.el.style.translate = `0 ${(Math.sin(now / 700) * 4).toFixed(1)}px`; });
-  const mar1 = pessoa('marinheiro', 285, deckX(barco, .55), deckY(barco) + 4, { z: 5 });
+  // NO BARCO (15/12/2026, usuário: 'o Jonas ficou atrás do outro homem'): o marinheiro fica no MEIO do convés (atrás de quem sobe),
+  // a carga vai para a popa (direita) e o Jonas sobe por uma PRANCHA até a proa (esquerda), sempre na frente de todos
+  const mar1 = pessoa('marinheiro', 285, deckX(barco, .5), deckY(barco) + 4, { z: 5 });
   const mar2 = pessoa('marinheiro2', 300, CAIS - 80, 640);
   for (const m of [mar1, mar2]) m.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, ['Ôô, marujo!', 'Vamos zarpar!', 'Carga no barco!'][Math.floor(Math.random() * 3)]); };
   makeJonas(300, 650);
@@ -79,7 +81,7 @@ async function scenePorto(tk) {
       if (it.got) return;
       if (pt.x > CAIS - 60) {
         it.got = true; it.drag = false; it.el.classList.remove('glow');
-        await it.flyTo(deckX(barco, .15 + carregadas * .12), deckY(barco) + 6, 500, 90); it.z = 5; it.place(); noBarco.push([it, it.x - barco.x]);
+        await it.flyTo(deckX(barco, .66 + carregadas * .1), deckY(barco) + 6, 500, 90); it.z = -5; it.place(); noBarco.push([it, it.x - barco.x]);
         SFX.play('knock'); carregadas++; count(`${carregadas}/4`); hop(mar1);
         bubbleAt(mar1, ['Obrigado!', 'Mais uma!', 'Isso!', 'Pronto!'][carregadas - 1]);
         if (carregadas === 4 && alive(tk)) embarcar();
@@ -95,10 +97,19 @@ async function scenePorto(tk) {
     if (fase !== 'embarcar' || !davi || davi.held || davi.x < CAIS - 70) return;
     fase = 'zarpar'; arrowTo = null; zarpar();
   });
+  // prancha do cais até a borda do barco (por cima do casco, por baixo do Jonas)
+  const PR = { x0: CAIS - 40, y0: 648, x1: deckX(barco, .06), y1: deckY(barco) + 10 };
+  const prancha = new Item(svgUrl(`viewBox="0 0 ${PR.x1 - PR.x0} ${PR.y0 - PR.y1 + 20}"><g stroke="#4a2c14" stroke-width="4" stroke-linecap="round"><line x1="4" y1="${PR.y0 - PR.y1 + 12}" x2="${PR.x1 - PR.x0 - 4}" y2="10" stroke="#4a2c14" stroke-width="22"/><line x1="4" y1="${PR.y0 - PR.y1 + 12}" x2="${PR.x1 - PR.x0 - 4}" y2="10" stroke="#b07a45" stroke-width="15"/></g>`), { x: (PR.x0 + PR.x1) / 2, y: PR.y0 + 8, w: PR.x1 - PR.x0, h: PR.y0 - PR.y1 + 20, drag: false, z: -153 });
+  prancha.el.style.pointerEvents = 'none';
   async function zarpar() {
-    davi.walk = null; await davi.hopTo ? davi.hopTo(deckX(barco, .45), deckY(barco) + 8) : null;
-    davi.x = deckX(barco, .45); davi.y = deckY(barco) + 8; SFX.play('drop'); walkMax = () => davi.x;
-    davi.say('Vou para bem longe!', 1500); SFX.play('buzina'); await wait(900); if (!alive(tk)) return;
+    davi.walk = null; const z0 = davi.zAdd; davi.zAdd = 40; // na frente do marinheiro e da carga
+    const vaiAte = (x, y) => new Promise(res => { davi.walk = { x, y, res }; });
+    await vaiAte(PR.x0 + 10, PR.y0 - 4); if (!alive(tk)) return; // pé da prancha
+    await vaiAte(PR.x1, PR.y1); if (!alive(tk)) return; // sobe a prancha
+    await vaiAte(deckX(barco, .22), deckY(barco) + 8); if (!alive(tk)) return; // anda até a proa
+    davi.walkSprite && davi.walkSprite(false); davi.flip = -1; SFX.play('drop'); walkMax = () => davi.x; davi.zAdd = Math.max(z0 || 0, 40);
+    some(prancha, 300); hop(mar1); bubbleAt(mar1, 'Vamos zarpar!'); VOICE.line('Vamos zarpar!');
+    await VOICE.lineWait('Vamos zarpar!'); if (!alive(tk)) return; davi.say('Vou para bem longe!', 1500); await VOICE.lineWait('Vou para bem longe!'); if (!alive(tk)) return; SFX.play('buzina'); await wait(600); if (!alive(tk)) return;
     camLook(SHIP.x); const x0 = barco.x, t0 = performance.now(), dx = davi.x - barco.x, dm = mar1.x - barco.x;
     const anda = now => { const k = Math.min(1, (now - t0) / 4500); barco.x = x0 + k * k * 900; barco.place(); davi.x = barco.x + dx; mar1.x = barco.x + dm; mar1.place(); for (const [c, d] of noBarco) { c.x = barco.x + d; c.place(); } };
     TICKERS.push(anda);
@@ -152,14 +163,14 @@ async function sceneTempestade(tk) {
   }
   async function culpa() {
     count(''); await wait(600); if (!alive(tk)) return;
-    jonas.say('A culpa é minha!', 1500);
+    jonas.say('A culpa é minha!', 1500); await VOICE.lineWait('A culpa é minha!'); if (!alive(tk)) return;
     await narrate('Mas a tempestade não parava. Então Jonas disse: a culpa é minha, eu fugi de Deus! Joguem-me no mar, e o mar vai se acalmar.');
     if (!alive(tk)) return;
     // 1) os marinheiros jogam o Jonas no mar (para a direita do barco)
     const LX = barco.x + barco.w / 2 + 130, MAR = 570; // onde ele cai / linha d'água
     camMode = clamp(LX + 330 - W / 2, 0, WW - W);
     hop(mari); await wait(350); if (!alive(tk)) return;
-    jonas.gone = true; jonas.say('Aaaah!', 1100);
+    jonas.gone = true; jonas.say('Aaaah!', 1100); VOICE.lineWait('Aaaah!');
     { const x0 = jonas.x, y0 = jonas.y, h0 = jonas.h, t0 = performance.now();
       while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 1100), e = k * k * (3 - 2 * k);
         jonas.x = x0 + (LX - x0) * k; jonas.y = y0 + (MAR + 72 - y0) * e - Math.sin(k * Math.PI) * 190; jonas.h = h0 - 25 * e; jonas.rootRot = Math.sin(k * Math.PI) * 50;
@@ -170,7 +181,7 @@ async function sceneTempestade(tk) {
     const JY = MAR + 72; let boiando = true;
     TICKERS.push(now => { if (boiando) { jonas.y = JY + Math.sin(now / 380) * 6 * forca; jonas.rootRot = Math.sin(now / 520) * 6; } });
     const socorro = setInterval(() => { if (boiando) { jonas.socorro(1200); } }, 2600); CLEANUP.push(() => clearInterval(socorro));
-    await wait(500); jonas.say('Socorro!', 1600); jonas.socorro(1200); await wait(1200); if (!alive(tk)) return;
+    await wait(500); jonas.say('Socorro!', 1600); jonas.socorro(1200); await Promise.all([VOICE.lineWait('Socorro!'), wait(1200)]); if (!alive(tk)) return;
     // 3) a sombra do grande peixe (tubarão-baleia) chega por baixo d'água
     const SW = 640, SH = Math.round(SW * SIZES.tubarao[1] / SIZES.tubarao[0]);
     const sombra = new Item(IMG + 'obj_tubarao.webp', { x: WW + SW, y: MAR + 75 + SH / 2, w: SW, h: SH, drag: false, z: 0 });
@@ -259,14 +270,25 @@ async function sceneBarriga(tk) {
   const escuro = div('escuro', fxl); escuro.style.width = WW + 'px'; CLEANUP.push(() => escuro.remove());
   let orou = 0;
   const bolhaId = setInterval(() => { const e = div('bolha', fxl); e.style.left = (200 + Math.random() * (W - 400)) + 'px'; e.style.top = '640px'; setTimeout(() => e.remove(), 2200); }, 700); CLEANUP.push(() => clearInterval(bolhaId));
+  // SETA DE AJUDA (15/12/2026, usuário: "se a criança demorar para tocar no Jonas de novo, a narração deve ajudar ou ter uma flecha"):
+  // depois de ~6 s sem tocar, uma seta pula em cima do Jonas e o narrador repete a missão
+  const seta = div('', fxl); seta.textContent = '⬇'; Object.assign(seta.style, { position: 'absolute', fontSize: '64px', color: '#ffd35c', textShadow: '0 0 10px #000, 0 0 18px #ffd35c', pointerEvents: 'none', display: 'none', animation: 'setaPula .7s ease-in-out infinite alternate', zIndex: 6000 }); CLEANUP.push(() => seta.remove());
+  if (!document.getElementById('setaPulaCss')) { const st = document.createElement('style'); st.id = 'setaPulaCss'; st.textContent = '@keyframes setaPula{from{translate:0 0}to{translate:0 18px}}'; document.head.appendChild(st); }
+  let ultimoToque = performance.now(), lembrou = 0;
+  TICKERS.push(now => {
+    if (!davi || orou >= 3 || !davi.podeOrar) { seta.style.display = 'none'; return; }
+    if (now - ultimoToque > 6000) { seta.style.display = 'block'; seta.style.left = (davi.x - 24) + 'px'; seta.style.top = (davi.y - davi.h - 90) + 'px';
+      if (now - ultimoToque > 6000 && lembrou < 2 && now - (seta.lembrou || 0) > 9000) { seta.lembrou = now; lembrou++; mission('Toque no Jonas para ele orar a Deus.'); } }
+  });
   davi.onTap = async () => {
+    ultimoToque = performance.now(); seta.style.display = 'none';
     if (orou >= 3 || !davi.podeOrar) { davi.say('Está escuro aqui!', 1200); return; }
     davi.podeOrar = false; orou++; SFX.play('c' + (orou + 1)); escuro.style.opacity = (1 - orou / 3 * .85).toFixed(2);
     davi.say(['Senhor, me perdoa!', 'Eu vou obedecer!', 'Obrigado por cuidar de mim!'][orou - 1], 1700);
     sparkle(davi.x, davi.y - 260, 6); count(orou + '/3');
     davi.walk = null; davi.setPose('orar'); for (const q of [0, 1, 2]) { davi.poseFrame(q); await wait(230); if (!alive(tk)) return; } // pose pronta (de joelhos, mãos juntas), igual à do Daniel
     await wait(1100); if (!alive(tk)) return; for (const q of [1, 0]) { davi.poseFrame(q); await wait(200); if (!alive(tk)) return; } davi.setPose(null);
-    if (!alive(tk)) return; davi.podeOrar = true;
+    if (!alive(tk)) return; davi.podeOrar = true; ultimoToque = performance.now();
     if (orou === 3) {
       await narrate('Deus ouviu a oração de Jonas!'); if (!alive(tk)) return;
       await mission('Jonas orou e pediu perdão, e Deus ouviu. Agora o peixe vai nadar até a praia!');
@@ -275,7 +297,7 @@ async function sceneBarriga(tk) {
   };
   await wait(400); if (!alive(tk)) return;
   await narrate('Jonas ficou dentro do grande peixe três dias e três noites. Lá dentro, Jonas orou a Deus e pediu perdão.');
-  if (!alive(tk)) return; davi.podeOrar = true; count('0/3');
+  if (!alive(tk)) return; davi.podeOrar = true; ultimoToque = performance.now(); count('0/3');
   await mission('Toque no Jonas para ele orar a Deus.');
 }
 
@@ -358,7 +380,7 @@ async function scenePraiaJonas(tk) {
     if (!alive(tk)) return;
     jonas.rootRot = 0; SFX.play('drop'); dust(jonas.x, jonas.y, 5); sparkle(jonas.x, jonas.y - 220, 8);
     pe.style.backgroundImage = `url(${IMG}obj_tubarao.webp)`; pe.style.rotate = '0deg';
-    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); await jonas.agradece(1600); if (!alive(tk)) return; jonas.tchau(1800); // feliz, acenando (o aceno de alegria, não o de socorro)
+    await wait(400); jonas.say('Obrigado, meu Deus!', 1800); await Promise.all([VOICE.lineWait('Obrigado, meu Deus!'), jonas.agradece(1600)]); if (!alive(tk)) return; jonas.tchau(1800); // feliz, acenando (o aceno de alegria, não o de socorro)
     // o peixe volta para o fundo do mar
     { const t1 = performance.now(), y1 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 1300); py = y1 + (AGUA + 40 - y1) * k * k; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
     if (!alive(tk)) return; splashAt(FX, AGUA); boia = false;
@@ -374,14 +396,14 @@ async function sceneNinive(tk) {
   sfxJonas(); ground = { top: 590, bottom: 695 };
   makeJonas(260, 650);
   const POS = [[700, 640], [1120, 615], [1540, 660], [1960, 625]];
-  let ouviram = 0;
+  let ouviram = 0, fila = Promise.resolve(); // uma fala de cada vez, na ordem
   const povo = POVO.map(([img, h], i) => { const p = pessoa(img, h, POS[i][0], POS[i][1]); p.el.style.filter = 'grayscale(.75) brightness(.85)'; p.el.style.transition = 'filter 1s, rotate .4s'; p.ouviu = false; return p; });
   async function fala(p) {
     if (p.ouviu) return; p.ouviu = true; davi.walk = null; davi.flip = p.x > davi.x ? 1 : -1;
-    davi.say(['Deus ama vocês!', 'Voltem para Deus!', 'Deus quer perdoar!', 'Parem de fazer o mal!'][ouviram % 4], 1600);
-    await wait(1200); if (!alive(tk)) return;
+    const dJ = ['Deus ama vocês!', 'Voltem para Deus!', 'Deus quer perdoar!', 'Parem de fazer o mal!'][ouviram % 4];
+    await (fila = fila.then(async () => { davi.say(dJ, 1600); await VOICE.lineWait(dJ); })); if (!alive(tk)) return;
     p.el.style.filter = ''; hop(p); SFX.play('c' + (2 + ouviram)); sparkle(p.x, p.y - p.h * .8, 6);
-    { const t = ['Perdão, Deus!', 'Vou mudar!', 'Obrigado, Jonas!', 'Perdão, Senhor!'][povo.indexOf(p)]; /* cada pessoa com a sua voz */ bubbleAt(p, t + ' 🙏'); VOICE.line(t); }
+    { const t = ['Perdão, Deus!', 'Vou mudar!', 'Obrigado, Jonas!', 'Perdão, Senhor!'][povo.indexOf(p)]; /* cada pessoa com a sua voz */ bubbleAt(p, t + ' 🙏'); fila = fila.then(() => VOICE.lineWait(t)); await fila; if (!alive(tk)) return; }
     ouviram++; count(`${ouviram}/4`);
     if (ouviram === 4 && alive(tk)) fim();
   }

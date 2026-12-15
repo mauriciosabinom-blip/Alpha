@@ -11,12 +11,16 @@ window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomb
 // porta da arca (fração da imagem obj_arca): x0, x1, y0, y1; folha da porta aberta: x0, x1
 const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
 // animais (face: para que lado a figura olha: -1 esquerda, 1 direita)
+// PROPORÇÃO (15/12/2026, usuário: "o tamanho dos humanos com relação à arca e aos animais está desproporcional, em toda a história de Noé"):
+// nesta história as PESSOAS ficam menores (HUM) e os animais seguem a vida real em relação ao Noé (elefante ~1,7x, leão ~0,7x, coelho bem
+// pequeno). Os bichos não podem crescer mais (a girafa já encosta no topo da tela no celular deitado), então quem diminui é a gente;
+// a arca, do mesmo tamanho, fica proporcionalmente bem maior.
+const HUM = .78, NOE_H = Math.round(290 * HUM);
 const BICHOS = {
-  // tamanhos perto da vida real (Noé = 290): elefante e girafa bem maiores que ele, leão um pouco maior; coelho pequeno
-  leao: { h: 210, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 185, face: -1, som: 'roarLeoa', nome: 'Leoa' },
-  elefante: { h: 380, face: -1, som: 'trumpet', nome: 'Elefante' }, elefanta: { h: 330, face: -1, som: 'trumpet', nome: 'Elefanta' },
+  leao: { h: 160, face: -1, som: 'roar', nome: 'Leão' }, leoa: { h: 140, face: -1, som: 'roarLeoa', nome: 'Leoa' },
+  elefante: { h: 385, face: -1, som: 'trumpet', nome: 'Elefante' }, elefanta: { h: 345, face: -1, som: 'trumpet', nome: 'Elefanta' },
   girafa: { h: 460, face: -1, som: 'hum', nome: 'Girafa' }, girafa2: { h: 440, face: -1, som: 'hum', nome: 'Girafa' },
-  zebra: { h: 255, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 75, face: -1, som: 'squeak', nome: 'Coelho' },
+  zebra: { h: 215, face: 1, som: 'neigh', nome: 'Zebra' }, coelho: { h: 48, face: -1, som: 'squeak', nome: 'Coelho' },
 };
 // família de Noé (Gênesis 7:13): a esposa, os 3 filhos (Sem, Cam e Jafé) e as 3 noras
 const FAMILIA = [['esposanoe', 272, 'Esposa de Noé'], ['filho1', 286, 'Sem'], ['filho2', 286, 'Cam'], ['filho3', 280, 'Jafé'], ['nora1', 262, 'Esposa de Sem'], ['nora2', 262, 'Esposa de Cam'], ['nora3', 262, 'Esposa de Jafé']];
@@ -90,7 +94,7 @@ function bicho(img, x, y, esc = 1) {
 }
 // uma pessoa da família (figura de frente: não vira de lado)
 function parente(k, x, y, esc = 1) {
-  const [img, h, nome] = FAMILIA[k], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h * esc) });
+  const [img, h, nome] = FAMILIA[k], it = new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h * HUM * esc) });
   it.kind = img; it.nome = nome; it.onTap = o => { SFX.play('pop'); hop(o); bubbleAt(o, o.nome); };
   return it;
 }
@@ -126,17 +130,28 @@ async function sceneObra(tk) {
   const ark = arkAt(AX, AY, AW, -298);
   for (const e of [est, ark]) { e.el.style.clipPath = 'inset(100% 0 0 0)'; e.el.style.transition = 'clip-path .7s ease-out'; }
   const ladder = new Item(IMG + 'obj_escada.webp', { x: A0 + 150, y: AY + 2, ...sized('escada', 420), drag: false, z: -250 }); ladder.el.style.pointerEvents = 'none';
-  makeNoe(470, 650); walkMin = () => 450; // à esquerda é a horta do cenário: não pisar nas cenouras/couves
+  makeNoe(470, 650, NOE_H); walkMin = () => 450; // à esquerda é a horta do cenário: não pisar nas cenouras/couves
   // FÍSICA (pedido 11/12/2026): o casco desce até o chão, então o Noé NÃO anda na frente dele (parecia flutuar em cima da madeira).
   // O chão dele vai só até o pé da escada; para pregar cada peça ele SOBE A ESCADA — um degrau a mais a cada peça — martela e desce.
   const PE = A0 - 10; // onde ele para, ao pé da escada
   walkMax = () => PE;
   // degraus medidos na imagem da escada (203x326, escala 420/326): altura do degrau acima do chão e o x do meio do degrau
   const DEGRAUS = [[95, A0 + 115], [161, A0 + 134], [223, A0 + 152], [289, A0 + 175], [350, A0 + 193]];
-  const passo = async (x1, l1, ms) => { const x0 = davi.x, l0 = davi.lift || 0, t0 = performance.now();
-    SFX.play('step'); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms), e = ease(k); davi.x = lerp(x0, x1, e); davi.lift = lerp(l0, l1, e) + Math.sin(k * Math.PI) * 10; davi.place(); if (k >= 1) break; await wait(16); } };
-  async function sobe(ate) { for (let r = 0; r < ate && alive(tk); r++) await passo(DEGRAUS[r][1], DEGRAUS[r][0], 300); }
-  async function desce(de) { for (let r = de - 2; r >= -1 && alive(tk); r--) await passo(r < 0 ? PE : DEGRAUS[r][1], r < 0 ? 0 : DEGRAUS[r][0], 190); davi.lift = 0; davi.place(); }
+  // SUBIR/DESCER A ESCADA (15/12/2026, usuário: "movimento de subir a escada para o Noé... subir e descer, de forma correta"):
+  // folhas de 6 quadros do Gemini (poses.json noe.subir = com a madeira no ombro, joelho alto, mão no degrau; noe.descer = mãos livres
+  // agarrando os degraus, descendo de ré). Cada degrau = meio ciclo (3 quadros): levanta a perna, apoia, empurra — e o corpo só sobe
+  // quando a perna empurra (antes ele subia deslizando com um pulinho).
+  let qd = 0;
+  const passo = async (x1, l1, ms, pose) => { const x0 = davi.x, l0 = davi.lift || 0, t0 = performance.now(), q0 = qd;
+    if (pose && POSES.noe && POSES.noe[pose] && davi.posing !== pose) { davi.semPoseParado = true; davi.setPose(pose, true); }
+    SFX.play('step'); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms);
+      if (pose && davi.posing === pose) davi.poseFrame(q0 + Math.min(2, Math.floor(k * 3)));
+      const e = k < .35 ? 0 : ease((k - .35) / .65); // 1º levanta o pé (parado), depois o corpo sobe/desce
+      davi.x = lerp(x0, x1, e); davi.lift = lerp(l0, l1, e); davi.place(); if (k >= 1) break; await wait(16); }
+    qd = (q0 + 3) % 6; };
+  const largaPose = () => { if (davi.posing === 'subir' || davi.posing === 'descer') davi.setPose(davi.poseParado || null, true); davi.semPoseParado = false; };
+  async function sobe(ate) { qd = 0; for (let r = 0; r < ate && alive(tk); r++) await passo(DEGRAUS[r][1], DEGRAUS[r][0], 420, 'subir'); largaPose(); }
+  async function desce(de) { qd = 0; for (let r = de - 2; r >= -1 && alive(tk); r--) await passo(r < 0 ? PE : DEGRAUS[r][1], r < 0 ? 0 : DEGRAUS[r][0], 330, 'descer'); largaPose(); davi.lift = 0; davi.place(); }
   // martelo SEGURO na mão direita: a mão aberta do boneco some e entra a mão FECHADA no cabo (Gemini: raw/noe_mao_martelo.png),
   // com o punho da manga no mesmo lugar do antebraço (alinhado offline: brincar_imgtool, escala 134 / punho em (24,21) / 14°)
   davi.parts.foreR.style.backgroundImage = 'none';
@@ -244,7 +259,7 @@ async function sceneBichos(tk) {
   const AX = 2150, AY = 690, TOT = PARES.length * 2;
   const ark = arkAt(AX, AY, 1600), door = doorPt(ark); rampa(ark, -1);
   ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
-  makeNoe(470, 650); walkMin = () => 450; // não pisar na horta do cenário
+  makeNoe(470, 650, NOE_H); walkMin = () => 450; // não pisar na horta do cenário
   walkMax = () => door.x - 290;
   const POS = [[690, 676], [810, 694], [900, 616], [1040, 628], [1450, 640], [1570, 652], [1170, 696], [1290, 704], [990, 708], [1060, 714]]; // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
@@ -334,6 +349,19 @@ async function sceneBichos(tk) {
   await mission('Leve os animais até a arca: passe com o Noé perto deles e eles vão atrás! Ou arraste cada um até a porta.');
 }
 
+// POMBA VOANDO (15/12/2026, usuário: 'essa pomba precisa fazer movimento de voo'): folhas de 6 quadros do Gemini (batida de asa),
+// alinhadas pelo bico (brincar_imgtool/pomba_folha.js). Durante o voo os quadros giram; parada, volta ao desenho normal.
+const POMBA_VOO = { voo: ['obj_pomba_voo.webp', 6, 285, 305], ramo: ['obj_pomba_ramo_voo.webp', 6, 285, 305] };
+function asas(it, k, h = 120) {
+  const [src, n, fw, fh] = POMBA_VOO[k]; it.w = Math.round(h * fw / fh); it.h = h; it.place();
+  Object.assign(it.el.style, { backgroundImage: `url(${IMG}${src})`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: '0% 0' });
+  let f = 0; it.batendo = true; clearInterval(it.asasT);
+  it.asasT = setInterval(() => { if (!it.batendo || !it.el.isConnected) { clearInterval(it.asasT); return; } f = (f + 1) % n; it.el.style.backgroundPosition = `${(f / (n - 1) * 100).toFixed(2)}% 0`; if (f === 0) SFX.tone(900, 0, .04, 'sine', .015, 700); }, 70);
+  CLEANUP.push(() => clearInterval(it.asasT));
+}
+function pousa(it, img, h = 90) { it.batendo = false; clearInterval(it.asasT); const P = sized(img, h); it.w = P.w; it.h = P.h; Object.assign(it.el.style, { backgroundImage: `url(${IMG}obj_${img}.webp)`, backgroundSize: '', backgroundPosition: '' }); it.place(); }
+// (pré-carga quando a pomba aparece: IMG só existe depois que o brincar.js carrega)
+
 /* ---------- 3. O DILÚVIO (a arca balança na água; espiar, tirar as nuvens, soltar a pomba) ---------- */
 async function sceneDiluvio(tk) {
   sfxArca(); camMode = Math.max(0, (WW - W) / 2);
@@ -388,15 +416,20 @@ async function sceneDiluvio(tk) {
     for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.45) saturate(1.35) hue-rotate(-8deg)'; }
     mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.35) saturate(1.3)'; const sol = div('sol', layer); sol.style.left = (CX + 430) + 'px'; SFX.play('win');
     await narrate('A chuva parou! Noé abriu a janela da arca e soltou uma pomba.'); if (!alive(tk)) return;
+    for (const k in POMBA_VOO) new Image().src = IMG + POMBA_VOO[k][0];
     const PB = sized('pomba', 90), pomba = new Item(IMG + 'obj_pomba.webp', { x: CX + 140, y: roof + 10, ...PB, drag: false, z: 2400 });
     pomba.el.classList.add('glow'); sparkle(pomba.x, pomba.y - 40, 6); SFX.play('coo');
     let voou = false;
     pomba.onTap = async it => {
       if (voou) { SFX.play('coo'); return; } voou = true; it.el.classList.remove('glow'); SFX.play('coo'); $('#mission').classList.add('off');
-      await it.flyTo(camX + W + 160, 150, 1700, 90); if (!alive(tk)) return;
+      asas(it, 'voo'); it.el.style.transform = ''; // abre as asas e sai voando para a direita, subindo
+      await it.flyTo(it.x + 160, it.y - 90, 600, 20); if (!alive(tk)) return;
+      await it.flyTo(camX + W + 180, 140, 1500, 60); if (!alive(tk)) return;
       await wait(1400); if (!alive(tk)) return;
-      const PR = sized('pomba_ramo', 90); it.el.style.backgroundImage = 'url(' + IMG + 'obj_pomba_ramo.webp)'; it.w = PR.w; it.h = PR.h; it.el.style.transform = 'scaleX(-1)';
-      await it.flyTo(CX + 140, roof + 10, 1800, 90); if (!alive(tk)) return;
+      asas(it, 'ramo'); it.el.style.transform = 'scaleX(-1)'; // volta da esquerda para a arca com o raminho, batendo as asas
+      await it.flyTo(CX + 300, roof - 80, 1500, 50); if (!alive(tk)) return;
+      await it.flyTo(CX + 140, roof + 10, 700, 10); if (!alive(tk)) return; // plana e pousa
+      pousa(it, 'pomba_ramo'); it.el.style.transform = 'scaleX(-1)';
       SFX.play('coo'); sparkle(it.x, it.y - 40, 8); SFX.play('win');
       await mission('A pomba voltou com um raminho de oliveira no bico! A terra estava secando.');
       if (alive(tk)) showNext(() => goScene(3));
@@ -416,7 +449,7 @@ async function sceneArcoiris(tk) {
   // tudo em escala menor (E) para sobrar bastante céu para o arco-íris
   const E = .58, AX = 520, AY = 690, ark = arkAt(AX, AY, 1280 * E), door = doorPt(ark); rampa(ark, 1, E);
   const foot = door.x + 170, pt = fechaPorta(ark, false);
-  makeNoe(door.x, door.y + 4, 290 * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
+  makeNoe(door.x, door.y + 4, NOE_H * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
   walkMax = () => WW - 60;
   const all = [];
   davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.agradece(1400); };

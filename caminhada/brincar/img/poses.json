@@ -354,6 +354,22 @@
    "ay": 546,
    "frames": 6,
    "v": 41296
+  },
+  "subir": {
+   "src": "noe_subir.webp",
+   "w": 235,
+   "h": 554,
+   "ax": 111,
+   "ay": 552,
+   "frames": 6
+  },
+  "descer": {
+   "src": "noe_descer.webp",
+   "w": 220,
+   "h": 554,
+   "ax": 104,
+   "ay": 552,
+   "frames": 6
   }
  },
  "jonas": {
