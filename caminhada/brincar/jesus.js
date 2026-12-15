@@ -96,6 +96,9 @@ function lampada(hx, acesa, tk, hy = 104, h = 150) {
 // PORTA DO ESTÁBULO (14/12/2026): bg_estabulo novo do Gemini tem UMA porta na parede da direita; o Gemini também desenhou a mesma cena com a
 // porta ENTREABERTA e ABERTA (rua de Belém à noite e a estrela lá fora). Só se troca o recorte da área da porta (obj_porta_meia/aberta,
 // x 1545..1815, y 165..625): fechada -> entreaberta -> aberta; quem chega surge no vão e entra crescendo (vinha de longe); depois ela fecha.
+// QUEM ENTRA PELA PORTA (15/12/2026, usuário: 'os magos entram tipo de costas'): as folhas de passos olham para a DIREITA (para a rua);
+// quem surge no vão já fica virado para DENTRO (esquerda), senão anda para dentro olhando para fora
+function viraDentro(m) { m.olhaEsq = true; m.el.style.transform = 'scaleX(-1)'; }
 function portaEstabulo(tk) {
   const mk = f => { const p = new Item(IMG + f, { x: 1680, y: 626, w: 271, h: 461, drag: false, z: -600 }); Object.assign(p.el.style, { pointerEvents: 'none', opacity: 0, transition: 'opacity .14s' }); return p; };
   const meia = mk('obj_porta_meia.webp'), aberta = mk('obj_porta_aberta.webp'), VAO = { x: 1685, y: 560 };
@@ -103,7 +106,7 @@ function portaEstabulo(tk) {
   const fecha = async () => { meia.el.style.opacity = 1; await wait(60); aberta.el.style.opacity = 0; await wait(240); meia.el.style.opacity = 0; await wait(160); SFX.play('fecha'); };
   // pessoa (já com folha de passos) aparece no vão e entra até (x, y)
   async function entra(m, h, x, y) {
-    m.x = VAO.x; m.y = VAO.y - 4; m.z = -440; m.h = Math.round(h * .8); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.place(); andaVisual(m, 0, 0, false); m.el.style.filter = 'brightness(.55)';
+    m.x = VAO.x; m.y = VAO.y - 4; m.z = -440; m.h = Math.round(h * .8); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.place(); andaVisual(m, 0, 0, false); viraDentro(m); m.el.style.filter = 'brightness(.55)';
     await aparece(m, 450); if (!alive(tk)) return; m.el.style.transition = 'filter .8s'; m.el.style.filter = '';
     const vai = trota(m, VAO.x - 30, 640, 1000, tk), t0 = performance.now();
     while (alive(tk) && performance.now() - t0 < 1000) { const k = (performance.now() - t0) / 1000; m.h = Math.round(h * (.8 + .2 * k)); m.w = Math.round(m.h * m.folha.fw / m.folha.fh); m.z = k < .4 ? -440 : 0; m.place(); await new Promise(requestAnimationFrame); }
@@ -144,7 +147,15 @@ async function scenePresepio(tk) {
   await narrate('No estábulo, Maria e José cuidavam do bebê Jesus, deitado na manjedoura. Então alguém chegou na porta...');
   if (!alive(tk)) return;
   SFX.play('bate'); bubbleAt({ x: P.VAO.x, y: P.VAO.y - 40, h: 260 }, 'Toc, toc, toc!'); await wait(900); if (!alive(tk)) return;
-  davi.say('Quem será?', 1200); await davi.walkTo(P.VAO.x - 190, 655); if (!alive(tk)) return; davi.flip = 1;
+  // ABRIR A PORTA (15/12/2026, usuário: "não está funcionando a parte de abrir a porta para os pastores"): o caminho reto até a porta
+  // atravessava o boi (sólido) e o José podia ficar preso antes de abrir. Agora é igual aos magos: a porta brilha, a criança toca e o
+  // José vai por TRÁS do boi até a porta; cada trecho tem limite de tempo, então a porta sempre abre.
+  davi.say('Quem será?', 1200);
+  const alvoP = new Item(PORTA_ALVO, { x: 1685, y: 568, w: 130, h: 330, drag: false, z: -300 }); brilha(alvoP); arrowTo = () => alvoP.el.isConnected ? 1685 : null;
+  const anda = async (x, y, ms) => { await Promise.race([davi.walkTo(x, y), wait(ms)]); if (davi.walk) { davi.walk.res(); davi.walk = null; davi.walkSprite && davi.walkSprite(false); } };
+  await new Promise(res => { alvoP.onTap = () => res(); davi.onTap = () => res(); mission('Alguém bateu na porta! Toque na porta para o José abrir.'); }); if (!alive(tk)) return;
+  davi.onTap = joseDiz; apaga(alvoP); alvoP.remove(); arrowTo = null;
+  await anda(MJ.x + 120, 600, 2500); if (!alive(tk)) return; await anda(P.VAO.x - 170, 600, 3000); if (!alive(tk)) return; davi.flip = 1;
   await P.abre(); if (!alive(tk)) return;
   davi.walkTo(P.VAO.x - 260, 690);
   // 15/12/2026 ("todos do mesmo tamanho"): os desenhos dos pastores enchem a imagem mais que o do José; nesta altura a figura fica do tamanho dele
@@ -243,6 +254,7 @@ async function scenePortas(tk) {
     const W = Math.round(w * k), H = Math.round(h * k), L = x - W / 2;
     new Item(IMG + 'obj_' + img + '.webp', { x, y: CHAO, w: W, h: H, drag: false, z: -560 });
     const v = { x: Math.round(L + (px + dw / 2) * k), y: Math.round(CHAO - (h - py - dh) * k), w: Math.round(dw * k), h: Math.round(dh * k) };
+    new Item(IMG + 'obj_' + img + 'dentro.webp', { x: v.x, y: v.y, w: v.w, h: v.h, drag: false, z: -550 }).el.style.pointerEvents = 'none'; // cômodo lotado do Gemini atrás da porta (mesmo zIndex da folha; criado antes, fica embaixo dela) (brincar_imgtool/hosp_dentro.js, 15/12/2026)
     v.folha = new Item(IMG + 'obj_' + img + 'porta.webp', { x: v.x, y: v.y, w: v.w, h: v.h, drag: false, z: -550 });
     Object.assign(v.folha.el.style, { transformOrigin: 'left center', transition: 'transform .7s ease-in-out, filter .7s', pointerEvents: 'none' });
     return v;
@@ -301,7 +313,7 @@ async function sceneEstabulo(tk) {
   const MJ = { x: 960, y: 665 };
   const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
   let feitos = 0, fase = 'intro';
-  const ok = (t) => { feitos++; count(`${feitos}/5`); SFX.play('c' + Math.min(5, feitos + 1)); if (t) davi.say(t, 1300); if (feitos === 5) nasce(); };
+  const ok = (t) => { feitos++; count(`${feitos}/6`); SFX.play('c' + Math.min(5, feitos + 1)); if (t) davi.say(t, 1300); if (feitos === 6) nasce(); };
   // palha: arrastar até a manjedoura
   const palha = solido(gente('palha', 90, 1450, 650, { drag: true })); brilha(palha);
   palha.onTap = it => { SFX.play('pop'); hop(it); if (fase === 'prep') davi.say('Arraste a palha até a manjedoura!', 1500); };
@@ -312,9 +324,11 @@ async function sceneEstabulo(tk) {
   };
   // lamparina: tocar para acender
   const escuro = tinta('#0b1028'); requestAnimationFrame(() => escuro.style.opacity = .5); // começa escuro: só a luz da janela
-  const lamp = lampada(1205, false, tk); brilha(lamp); new Image().src = IMG + 'obj_lamparinapendacesa.webp';
-  lamp.onTap = it => { if (fase !== 'prep' || it.acesa) { SFX.play('pop'); return; } it.acesa = true; apaga(it); it.acende(); SFX.play('brilho'); sparkle(it.x + 20, it.y - it.h * .35, 6); luz.style.opacity = 1; escuro.style.opacity = .04; ok('Agora tem luz!'); };
-  const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: '505px', top: '-160px', width: '1400px', height: '1000px', background: 'radial-gradient(closest-side, #ffd98a66, #ffd98a22 60%, #ffd98a00)', opacity: 0, transition: 'opacity 1.6s', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
+  // AS DUAS LAMPARINAS (15/12/2026, usuário: 'tem duas luminárias mas ligamos só uma'): no presépio e nos magos as 2 aparecem acesas,
+  // então aqui o José acende as 2 (ganchos 743 e 1205); cada uma clareia metade do escuro
+  const lamps = [743, 1205].map(x => { const l = lampada(x, false, tk); brilha(l); return l; }); new Image().src = IMG + 'obj_lamparinapendacesa.webp';
+  for (const lamp of lamps) lamp.onTap = it => { if (fase !== 'prep' || it.acesa) { SFX.play('pop'); return; } it.acesa = true; apaga(it); it.acende(); SFX.play('brilho'); sparkle(it.x + 20, it.y - it.h * .35, 6); const n = lamps.filter(l => l.acesa).length; luz.style.opacity = n === 2 ? 1 : .55; escuro.style.opacity = n === 2 ? .04 : .26; ok('Agora tem luz!'); };
+  const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: '200px', top: '-160px', width: '1800px', height: '1000px', background: 'radial-gradient(closest-side, #ffd98a66, #ffd98a22 60%, #ffd98a00)', opacity: 0, transition: 'opacity 1.6s', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
   // animais: tocar para chegarem perto
   const ANIM = [['boi', 150, 1680, 640, 1200, 640, 'mu'], ['ovelha', 100, 1560, 690, 1100, 692, 'bee'], ['ovelha', 92, 1780, 690, 1330, 684, 'bee']];
   const bichos = ANIM.map(([img, h, x, y, tx, ty, som], i) => {
@@ -422,7 +436,7 @@ async function sceneEstabulo(tk) {
 
   await wait(400); if (!alive(tk)) return;
   await narrate('O estábulo era simples, com cheiro de feno. Mas era ali que o bebê de Deus ia nascer! José preparou tudo com muito carinho.');
-  if (!alive(tk)) return; fase = 'prep'; count('0/5');
+  if (!alive(tk)) return; fase = 'prep'; count('0/6');
   await mission('Arraste a palha até a manjedoura, toque na lamparina para acender e chame o boi e as ovelhas!');
 }
 
@@ -548,7 +562,7 @@ async function sceneMagos(tk) {
     await abrePorta(); if (!alive(tk)) return;
     const [img, h, pres, oi] = MAGOS[vez], i = vez;
     // o mago surge no vão escuro (um pouco menor: está lá fora, mais longe) e entra crescendo até o tamanho normal
-    const m = gente(img, h * .8, VAO.x, VAO.y - 4, { z: -440 }); magos.push(m); usaFolha(m, img); andaVisual(m, 0, 0, false); m.el.style.filter = 'brightness(.55)';
+    const m = gente(img, h * .8, VAO.x, VAO.y - 4, { z: -440 }); magos.push(m); usaFolha(m, img); andaVisual(m, 0, 0, false); viraDentro(m); m.el.style.filter = 'brightness(.55)';
     await aparece(m, 450); if (!alive(tk)) return; m.el.style.transition = 'filter .8s'; m.el.style.filter = '';
     fala(m, oi); davi.say(['Entrem, por favor!', 'Sejam bem-vindos!', 'Pode entrar!'][i], 1300);
     davi.walkTo(PORTA.x - 70, 690); // fica ao lado da porta, na frente, e deixa o mago passar
