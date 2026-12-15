@@ -422,13 +422,16 @@ async function scenePastores(tk) {
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .15);
   const ST = 2140; // o estábulo no fim do pasto
   davi = null; // 14/12/2026: a família está DENTRO do estábulo (cena seguinte, o presépio); aqui fora só o estábulo no fim do caminho
-  const abrigo = gente('estabulofora', 360, ST - 120, 664, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo abrigo.el.style.pointerEvents = 'none';
+  // 15/12/2026 ("o estábulo está pequeno perto dos pastores; respeitar a física"): estábulo no tamanho natural (porta ~ altura de um pastor), encostado no fim do pasto,
+  // com a base ATRÁS da linha dos pés (628): os pastores param na FRENTE dele, sem ficar por cima da cerca
+  const EF = { x: 1749, porta: 1754, topo: 1898 };
+  const abrigo = gente('estabulofora', 620, EF.x, 628, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo abrigo.el.style.pointerEvents = 'none';
   const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
   let fase = 'intro', passos = 0, andando = false;
-  const PARADAS = [900, 1500, ST - 440];
+  const PARADAS = [800, 1250, 1620];
   const estrela = brilhoEstrela(gente('estrela', 210, 420, 300, { z: 4600 })); estrela.el.style.opacity = 0;
   // câmera acompanha a turma
   TICKERS.push(() => { if (typeof camMode === 'number' && fase !== 'intro' && fase !== 'anjo') camMode = clamp(turma[0].x - W * .3, 0, WW - W); });
@@ -465,7 +468,7 @@ async function scenePastores(tk) {
     brilha(estrela); andando = false;
   }
   async function chegou() {
-    fase = 'fim'; count(''); await estrela.flyTo(ST - 90, 350, 900, 20); if (!alive(tk)) return; sparkle(ST - 90, 380, 10);
+    fase = 'fim'; count(''); await estrela.flyTo(EF.topo, 175, 900, 20); if (!alive(tk)) return; sparkle(EF.topo, 120, 10);
     if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
     SFX.play('win'); for (const t of turma) hop(t);
     fala(turma[0], 'A estrela parou em cima daquele estábulo!');
