@@ -147,13 +147,18 @@ async function scenePresepio(tk) {
   davi.say('Quem será?', 1200); await davi.walkTo(P.VAO.x - 190, 655); if (!alive(tk)) return; davi.flip = 1;
   await P.abre(); if (!alive(tk)) return;
   davi.walkTo(P.VAO.x - 260, 690);
-  const QUEM = [['pastor1j', 'pastor1', 320, MJ.x + 380, 650], ['pastor2', 'pastor2', 290, MJ.x + 520, 676]];
+  // 15/12/2026 ("todos do mesmo tamanho"): os desenhos dos pastores enchem a imagem mais que o do José; nesta altura a figura fica do tamanho dele
+  const QUEM = [['pastor1j', 'pastor1', 278, MJ.x + 380, 652], ['pastor2', 'pastor2', 256, MJ.x + 525, 664]];
   for (const [img, folha, h, x, y] of QUEM) {
     const p = gente(img, h, P.VAO.x, P.VAO.y, { z: -440 }); p.el.style.opacity = 0; usaFolha(p, folha); pastores.push(p);
     await P.entra(p, h, x, y); if (!alive(tk)) return; troca(p, img, h); vira(p, true);
   }
   const ov2 = bichoComPatas(gente('ovelha', 88, P.VAO.x, 690), 'ovelha', true); await trota(ov2, MJ.x + 440, 692, 900, tk); if (!alive(tk)) return;
-  P.fecha(); await davi.walkTo(MJ.x - 70, 640); if (!alive(tk)) return; davi.flip = 1;
+  // JOSÉ VOLTA PARA PERTO DA MARIA (15/12/2026: antes ele ia direto para o meio da Maria e da manjedoura, ficava preso entre as duas e a cena travava):
+  // passa por TRÁS do boi e da manjedoura e para atrás, entre a Maria e o bebê; se algo segurar o caminho, a cena segue mesmo assim
+  P.fecha();
+  const ate = async (x, y, ms) => { await Promise.race([davi.walkTo(x, y), wait(ms)]); if (davi.walk) { davi.walk.res(); davi.walk = null; davi.walkSprite && davi.walkSprite(false); } };
+  await ate(MJ.x + 270, 614, 3500); if (!alive(tk)) return; await ate(MJ.x - 95, 614, 4500); if (!alive(tk)) return; davi.flip = 1;
   pastores[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Um anjo nos contou!', 'Que bebê lindo!', 'É o Salvador!'])); };
   pastores[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Eu vi os anjos!'])); };
   fala(pastores[0], 'Um anjo nos contou que o Salvador nasceu!'); await VOICE.lineWait('Um anjo nos contou que o Salvador nasceu!'); if (!alive(tk)) return;
