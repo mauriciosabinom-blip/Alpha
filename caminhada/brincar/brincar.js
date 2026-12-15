@@ -853,7 +853,7 @@ async function sceneTenda(tk) {
       if (worn.size === 0) free();
     };
   }
-  davi.onTap = () => { if (phase === 'remove') { if (pieces.espada.home && /spada/.test(davi.poseParado || '')) pieces.espada.onTap(); return; } SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.tchau(1500); };
+  davi.onTap = () => { if (phase === 'remove') { if (pieces.couraca.home && pieces.couraca.el.style.visibility === 'hidden') return pieces.couraca.onTap(); /* couraça desenhada (Item escondido): o toque cai no Davi */ if (pieces.espada.home && /spada/.test(davi.poseParado || '')) pieces.espada.onTap(); return; } SFX.play('pop'); davi.say(phase === 'heavy' ? 'Não consigo andar assim!' : 'Eu vou lutar com o gigante!'); if (phase === 'wear' || phase === 'walk') davi.tchau(1500); };
   async function heavy() {
     phase = 'heavy'; davi.walkSpeed = 0; davi.walk = null;
     davi.mods.rootRot = t => Math.sin(t * 2.6) * 5; // cambaleia inteiro (o desenho com mãos naturais continua)
