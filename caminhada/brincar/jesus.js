@@ -161,6 +161,13 @@ async function scenePresepio(tk) {
   await mission('Toque no bebê Jesus na manjedoura!');
 }
 
+// ESTRELA DE BELÉM (15/12/2026, "mais parecida com a do mapa e com mais brilho"): estrela radiante do Gemini (8 pontas, raios e faíscas),
+// flutua devagar e PULSA: cresce um pouquinho e o halo dourado fica mais forte e mais fraco
+function brilhoEstrela(e) {
+  e.el.style.transformOrigin = '50% 50%';
+  TICKERS.push(now => { const k = (Math.sin(now / 420) + 1) / 2; e.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; e.el.style.scale = (1 + k * .07).toFixed(3); e.el.style.filter = `brightness(${(1.05 + k * .2).toFixed(2)}) drop-shadow(0 0 ${(14 + k * 16).toFixed(0)}px #ffe08a) drop-shadow(0 0 ${(30 + k * 30).toFixed(0)}px #ffd34d99)`; });
+  return e;
+}
 async function aparece(it, ms = 600) { it.el.style.opacity = 0; it.el.style.transition = `opacity ${ms}ms`; await new Promise(requestAnimationFrame); it.el.style.opacity = 1; await wait(ms); }
 async function some(it, ms = 600) { it.el.style.transition = `opacity ${ms}ms`; it.el.style.opacity = 0; await wait(ms); it.remove(); }
 // portas: as portas estão PINTADAS no cenário bg_belem; aqui só o contorno de toque e a luz da porta aberta
@@ -422,8 +429,7 @@ async function scenePastores(tk) {
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
   let fase = 'intro', passos = 0, andando = false;
   const PARADAS = [900, 1500, ST - 440];
-  const estrela = gente('estrela', 120, 420, 260, { z: 4600 }); estrela.el.style.opacity = 0;
-  TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
+  const estrela = brilhoEstrela(gente('estrela', 210, 420, 300, { z: 4600 })); estrela.el.style.opacity = 0;
   // câmera acompanha a turma
   TICKERS.push(() => { if (typeof camMode === 'number' && fase !== 'intro' && fase !== 'anjo') camMode = clamp(turma[0].x - W * .3, 0, WW - W); });
   const anjo = gente('anjo', 290, 680, 500, { z: 4600 }); anjo.el.style.opacity = 0; anjo.el.style.pointerEvents = 'none';
@@ -452,14 +458,14 @@ async function scenePastores(tk) {
   async function guia() {
     if (fase !== 'seguir' || andando) { SFX.play('brilho'); return; }
     andando = true; apaga(estrela); SFX.play('brilho'); const alvo = PARADAS[passos];
-    const vai = estrela.flyTo(alvo + 300, 230, 1600, 30);
+    const vai = estrela.flyTo(alvo + 300, 285, 1600, 30);
     await Promise.all([vai, ...turma.map((t, i) => trota(t, alvo - i * 165 + (i > 1 ? 90 : 0), t.y, 1900, tk))]); if (!alive(tk)) return;
     passos++; count(`${passos}/3`); SFX.play('c' + (passos + 1));
     if (passos === 3) return chegou();
     brilha(estrela); andando = false;
   }
   async function chegou() {
-    fase = 'fim'; count(''); await estrela.flyTo(ST - 90, 300, 900, 20); if (!alive(tk)) return; sparkle(ST - 90, 380, 10);
+    fase = 'fim'; count(''); await estrela.flyTo(ST - 90, 350, 900, 20); if (!alive(tk)) return; sparkle(ST - 90, 380, 10);
     if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
     SFX.play('win'); for (const t of turma) hop(t);
     fala(turma[0], 'A estrela parou em cima daquele estábulo!');
@@ -485,8 +491,7 @@ async function sceneMagos(tk) {
   const MB = { x: 1060, y: 672 }; // Maria mais perto da porta: na tela estreita (4:3) dá para ver os dois
   const maria = solido(gente('mariacolo', 250, MB.x, MB.y + 6)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
   lampada(743, true, tk); lampada(1205, true, tk); // as lamparinas acesas lá no alto, como o José deixou
-  const estrela = gente('estrela', 110, MB.x + 30, 330, { z: 300 }); estrela.el.classList.add('glow');
-  TICKERS.push(now => { estrela.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
+  const estrela = brilhoEstrela(gente('estrela', 190, MB.x + 30, 390, { z: 300 }));
   estrela.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 50, 6); };
   const MAGOS = [['mago1', 320, 'ouro', 'Viemos adorar o rei!'], ['mago2b', 315, 'incenso', 'Que menino lindo!'], ['mago3', 320, 'mirra', 'Seguimos a estrela!']];
   const LUG = [[1230, 660], [1320, 688], [1410, 655]]; // onde entrega (perto da Maria)
