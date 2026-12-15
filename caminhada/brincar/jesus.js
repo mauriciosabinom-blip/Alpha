@@ -223,10 +223,22 @@ async function scenePortas(tk) {
   makeJose(330, 655); davi.onTap = joseDiz;
   const burro = usaFolha(gente('mariaburrog', 340, 120, 650), 'mariaburrog'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
-  const XS = [513, 1117, 1719], PY = 573, DONOS = [['morador1', 300, 'Desculpe... a hospedaria está cheia!'], ['morador2', 300, 'Sinto muito, aqui também não tem quarto.'], ['morador3', 330, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
+  // HOSPEDARIAS DE VERDADE (15/12/2026, "o José está maior que as portas; o povo sai sem a porta abrir"): 3 fachadas do Gemini na frente das casinhas do fundo,
+  // na proporção do José (porta ~320 de altura, ele 290); a folha da porta é um objeto à parte que GIRA nas dobradiças antes do dono aparecer no vão iluminado
+  const HOSP = [[420, 'hospedaria1', .844, 941, 707, [509, 316, 204, 379]], [1220, 'hospedaria2', .751, 999, 705, [379, 270, 241, 426]], [1990, 'hospedaria3', .766, 999, 705, [388, 277, 222, 418]]];
+  const CHAO = 602, VAOS = HOSP.map(([x, img, k, w, h, [px, py, dw, dh]]) => {
+    const W = Math.round(w * k), H = Math.round(h * k), L = x - W / 2;
+    new Item(IMG + 'obj_' + img + '.webp', { x, y: CHAO, w: W, h: H, drag: false, z: -560 });
+    const v = { x: Math.round(L + (px + dw / 2) * k), y: Math.round(CHAO - (h - py - dh) * k), w: Math.round(dw * k), h: Math.round(dh * k) };
+    v.folha = new Item(IMG + 'obj_' + img + 'porta.webp', { x: v.x, y: v.y, w: v.w, h: v.h, drag: false, z: -550 });
+    Object.assign(v.folha.el.style, { transformOrigin: 'left center', transition: 'transform .7s ease-in-out, filter .7s', pointerEvents: 'none' });
+    return v;
+  });
+  const abrePorta = async (v, abre) => { try { SFX.tone(abre ? 180 : 140, 0, .55, 'sawtooth', .025, abre ? 260 : 90); } catch { } /* rangido da porta */ v.folha.el.style.transform = abre ? 'perspective(700px) rotateY(72deg)' : ''; v.folha.el.style.filter = abre ? 'brightness(.6)' : ''; await wait(750); };
+  const XS = VAOS.map(v => v.x), DONOS = [['morador1', 300, 'Desculpe... a hospedaria está cheia!'], ['morador2', 300, 'Sinto muito, aqui também não tem quarto.'], ['morador3', 330, 'Quarto não tem... mas tem o meu estábulo! Lá é quentinho.']];
   let batidas = 0, fase = 'intro', ocupado = false;
   const portas = XS.map((x, i) => {
-    const p = new Item(PORTA_ALVO, { x, y: PY, w: 112, h: 190, drag: false, z: -300 }); p.i = i; p.el.style.opacity = 0;
+    const v = VAOS[i], p = new Item(PORTA_ALVO, { x, y: v.y, w: v.w + 12, h: v.h + 10, drag: false, z: -300 }); p.i = i; p.el.style.opacity = 0;
     p.onTap = it => bate(it); return p;
   });
   const alvo = p => { portas.forEach(q => q.el.style.opacity = q === p ? 1 : 0); if (p) brilha(p); };
@@ -237,18 +249,17 @@ async function scenePortas(tk) {
     if (fase !== 'bater' || ocupado || it.i !== batidas) { SFX.play('pop'); return; }
     if (Math.abs(davi.x - it.x) > 200) { davi.say('Vou bater nessa hospedaria!', 1100); davi.walkTo(it.x - 150, 655); return; }
     ocupado = true; davi.walk = null; davi.flip = 1; apaga(it); it.el.style.opacity = 0;
-    await davi.walkTo(it.x - 98, 655); if (!alive(tk)) return; davi.flip = 1; // chega com a mão na porta
+    await davi.walkTo(it.x - 115, 655); if (!alive(tk)) return; davi.flip = 1; // chega com a mão na porta
     davi.say('Toc, toc, toc!', 1400); await Promise.all([bateAnim(), VOICE.lineWait('Toc, toc, toc!')]); if (!alive(tk)) return;
     davi.say('Boa noite! Tem um quarto para nós?', 1900); await VOICE.lineWait('Boa noite! Tem um quarto para nós?'); if (!alive(tk)) return; // ele procura HOSPEDARIA (estalagem), não casa
-    davi.walkTo(it.x - 150, 655); // dá um passo para trás para o dono aparecer
-    await wait(350); if (!alive(tk)) return;
-    const luz = new Item(PORTA_LUZ, { x: it.x, y: PY, w: 110, h: 188, drag: false, z: -320 }); luz.el.style.pointerEvents = 'none'; luz.el.style.filter = 'drop-shadow(0 0 18px #ffcf73)'; await aparece(luz, 300); if (!alive(tk)) return;
-    const [img, h, txt] = DONOS[it.i], dono = gente(img, h * .78, it.x, PY + 50, { z: -200 }); await aparece(dono, 400); if (!alive(tk)) return;
+    const v = VAOS[it.i]; await davi.walkTo(it.x - 190, 655); if (!alive(tk)) return; davi.flip = 1; // dá um passo para trás para a porta abrir
+    await abrePorta(v, true); if (!alive(tk)) return; // primeiro a PORTA ABRE, depois o dono aparece no vão
+    const [img, h, txt] = DONOS[it.i], dono = gente(img, Math.min(h * .95, v.h - 18), it.x, v.y - 4, { z: -545 }); await aparece(dono, 400); if (!alive(tk)) return;
     hop(dono); bubbleAt(dono, txt); await VOICE.lineWait(txt); if (!alive(tk)) return; // o José só responde depois que o dono termina
     batidas++; count(`${batidas}/3`);
     if (batidas < 3) {
       await wait(400); if (!alive(tk)) return;
-      await some(dono, 400); await some(luz, 300); const t = batidas === 1 ? 'Vamos tentar outra hospedaria!' : 'Mais uma hospedaria...'; davi.say(t, 1600); await VOICE.lineWait(t); if (!alive(tk)) return;
+      await some(dono, 400); await abrePorta(v, false); if (!alive(tk)) return; const t = batidas === 1 ? 'Vamos tentar outra hospedaria!' : 'Mais uma hospedaria...'; davi.say(t, 1600); await VOICE.lineWait(t); if (!alive(tk)) return;
       alvo(portas[batidas]); ocupado = false;
     } else fim(dono);
   }
