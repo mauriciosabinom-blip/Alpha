@@ -74,7 +74,8 @@ async function desceDoBurro(burro, tk) {
   // burro sozinho no mesmo lugar (obj_burro olha p/ a esquerda: aparece virado quando o burro olha p/ a direita)
   // SEM PISCAR (14/12/2026): a Maria em pé é criada ESCONDIDA, espera as duas imagens estarem decodificadas e só então, no MESMO quadro,
   // o burro vira 'burro sozinho' e a Maria aparece (antes havia um instante sem Maria nenhuma na tela).
-  const maria = gente('mariagravida', Math.round(244 * 3 * s1 * 365 / 360), MX, DY + 5 * 3 * s1); // 244 e 5 = px da folha antiga; a folha em alta (14/12/2026) é 3x maior maria.el.style.visibility = 'hidden';
+  const maria = gente('mariagravida', Math.round(244 * 3 * s1 * 365 / 360), MX, DY + 5 * 3 * s1); // 244 e 5 = px da folha antiga; a folha em alta (14/12/2026) é 3x maior
+  maria.el.style.visibility = 'hidden'; // (15/12/2026: esta linha estava presa no comentário acima e não valia — a Maria aparecia antes da hora)
   await Promise.all(['obj_burro.webp', 'obj_mariagravida.webp'].map(f => { const im = new Image(); im.src = IMG + f; return im.decode().catch(() => { }); }));
   await new Promise(requestAnimationFrame); if (!alive(tk)) return null;
   const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
@@ -288,7 +289,9 @@ async function scenePortas(tk) {
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
   makeJose(420, 650); davi.onTap = joseDiz;
-  const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=3', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); } // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
+  const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=3', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); }
+  for (const k of ['maria', 'burro', 'boi', 'ovelha']) { const F = FOLHAS_ANDAR[k]; if (!F) continue; const im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; im.decode().catch(() => { }); PRE.push(im); } // 15/12/2026: a folha de passos da Maria não estava aqui e ela "apagava" ao começar a andar depois de descer do burro
+  // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
   const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz; solido(burro, 200);
   const MJ = { x: 960, y: 665 };
   const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
@@ -372,6 +375,8 @@ async function sceneEstabulo(tk) {
     flash(); SFX.play('brilho'); sparkle(MX + 20, maria.y - maria.h * .55, 14); brilhoChao.style.opacity = 1;
     await narrate('E naquela noite tão especial, no meio dos animais, nasceu o bebê Jesus!');
     if (!alive(tk)) return;
+    // a luz do céu aparece UMA vez só, no nascimento, e depois vai embora (15/12/2026; antes ela ia junto para a manjedoura e ficava)
+    raio.style.transition = brilhoChao.style.transition = 'opacity 2.4s'; raio.style.opacity = 0; brilhoChao.style.opacity = 0; setTimeout(() => { raio.remove(); brilhoChao.remove(); }, 2600);
     SFX.play('coro'); for (const [b] of abre) hop(b); hop(maria);
     fala(maria, 'Nosso bebê!');
     const deita = narrate('Maria enrolou o bebê em panos e o deitou na manjedoura. José e Maria deram a ele o nome de Jesus, como o anjo tinha dito.');
@@ -402,7 +407,7 @@ async function sceneEstabulo(tk) {
       troca(maria, 'mariasentada2', Math.round(266 * KM)); maria.x = XS; maria.y = YS; maria.place(); feno.remove();
     }
     troca(manj, 'manjedourajesus', 150); brilha(manj); sparkle(MJ.x, MJ.y - 110, 10); SFX.play('brilho'); manj.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 120, 5); };
-    raio.style.left = (MJ.x - 170) + 'px'; brilhoChao.style.left = (MJ.x - 260) + 'px'; noite.style.opacity = .3;
+    noite.style.opacity = .3;
     await deita;
     if (!alive(tk)) return;
     davi.agradece(1600); davi.say('Obrigado, meu Deus!', 1600);
