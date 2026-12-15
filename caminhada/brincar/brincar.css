@@ -152,3 +152,8 @@ body:not(.mudo) #mission { background: none; box-shadow: none; padding: 0; gap: 
 body:not(.mudo) #mtext { display: none; }
 body:not(.mudo) #say { width: 34px; height: 34px; font-size: 16px; opacity: .55; background: rgba(255,250,235,.85); box-shadow: none; pointer-events: auto; }
 body:not(.mudo) #count { font-size: 16px; opacity: .9; }
+
+/* escolha de idioma na capa (15/12/2026) */
+#langs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 6px 0 12px; }
+#langs button { font: inherit; font-weight: 800; font-size: 15px; padding: 8px 14px; border-radius: 999px; border: 3px solid #e7d3a8; background: #fffaf0; color: #5a3b1a; cursor: pointer; }
+#langs button.on { background: #ffd35c; border-color: #c98a12; transform: scale(1.06); }

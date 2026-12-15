@@ -11,7 +11,14 @@ import { limpaRabo } from './limpa_rabo.mjs';
 import { cortaRuido } from './ruido_fim.mjs';
 const INICIO = Date.now();
 
-const OUT = 'caminhada/brincar/audio';
+// IDIOMA=en|es (15/12/2026): grava as MESMAS falas traduzidas (caminhada/brincar/i18n/<idioma>.json), mesma voz de cada personagem,
+// em audio/<idioma>/ + audio/<idioma>/falas.json (chave = frase em PORTUGUÊS, igual ao jogo procura). Sem IDIOMA = português.
+const IDIOMA = (process.env.IDIOMA || '').toLowerCase();
+const OUT = 'caminhada/brincar/audio' + (IDIOMA ? '/' + IDIOMA : '');
+const DICI = IDIOMA ? JSON.parse(fs.readFileSync(`caminhada/brincar/i18n/${IDIOMA}.json`, 'utf8')) : null;
+const FALA = t => !IDIOMA ? t : (DICI[t] ?? DICI[t.trim()] ?? (DICI[t.replace(/\s*♪$/, '')] != null ? DICI[t.replace(/\s*♪$/, '')] + ' ♪' : null));
+const LINGUA = { en: 'em inglês americano (en-US), com pronúncia nativa', es: 'em espanhol latino-americano neutro, com pronúncia nativa' }[IDIOMA];
+const ESTILO = e => !IDIOMA ? e : e.replace(/em português do Brasil|em português/g, LINGUA) + ` Fale SOMENTE ${LINGUA}; o texto já está traduzido, leia exatamente como está escrito.`;
 const KEY = process.env.GEMINI_API_KEY || (process.env.ENV_FILE && (fs.readFileSync(process.env.ENV_FILE, 'utf8').match(/^GEMINI_API_KEY\s*=\s*"?([^"\r\n]+)/m) || [])[1]);
 if (!KEY) { console.error('sem GEMINI_API_KEY'); process.exit(1); }
 const FF = process.env.FFMPEG || 'ffmpeg', FP = process.env.FFPROBE || 'ffprobe';
@@ -210,8 +217,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const SO = process.argv.slice(2);
 const mapa = {};
 let semCota = false; // cota do dia acabou: para de pedir, mas SEMPRE regrava o falas.json no fim (senão o que já gravou não toca no jogo)
-for (const [quem, e] of Object.entries(ELENCO)) {
-  const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), t]);
+for (let [quem, e] of Object.entries(ELENCO)) {
+  const itens = e.falas.map((t, i) => [path.join(OUT, `${quem}_${i + 1}.mp3`), FALA(t), t]).filter(x => x[1]); e = { ...e, estilo: ESTILO(e.estilo) };
   const falta = itens.filter(([a]) => !fs.existsSync(a));
   const LOTE = +process.env.LOTE || 0;
   if (semCota) { } else if ((!SO.length || SO.includes(quem)) && falta.length && LOTE > 1) {
@@ -246,11 +253,11 @@ for (const [quem, e] of Object.entries(ELENCO)) {
     console.log(ok ? `✓ ${quem}: ${itens.length} falas` : `✗ ${quem}: não consegui separar`);
     await dorme(8000);
   }
-  for (const [a, t] of itens) if (fs.existsSync(a)) mapa[t] = path.basename(a);
+  for (const [a, , k] of itens) if (fs.existsSync(a)) mapa[k] = path.basename(a);
 }
 // tira o estalo/ruído que o Gemini deixa no fim das falas — só nas gravadas AGORA (rodar 2x poderia comer a última sílaba)
 for (const a of fs.readdirSync(OUT).filter(x => x.endsWith('.mp3'))) { const p = path.join(OUT, a); if (fs.statSync(p).mtimeMs < INICIO) continue; if (cortaRuido(p)) console.log('  chiado do fim cortado:', a); if (limpaRabo(p)) console.log('  estalo do fim cortado:', a); }
 fs.writeFileSync(path.join(OUT, 'falas.json'), JSON.stringify(mapa, null, 1));
 console.log(`falas.json: ${Object.keys(mapa).length} falas com voz`);
-const faltam = Object.entries(ELENCO).reduce((n, [q, e]) => n + e.falas.filter((t, i) => !fs.existsSync(path.join(OUT, `${q}_${i + 1}.mp3`))).length, 0);
+const faltam = Object.entries(ELENCO).reduce((n, [q, e]) => n + e.falas.filter((t, i) => FALA(t) && !fs.existsSync(path.join(OUT, `${q}_${i + 1}.mp3`))).length, 0);
 console.log(`faltam gravar: ${faltam} falas`);

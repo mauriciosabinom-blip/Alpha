@@ -62,6 +62,60 @@ const toStage = (cx, cy) => ({ x: (cx - OX) / SC + camX, y: (cy - OY) / SC });
 const ptOf = el => { const r = el.getBoundingClientRect(); return toStage(r.left + r.width / 2, r.top + r.height / 2); };
 const div = (cls, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (parent) parent.appendChild(d); return d; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/* IDIOMAS (15/12/2026, usuário: 'tela de idioma PT/EN/ES no início e gravar todas as falas em inglês e espanhol').
+   O jogo continua escrito em português; T(pt) devolve a tradução (i18n/en.json, es.json, montados por i18n/monta.mjs).
+   Um observador troca TODO texto que aparece na tela (balões, narração, botões, Minha História) sem mexer em cada cena.
+   Frase nova no jogo: rodar i18n/extrai.mjs, traduzir no trad_3.tsv e i18n/monta.mjs. Vozes: audio/<idioma>/falas.json. */
+const LANGS = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+let LANG = LANGS[localStorage.getItem('brincar.lang')] ? localStorage.getItem('brincar.lang') : 'pt';
+const DIC = {};
+function T(s) {
+  if (LANG === 'pt' || s == null) return s; const d = DIC[LANG]; if (!d) return s;
+  const raw = String(s), k = raw.trim(); if (!k) return s; if (d[k] != null) return raw.replace(k, d[k]);
+  const sem = k.replace(/\s*♪$/, ''); if (sem !== k && d[sem]) return d[sem] + ' ♪';
+  const m = k.match(/^(.*?)(: essa história vem em breve!)$/); if (m && d[m[1]]) return d[m[1]] + d[m[2]];
+  const nn = k.match(/^(\d+\. )(.+)$/); if (nn && d[nn[2]]) return nn[1] + d[nn[2]];
+  const o = k.match(/^Oi! Eu sou (.+)$/); if (o && d['Oi! Eu sou']) return d['Oi! Eu sou'] + ' ' + o[1];
+  return s;
+}
+const I18N = (() => {
+  const ORIG = new WeakMap(), POS = new WeakMap(), ATR = ['aria-label', 'title', 'placeholder'];
+  const texto = n => { // n = nó de texto
+    const v = n.nodeValue; if (POS.get(n) === v) return; // fomos nós que trocamos
+    ORIG.set(n, v); const t = T(v); if (t !== v) { POS.set(n, t); n.nodeValue = t; }
+  };
+  const atrib = (el, a) => { const v = el.getAttribute(a); if (v == null) return; const k = '__pt_' + a;
+    if (el[k + '_pos'] === v) return; el[k] = v; const t = T(v); if (t !== v) { el[k + '_pos'] = t; el.setAttribute(a, t); } };
+  const varre = r => { if (r.nodeType === 3) return texto(r); if (r.nodeType !== 1 || r.tagName === 'SCRIPT' || r.tagName === 'STYLE') return;
+    for (const a of ATR) if (r.hasAttribute(a)) atrib(r, a);
+    const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) { const p = n.parentNode; if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE')) continue; texto(n); } else for (const a of ATR) if (n.hasAttribute(a)) atrib(n, a); } };
+  const obs = new MutationObserver(ms => { for (const m of ms) {
+    if (m.type === 'characterData') texto(m.target);
+    else if (m.type === 'attributes') atrib(m.target, m.attributeName);
+    else for (const n of m.addedNodes) varre(n);
+  } });
+  // troca de idioma: devolve o português guardado e traduz de novo
+  function refaz() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) { if (ORIG.has(n)) { const pt = ORIG.get(n); POS.delete(n); n.nodeValue = pt; } }
+      else for (const a of ATR) if (n['__pt_' + a] != null) { delete n['__pt_' + a + '_pos']; n.setAttribute(a, n['__pt_' + a]); }
+    }
+    varre(document.body); if (document.title.startsWith('World Bible: ')) document.title = 'World Bible: ' + T(document.title.slice(13));
+    document.documentElement.lang = LANGS[LANG];
+  }
+  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=1`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
+  async function set(l) { if (!LANGS[l]) return; LANG = l; localStorage.setItem('brincar.lang', l); if (l !== 'pt') await carrega(l); if (LANG !== l) return; refaz(); try { VOICE.setLang(l); } catch { } marca(); }
+  const marca = () => document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
+  function inicia() {
+    obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR });
+    document.querySelectorAll('#langs button').forEach(b => b.onclick = e => { e.stopPropagation(); try { SFX.play('pop'); } catch { } set(b.dataset.l); });
+    marca(); if (LANG !== 'pt') carrega(LANG).then(refaz);
+  }
+  if (document.body) inicia(); else document.addEventListener('DOMContentLoaded', inicia);
+  return { set, get lang() { return LANG; } };
+})();
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -124,17 +178,21 @@ const SFX = (() => {
 
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
-  let v = null, falas = {};
+  let v = null, falas = {}; const falasL = {}; // falasL[idioma] = { frase em português: arquivo em audio/<idioma>/ }
   fetch('audio/falas.json?v=18', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
+  const carregaL = l => { if (l === 'pt' || falasL[l]) return; falasL[l] = {}; fetch(`audio/${l}/falas.json?v=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => falasL[l] = j).catch(() => { }); };
+  carregaL(LANG);
+  // gravação da frase NO IDIOMA ESCOLHIDO (nunca toca português no modo inglês/espanhol; sem gravação = voz do aparelho no idioma)
+  const arq = text => { const k = key(text); if (LANG === 'pt') return falas[k] ? 'audio/' + falas[k] : null; const f = (falasL[LANG] || {})[k]; return f ? `audio/${LANG}/${f}` : null; };
   const key = t => String(t).replace(/♪/g, '').trim();
-  const pick = () => { const vs = speechSynthesis.getVoices(); v = vs.find(x => /pt-BR/i.test(x.lang) && /Google|Francisca|Luciana|Natural/i.test(x.name)) || vs.find(x => /pt-BR/i.test(x.lang)) || vs.find(x => /^pt/i.test(x.lang)) || null; };
+  const pick = () => { const vs = speechSynthesis.getVoices(), L = LANGS[LANG], re = new RegExp(L, 'i'), base = new RegExp('^' + L.slice(0, 2), 'i'); v = vs.find(x => re.test(x.lang) && /Google|Francisca|Luciana|Natural|Aria|Jenny|Elvira|Helena/i.test(x.name)) || vs.find(x => re.test(x.lang)) || vs.find(x => base.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   const nar = new Audio(), fala = new Audio(); let narOn = false;
   const calaRobo = () => { try { speechSynthesis.cancel(); } catch { } }; // voz gravada começou: a do navegador (robô) nunca fica por baixo
   function tts(text, res) {
     if (!('speechSynthesis' in window)) return setTimeout(res, 1200 + text.length * 55);
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(T(text)); u.lang = LANGS[LANG]; if (v) u.voice = v;
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 90);
     speechSynthesis.speak(u);
@@ -149,36 +207,36 @@ const VOICE = (() => {
     await esperaFala();
     return new Promise(res => {
       if (mudo) return setTimeout(res, 1400 + String(text).length * 60);
-      const f = falas[key(text)];
+      const f = arq(text);
       if (!f) return tts(text, res);
       fala.pause(); nar.pause();
       let done = false; const fin = () => { if (!done) { done = true; narOn = false; res(); } };
       nar.onended = fin; nar.onerror = () => { narOn = false; done || tts(text, fin); };
-      calaRobo(); nar.src = 'audio/' + f; narOn = true;
+      calaRobo(); nar.src = f; narOn = true;
       nar.play().catch(() => { narOn = false; done || tts(text, fin); });
       setTimeout(fin, 20000);
     });
   }
   // personagens: só o balão se o narrador estiver falando (não atropela a história)
   function line(text) {
-    const f = falas[key(text)]; if (mudo || !f || narOn) return;
-    calaRobo(); fala.pause(); fala.src = 'audio/' + f; fala.play().catch(() => { });
+    const f = arq(text); if (mudo || !f || narOn) return;
+    calaRobo(); fala.pause(); fala.src = f; fala.play().catch(() => { });
   }
   // fala de personagem que a cena ESPERA terminar (diálogo em ordem: um fala, o outro responde)
   // 14/12/2026 ("cada personagem precisa esperar o outro terminar de falar"): se OUTRA fala estiver tocando, espera ela acabar
   // antes de começar; se for a MESMA fala (acabou de sair pelo say()), só espera ela terminar, sem recomeçar.
   async function lineWait(text) {
     const est = () => new Promise(r => setTimeout(r, 900 + String(text).length * 55));
-    const f = falas[key(text)]; if (mudo || !f || narOn) return est();
-    if (fala.src.endsWith('audio/' + f) && !fala.ended) return new Promise(res => { const t0 = performance.now(); const chk = () => (fala.ended || !fala.src.endsWith('audio/' + f) || (fala.paused && fala.currentTime > 0) || performance.now() - t0 > 8000) ? res() : setTimeout(chk, 80); chk(); });
+    const f = arq(text); if (mudo || !f || narOn) return est();
+    if (fala.src.endsWith(f) && !fala.ended) return new Promise(res => { const t0 = performance.now(); const chk = () => (fala.ended || !fala.src.endsWith(f) || (fala.paused && fala.currentTime > 0) || performance.now() - t0 > 8000) ? res() : setTimeout(chk, 80); chk(); });
     await esperaFala();
     return new Promise(res => {
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      calaRobo(); fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = 'audio/' + f;
+      calaRobo(); fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = f;
       fala.play().catch(() => est().then(fin)); setTimeout(fin, 8000);
     });
   }
-  return { say, line, lineWait, espera: esperaFala, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
+  return { setLang(l) { carregaL(l); try { pick(); } catch { } }, say, line, lineWait, espera: esperaFala, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
 })();
 
 /* =========================================================
@@ -318,7 +376,7 @@ class Puppet {
   say(text, ms = 2200) {
     VOICE.line(text);
     if (this.bub) this.bub.remove();
-    const b = this.bub = div('bubble', layer); b.textContent = text; this.bubUntil = performance.now() + ms;
+    const b = this.bub = div('bubble', layer); b.textContent = T(text); this.bubUntil = performance.now() + ms;
     this.moveBubble();
   }
   moveBubble() { if (!this.bub) return; const p = ptOf(this.top); const m = Math.max(120, (this.bub.offsetWidth || 240) / 2 + 14); this.bub.style.left = clamp(p.x, camX + m, camX + W - m) + 'px'; /* balão comprido não sai da tela */ this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
@@ -610,7 +668,7 @@ Object.assign(STORIES, window.EXTRA_STORIES || {}); // outras histórias vêm de
 let story = 'davi', SCENES = STORIES.davi.scenes;
 const CLEANUP = []; // coisas que a cena deixou fora do palco (som de chuva, filtro no céu...)
 function startStory(k, i = 0) {
-  story = k; SCENES = STORIES[k].scenes; document.title = 'World Bible: ' + STORIES[k].titulo;
+  story = k; SCENES = STORIES[k].scenes; document.title = 'World Bible: ' + T(STORIES[k].titulo);
   const F = STORIES[k].fim, c = $('#end .card');
   c.querySelector('h1').textContent = F.h1; c.querySelector('.verse').innerHTML = F.verso + '<br><small>' + F.ref + '</small>';
   c.querySelector('ul').innerHTML = F.perguntas.map(p => '<li>' + p + '</li>').join('');
@@ -638,7 +696,7 @@ function makeDots() {
   tog.onclick = e => { e.stopPropagation(); D.classList.toggle('aberto'); SFX.play('pop'); };
   const lista = document.createElement('div'); lista.className = 'lista';
   SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name;
-    const n = document.createElement('span'); n.textContent = `${i + 1}. ${s.name}`; b.appendChild(n);
+    const n = document.createElement('span'); n.textContent = `${i + 1}. ${T(s.name)}`; b.appendChild(n);
     b.onclick = e => { e.stopPropagation(); D.classList.remove('aberto'); goScene(i); }; lista.appendChild(b); });
   D.append(tog, lista);
   if (!makeDots.fora) { makeDots.fora = true; document.addEventListener('pointerdown', e => { if (!$('#dots').contains(e.target)) $('#dots').classList.remove('aberto'); }, true); }
@@ -680,7 +738,7 @@ function makeJose(x, y, h = 290) { davi = new Puppet('jose', { x, y, h }); davi.
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
-const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = text; const m = b.offsetWidth / 2 + 14; b.style.left = clamp(it.x, camT + m, camT + W - m) + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); }; // dentro da tela (camT = onde a câmera vai parar)
+const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = T(text); const m = b.offsetWidth / 2 + 14; b.style.left = clamp(it.x, camT + m, camT + W - m) + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); }; // dentro da tela (camT = onde a câmera vai parar)
 
 /* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {
