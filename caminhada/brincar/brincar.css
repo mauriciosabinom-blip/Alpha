@@ -57,9 +57,15 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 #say { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #ffcf5a; font-size: 22px; cursor: pointer; box-shadow: 0 3px 0 #d39a1a; }
 #count { flex: none; background: #3a8d3f; color: #fff; border-radius: 14px; padding: 2px 12px; }
 #count:empty { display: none; }
-#dots { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; pointer-events: auto; }
-#dots button { width: 54px; height: 54px; border-radius: 14px; border: 3px solid rgba(255,255,255,.8); background-size: cover; background-position: center; cursor: pointer; opacity: .75; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
-#dots button.on { opacity: 1; border-color: #ffcf5a; transform: scale(1.1); }
+#dots { position: absolute; left: 14px; bottom: 14px; pointer-events: auto; }
+#dots .tog { position: relative; width: 58px; height: 58px; border-radius: 14px; border: 3px solid #ffcf5a; background-size: cover; background-position: center; cursor: pointer; box-shadow: 4px -4px 0 -1px rgba(255,255,255,.75), 8px -8px 0 -2px rgba(255,255,255,.45), 0 3px 0 rgba(0,0,0,.25); }
+#dots .tog::after { content: attr(data-n); position: absolute; right: -10px; bottom: -8px; background: #ffcf5a; color: #5a3410; font: 800 12px/1 system-ui, sans-serif; padding: 3px 6px; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+#dots .lista { display: none; position: absolute; left: 0; bottom: 70px; background: rgba(255,248,232,.96); border-radius: 18px; padding: 10px; gap: 10px; grid-template-columns: repeat(3, 96px); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+#dots.aberto .lista { display: grid; animation: listaAbre .18s ease-out; }
+#dots .lista button { position: relative; width: 96px; height: 78px; border-radius: 12px; border: 3px solid rgba(255,255,255,.9); background-size: cover; background-position: center; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.25); padding: 0; overflow: hidden; }
+#dots .lista button.on { border-color: #ffcf5a; box-shadow: 0 0 0 3px #ffcf5a, 0 3px 0 rgba(0,0,0,.25); }
+#dots .lista button span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(40,24,8,.7); color: #fff; font: 700 10px/1.15 system-ui, sans-serif; padding: 3px 4px; text-align: left; }
+@keyframes listaAbre { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 #next { position: absolute; right: 18px; bottom: 18px; pointer-events: auto; border: 0; border-radius: 26px; background: #3a8d3f; color: #fff; font: 800 28px 'Baloo 2', sans-serif; padding: 10px 28px; box-shadow: 0 5px 0 #24612a; cursor: pointer; animation: glowb 1.2s infinite; }
 @keyframes glowb { 50% { transform: scale(1.07) } }
 

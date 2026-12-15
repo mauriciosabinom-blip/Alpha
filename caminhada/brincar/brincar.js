@@ -627,10 +627,26 @@ function goScene(i) {
   world.style.width = WW + 'px'; BGL.near.style.width = WW + 'px';
   BG.build(SCENES[i].bg, WW, W, BGL, BGIMG[SCENES[i].bg]);
   camFollow(); camX = camT = 0;
-  [...$('#dots').children].forEach((b, k) => b.classList.toggle('on', k === i));
+  marcaDots(i);
   SCENES[i].run(token);
 }
-function makeDots() { $('#dots').innerHTML = ''; SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name; b.onclick = e => { e.stopPropagation(); goScene(i); }; $('#dots').appendChild(b); }); }
+// CENAS NUM CARD SÓ (15/12/2026: "os cards ocupam muito espaço e atrapalham a visão da cena"): no canto fica UM card (a cena de agora, com o número);
+// a criança toca e abre a lista de todas as cenas da história, com nome; escolhe uma (ou toca fora) e a lista fecha. Vale para todas as histórias.
+function makeDots() {
+  const D = $('#dots'); D.innerHTML = ''; D.classList.remove('aberto');
+  const tog = document.createElement('button'); tog.className = 'tog'; tog.title = 'Cenas da história';
+  tog.onclick = e => { e.stopPropagation(); D.classList.toggle('aberto'); SFX.play('pop'); };
+  const lista = document.createElement('div'); lista.className = 'lista';
+  SCENES.forEach((s, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url("${BG.thumb(s.bg, s.ww, BGIMG[s.bg])}")`; b.title = s.name;
+    const n = document.createElement('span'); n.textContent = `${i + 1}. ${s.name}`; b.appendChild(n);
+    b.onclick = e => { e.stopPropagation(); D.classList.remove('aberto'); goScene(i); }; lista.appendChild(b); });
+  D.append(tog, lista);
+  if (!makeDots.fora) { makeDots.fora = true; document.addEventListener('pointerdown', e => { if (!$('#dots').contains(e.target)) $('#dots').classList.remove('aberto'); }, true); }
+}
+function marcaDots(i) {
+  const D = $('#dots'), bs = [...D.querySelectorAll('.lista button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
+  const tog = D.querySelector('.tog'); if (tog && bs[i]) { tog.style.backgroundImage = bs[i].style.backgroundImage; tog.dataset.n = `${i + 1}/${bs.length}`; }
+}
 const alive = tk => tk === token;
 
 // toque no chão: Davi anda até lá. Arrastar o Davi: pega ele no colo.
