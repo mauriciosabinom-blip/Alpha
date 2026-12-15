@@ -149,8 +149,9 @@ async function sceneObra(tk) {
       const e = k < .35 ? 0 : ease((k - .35) / .65); // 1º levanta o pé (parado), depois o corpo sobe/desce
       davi.x = lerp(x0, x1, e); davi.lift = lerp(l0, l1, e); davi.place(); if (k >= 1) break; await wait(16); }
     qd = (q0 + 3) % 6; };
-  const largaPose = () => { if (davi.posing === 'subir' || davi.posing === 'descer') davi.setPose(davi.poseParado || null, true); davi.semPoseParado = false; };
-  async function sobe(ate) { qd = 0; for (let r = 0; r < ate && alive(tk); r++) await passo(DEGRAUS[r][1], DEGRAUS[r][0], 420, 'subir'); largaPose(); }
+  const largaPose = () => { if (davi.posing === 'subir' || davi.posing === 'subirViga' || davi.posing === 'descer') davi.setPose(davi.poseParado || null, true); davi.semPoseParado = false; };
+  // 15/12/2026 (usuário: 'subia com a viga e na escada virava tábua'): na fase da ESTRUTURA sobe com a folha da viga marrom (noe.subirViga)
+  async function sobe(ate, pose = 'subir') { qd = 0; for (let r = 0; r < ate && alive(tk); r++) await passo(DEGRAUS[r][1], DEGRAUS[r][0], 420, pose); largaPose(); }
   async function desce(de) { qd = 0; for (let r = de - 2; r >= -1 && alive(tk); r--) await passo(r < 0 ? PE : DEGRAUS[r][1], r < 0 ? 0 : DEGRAUS[r][0], 330, 'descer'); largaPose(); davi.lift = 0; davi.place(); }
   // martelo SEGURO na mão direita: a mão aberta do boneco some e entra a mão FECHADA no cabo (Gemini: raw/noe_mao_martelo.png),
   // com o punho da manga no mesmo lugar do antebraço (alinhado offline: brincar_imgtool, escala 134 / punho em (24,21) / 14°)
@@ -207,7 +208,7 @@ async function sceneObra(tk) {
     const F = fase, N = F.spots.length, deg = Math.min(DEGRAUS.length, Math.ceil((built + 1) * DEGRAUS.length / N));
     davi.x = Math.min(davi.x, PE); davi.y = 690; davi.flip = 1; davi.place();
     await wait(150); if (!alive(tk)) return;
-    await sobe(deg); if (!alive(tk)) return; // sobe com a madeira no ombro
+    await sobe(deg, F.img === 'viga' && POSES.noe && POSES.noe.subirViga ? 'subirViga' : 'subir'); if (!alive(tk)) return; // sobe com a madeira no ombro (viga ou tábua)
     davi.walkKey = null; davi.walkSprite(false); carrying = null;
     const pe = 690 - davi.lift; // altura dos pés dele agora
     it.el.style.rotate = '0deg'; it.x = davi.x + 50; it.y = pe - 200; it.el.style.visibility = ''; it.place();

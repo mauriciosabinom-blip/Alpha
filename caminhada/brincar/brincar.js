@@ -1077,7 +1077,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=35').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) { const P = p[w][k]; if (!P || !P.src) continue; preImg(poseUrl(P)); if (POSE_CAPACETE.has(k)) preImg(poseUrl(P, P.src.replace('.webp', '_capacete.webp'))); if (P.frente) preImg(poseUrl(P, P.frente)); } }),
+    fetch(IMG + 'poses.json?v=36').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) { const P = p[w][k]; if (!P || !P.src) continue; preImg(poseUrl(P)); if (POSE_CAPACETE.has(k)) preImg(poseUrl(P, P.src.replace('.webp', '_capacete.webp'))); if (P.frente) preImg(poseUrl(P, P.frente)); } }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);

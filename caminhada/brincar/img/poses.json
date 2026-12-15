@@ -370,6 +370,14 @@
    "ax": 104,
    "ay": 552,
    "frames": 6
+  },
+  "subirViga": {
+   "src": "noe_subirViga.webp",
+   "w": 249,
+   "h": 558,
+   "ax": 119,
+   "ay": 556,
+   "frames": 6
   }
  },
  "jonas": {
