@@ -8,15 +8,43 @@
    ========================================================= */
 'use strict';
 window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['farao', 'miria', 'colunanuvem', 'colunafogo', 'carro']);
+// CAMINHADA DO POVO (15/12/2026, usuário: 'todas as pessoas devem ter movimento de caminhada natural'): folhas de 8 quadros do Gemini,
+// perfil virado para a direita (brincar_imgtool folha_grade.js 4 2). Parado = desenho de frente; andando = folha.
+const FOLHAS_POVO = { povo1: { src: 'obj_povo1_andar.webp', n: 8, fw: 175, fh: 343, passo: 20 }, povo2: { src: 'obj_povo2_andar.webp', n: 8, fw: 169, fh: 323, passo: 18 },
+  povo3: { src: 'obj_povo3_andar.webp', n: 8, fw: 181, fh: 334, passo: 18 }, povo4: { src: 'obj_povo4_andar.webp', n: 8, fw: 186, fh: 340, passo: 16 },
+  miria: { src: 'obj_miria_andar.webp', n: 8, fw: 258, fh: 370, passo: 20 } };
+// DANÇA DA ÉPOCA (15/12/2026, usuário: 'movimentos de dança baseados em danças típicas da época'): roda hebraica de alegria (Êxodo 15:20)
+// — passo de lado, pé cruzado, pulinho, palmas, mãos para o alto; Miriã com o tamborim. 6 quadros do Gemini (folha_manchas.js).
+const DANCAS = { povo1: [273, 389], povo2: [268, 396], povo3: [261, 368], povo4: [266, 399], miria: [271, 387] };
+function andaPovo(it, dx, now, on) {
+  const F = FOLHAS_POVO[it.kind];
+  if (!F || it.dancando) return andaVisual(it, dx, now, on);
+  if (on) {
+    if (!it.folha) { it.parado = { w: it.w, bg: it.el.style.backgroundImage }; it.h0 = it.h; Object.assign(FOLHAS_ANDAR, { ['p_' + it.kind]: F }); usaFolha(it, 'p_' + it.kind); }
+    clearTimeout(it.paraT); it.paraT = null; andaVisual(it, dx, now, true);
+  } else if (it.folha && !it.paraT) it.paraT = setTimeout(() => { // parou de verdade: volta ao desenho de frente
+    if (!it.el.isConnected || !it.folha) return; it.folha = null; it.paraT = null; it.w = it.parado.w; it.el.style.backgroundImage = it.parado.bg; it.el.style.backgroundSize = ''; it.el.style.backgroundPosition = ''; it.el.style.transform = ''; it.place();
+  }, 260);
+}
+async function danca(it, tk, voltas = 2) {
+  const D = DANCAS[it.kind]; if (!D || it.dancando) return; it.dancando = true; clearTimeout(it.paraT);
+  const ant = { w: it.w, h: it.h, bg: it.el.style.backgroundImage, sz: it.el.style.backgroundSize, pos: it.el.style.backgroundPosition, tr: it.el.style.transform };
+  it.h = Math.round(ant.h * 1.12); it.w = Math.round(it.h * D[0] / D[1]); it.el.style.transform = '';
+  Object.assign(it.el.style, { backgroundImage: `url(${IMG}obj_${it.kind}_danca.webp)`, backgroundSize: '600% 100%' }); it.place();
+  for (let v = 0; v < voltas && alive(tk) && it.el.isConnected; v++) for (let q = 0; q < 6; q++) { it.el.style.backgroundPosition = `${q * 20}% 0`; if (q === 0 || q === 3) SFX.play(it.kind === 'miria' ? 'tamborim' : 'pop'); await wait(170); if (!alive(tk)) break; }
+  if (!it.el.isConnected) return;
+  it.w = ant.w; it.h = ant.h; Object.assign(it.el.style, { backgroundImage: ant.bg, backgroundSize: ant.sz, backgroundPosition: ant.pos, transform: ant.tr }); it.place(); it.dancando = false;
+}
+const comPasso = (img, h, x, y, o) => { const p = gente(img, h, x, y, o); p.kind = img; return p; };
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   moises: {
     titulo: 'Moisés e o Mar Vermelho', scenes: [
       { bg: 'egito', ww: 2400, name: 'Saindo do Egito', run: sceneEgito },
       { bg: 'deserto', ww: 2800, name: 'A nuvem e o fogo', run: sceneDeserto },
-      { bg: 'praia', ww: 1800, name: 'O mar se abre', run: scenePraia },
+      { bg: 'praia2', ww: 1800, name: 'O mar se abre', run: scenePraia },
       { bg: 'marmeio', ww: 2800, name: 'No meio do mar', run: sceneTravessia },
-      { bg: 'outrolado', ww: 1800, name: 'Do outro lado', run: sceneOutroLado },
+      { bg: 'outrolado2', ww: 1800, name: 'Do outro lado', run: sceneOutroLado },
     ], fim: { h1: 'Deus abre caminho onde não tem caminho.', verso: '"O Senhor lutará por vocês; fiquem tranquilos."', ref: 'Êxodo 14:14', perguntas: ['O que Deus fez com o mar?', 'Como Deus guiava o povo no deserto?'] },
   },
 });
@@ -69,28 +97,38 @@ function filaPovo(tk, povo, opts = {}) {
       if (it.dragging) return;
       const p = trail[Math.max(0, trail.length - 1 - back)]; if (!p) return;
       const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (p.y + (i % 2 ? 14 : -6) - it.y) * k;
-      const anda = Math.abs(dx) > 1.2; andaVisual(it, dx * k, now + i * 70, anda); it.place(); // passada (folha de passos ou balanço), não pulinho
+      const anda = Math.abs(dx) > 1.2; andaPovo(it, dx * k, now + i * 70, anda); it.place(); // passada (folha de passos ou balanço), não pulinho
     });
   });
   return { fila, junta, trail };
 }
-// o mar (SVG): parado / parede de trás / parede da frente
-const FRENTE = svgUrl(`viewBox="0 0 1200 120" preserveAspectRatio="none"><path fill="#3f8fc4" stroke="#1f4f7a" stroke-width="6" d="M0,120 L0,40 Q50,0 100,30 Q160,0 220,30 Q280,0 340,30 Q400,0 460,30 Q520,0 580,30 Q640,0 700,30 Q760,0 820,30 Q880,0 940,30 Q1000,0 1060,30 Q1120,0 1170,30 Q1190,20 1200,40 L1200,120Z"/><g fill="#ffffff" opacity=".85"><circle cx="100" cy="30" r="8"/><circle cx="460" cy="30" r="8"/><circle cx="820" cy="30" r="8"/><circle cx="1170" cy="30" r="8"/></g>`);
-// mar que abre (k 0..1) e fecha: devolve { set(k) }
-function marQueAbre(x0, x1, aberto = 0) {
-  const cx = (x0 + x1) / 2, w = x1 - x0;
-  const AGUA = IMG + 'obj_agua.webp';
-  const mar = new Item(AGUA, { x: cx, y: 745, w, h: 390, drag: false, z: 600 });
-  const tras = new Item(AGUA, { x: cx, y: 590, w, h: 440, drag: false, z: -560 }); // z final positivo (negativo some atrás do cenário)
-  const frente = new Item(FRENTE, { x: cx, y: 735, w, h: 70, drag: false, z: 800 });
-  for (const it of [mar, tras, frente]) { it.el.style.pointerEvents = 'none'; it.el.style.transformOrigin = '50% 100%'; }
+// O MAR QUE ABRE (refeito 15/12/2026, usuário: 'essa forma de ver o mar está muito esquisita, refaça tudo com o Gemini').
+// Duas pinturas do Gemini do MESMO lugar: o fundo da cena é o mar calmo (bg_praia2 / bg_outrolado2 = espelhado) e por cima vem
+// o mar aberto (parede de água com peixes + caminho seco). A pintura aberta aparece por uma "frente" que anda do lado da praia
+// para o fundo do mar com a borda inclinada: a parede vai subindo e o caminho vai secando ao mesmo tempo, com borrifos na frente.
+// k 0..1 (0 = calmo, 1 = aberto); espelho = praia à direita (outro lado). devolve { set(k), anima(k0, k1, ms, tk) }
+function marQueAbre(espelho = false, aberto = 0) {
+  const W = WW, G = 500, RAMPA = 320, X0 = 480, X1 = W + RAMPA + 40;
+  const mar = new Item(IMG + (espelho ? 'obj_mar_aberto_esq.webp' : 'obj_mar_aberto.webp'), { x: W / 2, y: 716, w: W, h: 716, drag: false, z: -696 }); // zIndex 20: atrás de todo mundo
+  mar.el.style.pointerEvents = 'none';
+  const px = v => (espelho ? W - v : v).toFixed(0) + 'px';
+  let frente = X0;
   function set(k) {
-    mar.el.style.translate = `0 ${(k * 280).toFixed(0)}px`; mar.el.style.opacity = (1 - k * .9).toFixed(2);
-    tras.el.style.scale = `1 ${Math.max(.001, k).toFixed(3)}`; tras.el.style.opacity = Math.min(1, k * 2).toFixed(2);
-    frente.el.style.scale = `1 ${Math.max(.001, k).toFixed(3)}`; frente.el.style.opacity = Math.min(1, k * 2).toFixed(2);
+    frente = lerp(X0, X1, k); const f0 = Math.max(0, frente - RAMPA);
+    mar.el.style.opacity = Math.min(1, k * 8).toFixed(2);
+    const B = espelho ? '100%' : '0';
+    mar.el.style.clipPath = `polygon(${B} 0, ${px(f0)} 0, ${px(frente)} ${G}px, ${px(frente)} 100%, ${B} 100%)`;
   }
-  async function anima(k0, k1, ms, tk) { const t0 = performance.now(); while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / ms); set(lerp(k0, k1, ease(k))); if (k >= 1) break; await new Promise(requestAnimationFrame); } }
-  set(aberto); return { set, anima, mar, tras, frente };
+  async function anima(k0, k1, ms, tk) {
+    const t0 = performance.now(); let gota = 0;
+    while (alive(tk)) {
+      const t = performance.now(), k = Math.min(1, (t - t0) / ms); set(lerp(k0, k1, ease(k)));
+      const fx = espelho ? W - frente : frente;
+      if (t > gota && k < 1 && fx > -50 && fx < W + 50) { gota = t + 140; sparkle(fx + (Math.random() - .5) * 120, 250 + Math.random() * 220, 3); }
+      if (k >= 1) break; await new Promise(requestAnimationFrame);
+    }
+  }
+  set(aberto); return { set, anima, mar };
 }
 const POVO_M = POVO_TAM; // tamanhos únicos no brincar.js
 const povoDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Para onde vamos?', 'Deus está com a gente!', 'Estamos livres!'])); };
@@ -101,7 +139,7 @@ async function sceneEgito(tk) {
   const far = gente('farao', 330, 330, 640); far.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Hunf! Eu mando aqui!', 'Vão logo!', 'Eu sou o faraó!'])); };
   makeMoises(640, 655); cajadoMoises(); walkMax = () => WW - 200; davi.onTap = moisesDiz;
   const POS = [[1050, 640], [1400, 670], [1760, 630], [2050, 665]];
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, POS[i][0], POS[i][1]); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, POS[i][0], POS[i][1]); p.onTap = povoDiz; return p; });
   let fase = 'intro', feito = false;
   const F = filaPovo(tk, povo, { parado: () => fase === 'intro', onJoin: (it, n) => { count(`${n}/4`); davi.say(['Venham todos comigo!', 'Vamos sair do Egito!', 'Deus vai na frente!', 'Todos juntos!'][n - 1], 1300); } });
   arrowTo = () => { const p = povo.find(p => !F.fila.includes(p)); return p ? p.x : (fase === 'levar' ? WW - 220 : null); };
@@ -127,7 +165,7 @@ async function sceneEgito(tk) {
 async function sceneDeserto(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 };
   makeMoises(520, 655); cajadoMoises(); walkMax = () => WW - 220; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 380 - i * 90, 640 + (i % 2) * 30); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 380 - i * 90, 640 + (i % 2) * 30); p.onTap = povoDiz; return p; });
   const F = filaPovo(tk, povo); povo.forEach(p => F.fila.push(p));
   const PARADAS = [1150, 1850, 2550]; let passo = 0, fase = 'intro', andando = false;
   const col = gente('colunanuvem', 380, PARADAS[0], 560, { z: -300 }); col.el.classList.add('glow');
@@ -142,7 +180,7 @@ async function sceneDeserto(tk) {
     else if (passo === 2) {
       davi.say('Já está ficando de noite!', 1500); noite.style.opacity = .45;
       await col.flyTo(PARADAS[2], 560, 1800, 0); if (!alive(tk)) return;
-      col.el.style.backgroundImage = `url(${IMG}obj_colunafogo.webp)`; Object.assign(col, sized('colunafogo', 380)); col.z = 4400; col.place(); // fogo acima da tinta da noite (brilha no escuro) SFX.play('anjo'); sparkle(col.x, col.y - 200, 10);
+      viraFogo(col, tk); // fogo acima da tinta da noite (brilha no escuro) SFX.play('anjo'); sparkle(col.x, col.y - 200, 10);
       await narrate('E quando chegou a noite, a nuvem virou uma coluna de fogo, para iluminar o caminho!');
     } else { return fim(); }
     if (alive(tk)) andando = false;
@@ -160,12 +198,37 @@ async function sceneDeserto(tk) {
   await mission('Leve o Moisés e o povo atrás da nuvem!');
 }
 
+// COLUNA DE FOGO (15/12/2026, usuário: 'esse fogo precisa melhorar, está muito ruim'): 4 quadros do Gemini em fundo preto
+// (brincar_imgtool fogo_folha.js: alpha = brilho), trocando como chama de verdade, misturados em "screen" (só clareia: brilha na noite),
+// com um halo laranja pulsando por trás e fagulhas subindo. A nuvem "acende" de baixo para cima e vira fogo.
+const FOGO = { src: 'obj_colunafogo_anim2.webp', n: 4, fw: 233, fh: 673 };
+function viraFogo(col, tk) {
+  const H = 470, Wf = Math.round(H * FOGO.fw / FOGO.fh);
+  const halo = div('', layer); Object.assign(halo.style, { position: 'absolute', width: '520px', height: '640px', borderRadius: '50%', pointerEvents: 'none', background: 'radial-gradient(closest-side, rgba(255,190,80,.75), rgba(255,120,30,.35) 45%, rgba(255,90,0,0) 100%)', mixBlendMode: 'screen', zIndex: 4399 });
+  const fogo = new Item(IMG + FOGO.src, { x: col.x, y: col.y + 10, w: Wf, h: H, drag: false, z: 4400 });
+  Object.assign(fogo.el.style, { backgroundSize: `${FOGO.n * 100}% 100%`, backgroundPosition: '0% 0', filter: 'saturate(1.5) contrast(1.15) drop-shadow(0 0 14px rgba(255,140,30,.95)) drop-shadow(0 0 30px rgba(255,90,0,.6))', clipPath: 'inset(100% 0 0 0)', transition: 'clip-path 1.4s ease-out' });
+  requestAnimationFrame(() => { fogo.el.style.clipPath = 'inset(-40% -60% 0 -60%)'; }); setTimeout(() => { fogo.el.style.transition = ''; fogo.el.style.clipPath = 'none'; }, 1500); // sem recorte depois de acender (o brilho em volta não fica quadrado)
+  col.el.style.transition = 'opacity 1.2s'; col.el.style.opacity = '0'; fogo.onTap = col.onTap;
+  let q = 0, prox = 0, faisca = 0;
+  TICKERS.push(now => {
+    if (!fogo.el.isConnected) return; fogo.x = col.x; fogo.place();
+    halo.style.left = (fogo.x - 260) + 'px'; halo.style.top = (fogo.y - H / 2 - 320) + 'px'; halo.style.opacity = (.75 + Math.sin(now / 170) * .12 + Math.sin(now / 53) * .05).toFixed(2);
+    if (now > prox) { q = (q + 1 + (Math.random() < .25 ? 1 : 0)) % FOGO.n; fogo.el.style.backgroundPosition = `${(q / (FOGO.n - 1) * 100).toFixed(2)}% 0`; prox = now + 90 + Math.random() * 60; }
+    fogo.el.style.scale = `${(1 + Math.sin(now / 230) * .02).toFixed(3)} ${(1 + Math.sin(now / 310) * .025).toFixed(3)}`;
+    if (now > faisca) { faisca = now + 160; const f = div('', layer); const x0 = fogo.x + (Math.random() - .5) * Wf * .6, y0 = fogo.y - H * (.2 + Math.random() * .6);
+      Object.assign(f.style, { position: 'absolute', left: x0 + 'px', top: y0 + 'px', width: '7px', height: '7px', borderRadius: '50%', background: '#ffd27a', boxShadow: '0 0 8px #ffae3c', zIndex: 4401, pointerEvents: 'none', mixBlendMode: 'screen' });
+      f.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${(Math.random() - .5) * 60}px,-${120 + Math.random() * 120}px)`, opacity: 0 }], { duration: 1100, easing: 'ease-out' }).onfinish = () => f.remove(); }
+  });
+  CLEANUP.push(() => halo.remove()); SFX.play('anjo'); sparkle(col.x, col.y - 200, 10);
+  return fogo;
+}
+
 /* ---------- 3. O MAR SE ABRE (os carros do faraó chegam; Moisés levanta o cajado) ---------- */
 async function scenePraia(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 }; const BEIRA = 780; camMode = 0; // câmera parada: carro, povo e mar na mesma tela
-  const mar = marQueAbre(BEIRA - 20, WW + 40, 0);
+  const mar = marQueAbre(false, 0);
   makeMoises(655, 668); cajadoMoises(); walkMax = () => BEIRA - 90; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 315 + i * 80, 622 + (i % 2) * 26); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 315 + i * 80, 622 + (i % 2) * 26); p.onTap = povoDiz; return p; });
   let fase = 'intro', ergueu = 0, ocupado = false;
   davi.onTap = async () => {
     if (fase !== 'erguer' || ocupado) return moisesDiz();
@@ -204,7 +267,7 @@ async function scenePraia(tk) {
 async function sceneTravessia(tk) {
   sfxMoises(); ground = { top: 605, bottom: 680 };
   makeMoises(520, 650); cajadoMoises(); walkMax = () => WW - 230; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 380 - i * 90, 635 + (i % 2) * 28); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 380 - i * 90, 635 + (i % 2) * 28); p.onTap = povoDiz; return p; });
   const F = filaPovo(tk, povo); povo.forEach(p => F.fila.push(p));
   // peixinhos espiando dentro da parede de água
   let vistos = 0;
@@ -233,9 +296,9 @@ async function sceneTravessia(tk) {
 /* ---------- 5. DO OUTRO LADO (o mar fecha; Miriã e o povo cantam) ---------- */
 async function sceneOutroLado(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 }; const BEIRA = 900;
-  const mar = marQueAbre(-40, BEIRA + 20, 1);
+  const mar = marQueAbre(true, 1);
   makeMoises(BEIRA + 170, 655); cajadoMoises(); walkMax = () => WW - 200; davi.onTap = moisesDiz; davi.flip = -1;
-  const povo = POVO_M.map(([img, h], i) => { const p = gente(img, h, 1260 + i * 125, 630 + (i % 2) * 40); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 1260 + i * 125, 630 + (i % 2) * 40); p.onTap = povoDiz; return p; });
   let fase = 'intro', dancou = 0;
   davi.onTap = async () => {
     if (fase !== 'fechar') return moisesDiz();
@@ -246,13 +309,17 @@ async function sceneOutroLado(tk) {
     if (!alive(tk)) return; festa();
   };
   async function festa() {
-    const mi = gente('miria', 305, WW + 120, 640); await mi.flyTo(1160, 640, 1300, 30); if (!alive(tk)) return;
-    mi.onTap = it => { SFX.play('tamborim'); hop(it); };
+    // Miriã chega ANDANDO (folha de passos) e depois dança com o tamborim sem parar
+    const mi = comPasso('miria', 305, WW + 120, 640);
+    { const x0 = mi.x, t0 = performance.now(); let last = x0; while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 2200); mi.x = lerp(x0, 1160, k); andaPovo(mi, mi.x - last, performance.now(), k < 1); last = mi.x; mi.place(); if (k >= 1) break; await wait(16); } }
+    if (!alive(tk)) return; andaPovo(mi, 0, 0, false); await wait(300); if (!alive(tk)) return;
+    mi.onTap = it => { SFX.play('tamborim'); danca(it, tk, 1); };
+    (async () => { while (alive(tk) && mi.el.isConnected) { await danca(mi, tk, 1); await wait(250); } })();
     SFX.play('tamborim'); hop(mi); fala(mi, 'Cantem ao Senhor, porque ele é maravilhoso!');
     await narrate('Miriã, a irmã de Moisés, pegou o tamborim, e todo o povo cantou e dançou de alegria!');
     if (!alive(tk)) return; fase = 'dancar'; count('0/4');
     for (const p of povo) p.onTap = it => {
-      SFX.play('tamborim'); it.el.animate([{ translate: '0 0' }, { translate: '0 -40px' }, { translate: '0 0' }, { translate: '0 -24px' }, { translate: '0 0' }], { duration: 700 });
+      SFX.play('tamborim'); danca(it, tk, 2).then(() => { if (it.dancou && alive(tk)) (async () => { while (alive(tk) && it.el.isConnected) { await wait(400 + Math.random() * 600); await danca(it, tk, 1); } })(); }); // quem já dançou continua dançando na roda
       sparkle(it.x, it.y - it.h, 5); if (fase !== 'dancar' || it.dancou) return; it.dancou = true; dancou++; count(`${dancou}/4`);
       fala(it, ['Deus é forte!', 'Aleluia!', 'Obrigada, Senhor Deus!', 'Deus nos salvou!'][dancou - 1]);
       if (dancou === 4) fim();

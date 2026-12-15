@@ -213,7 +213,7 @@ const BG = (() => {
     return { far, mid, near };
   }
 
-  const MAKERS = { egito, deserto, praia, marmeio, outrolado, pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive, palacio, quarto, cova, covafora };
+  const MAKERS = { egito, deserto, praia, praia2: praia, marmeio, outrolado, outrolado2: outrolado, pasto, acampamento, riacho, vale, obra, diluvio, monte, tempestade, barriga, fundomar, porto, ninive, palacio, quarto, cova, covafora };
   const SPEED = { far: .2, mid: .55, near: 1 };
   // monta as 3 camadas dentro dos elementos dados; devolve as larguras
   // imgs: lista de imagens prontas (ex.: panoramas do Gemini) que viram o cenário inteiro, emendadas lado a lado

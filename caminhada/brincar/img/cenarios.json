@@ -152,5 +152,19 @@
    "w": 3600,
    "h": 716
   }
+ ],
+ "praia2": [
+  {
+   "src": "bg_praia2.webp",
+   "w": 1800,
+   "h": 716
+  }
+ ],
+ "outrolado2": [
+  {
+   "src": "bg_outrolado2.webp",
+   "w": 1800,
+   "h": 716
+  }
  ]
 }
