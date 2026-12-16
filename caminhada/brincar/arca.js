@@ -457,16 +457,19 @@ async function sceneArcoiris(tk) {
   await wait(500); if (!alive(tk)) return;
   pt.abre(); SFX.play('knock'); await wait(700); if (!alive(tk)) return;
   davi.el.style.opacity = '1'; await davi.walkTo(foot, AY + 6); if (!alive(tk)) return;
-  davi.walkTo(foot + 40, 655);
+  // PÉS NO CHÃO (16/12/2026, usuário: 'esse personagem está voando... todos precisam estar pisando no chão'): na frente do casco o chão
+  // fica ABAIXO da base da arca (AY); por isso ninguém para na frente dela: Noé e a família vão para o capim depois da ponta da arca (FORA)
+  const FORA = ark.x + ark.w / 2 + 150;
+  davi.walkTo(FORA, 668);
   // a família sai logo depois do Noé
-  FAMILIA.forEach((f, k) => setTimeout(async () => { if (!alive(tk)) return; const it = parente(k, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; void it.el.offsetWidth; it.el.style.opacity = '1'; all.push(it); it.going = true; await andaPessoa(it, foot, AY + 2, 500, tk); await andaPessoa(it, foot + 60 + k * 62, 640 + (k % 2) * 30, 900, tk); it.going = false; }, 300 + k * 330));
+  FAMILIA.forEach((f, k) => setTimeout(async () => { if (!alive(tk)) return; const it = parente(k, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; void it.el.offsetWidth; it.el.style.opacity = '1'; all.push(it); it.going = true; await andaPessoa(it, foot, AY + 2, 500, tk); await andaPessoa(it, FORA + 70 + k * 64, 652 + (k % 2) * 26, 1100, tk); it.going = false; }, 300 + k * 330));
   await wait(2600); if (!alive(tk)) return;
   const sai = narrate('A água secou, e a arca parou no alto de um monte. Deus disse: podem sair! E todos saíram felizes da arca.');
   let i = 0;
   for (const [a, b] of PARES) for (const img of [a, b]) {
     if (!alive(tk)) return;
     const it = bicho(img, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
-    const tx = 1180 + (i % 5) * 150 + Math.random() * 30, ty = 640 + (i % 3) * 26 + Math.random() * 10, n = i++;
+    const tx = FORA + 520 + (i % 5) * 80 + Math.random() * 20, ty = 640 + (i % 3) * 26 + Math.random() * 10, n = i++;
     it.going = true; somBicho(it);
     (async () => { await andaBicho(it, foot, AY + 2, 700, tk); await andaBicho(it, tx, ty, 900 + n * 60, tk); it.going = false; it.el.style.translate = ''; olha(it, Math.random() < .5 ? -1 : 1); })();
     await wait(520);
@@ -474,7 +477,7 @@ async function sceneArcoiris(tk) {
   await sai; if (!alive(tk)) return;
   // passeio livre dos animais enquanto pinta
   let nextW = performance.now() + 2000;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || !s.B || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), 1150, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
+  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || !s.B || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), FORA + 500, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
   for (const s of all) s.onDrop = it => { it.y = clamp(it.y, ground.top, 706); it.place(); };
   // arco-íris: 7 faixas desenhadas uma a cada toque no céu
   const RX = 1400, RY = 600, R0 = 560, BW = 34, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
