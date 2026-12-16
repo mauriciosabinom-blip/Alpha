@@ -196,7 +196,7 @@ function separar(pcm, destinos, textos, nome) {
 function separarLongas(pcm, destinos, textos) {
   const p = path.join(TMP, 'brincar_lote.pcm'), w = path.join(TMP, 'brincar_lote.wav'); fs.writeFileSync(p, pcm);
   execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]);
-  const precisa = destinos.length - 1, r = silencios(w).filter(x => x.d >= .9).sort((a, b) => b.d - a.d);
+  const precisa = destinos.length - 1, r = silencios(w).filter(x => x.d >= .5).sort((a, b) => b.d - a.d); // 16/12: era .9 (descartava muito lote bom); o teste de tamanho abaixo barra corte errado
   if (r.length < precisa) { console.log(`  só ${r.length} pausas longas, precisava de ${precisa}`); return false; }
   const total = +execFileSync(FP, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', w]).toString().trim();
   const pz = r.slice(0, precisa).sort((a, b) => a.ini - b.ini); // corta na BORDA das pausas (com folguinha), não no meio
@@ -222,17 +222,21 @@ for (let [quem, e] of Object.entries(ELENCO)) {
   const falta = itens.filter(([a]) => !fs.existsSync(a));
   const LOTE = +process.env.LOTE || 0;
   if (semCota) { } else if ((!SO.length || SO.includes(quem)) && falta.length && LOTE > 1) {
-    for (let k = 0; k < falta.length && !semCota; k += LOTE) {
-      const pedaco = falta.slice(k, k + LOTE), dests = pedaco.map(([a]) => a), textos = pedaco.map(([, t]) => t);
+    // LOTE ADAPTATIVO (16/12/2026, usuário: 'render o máximo possível por dia'): lote que não confere NÃO é jogado fora para o dia
+    // seguinte: é dividido ao meio e tentado de novo (6 → 3+3 → 1 por pedido). Cada pedido gasta cota, então só 1 tentativa por tamanho
+    // (a 2ª tentativa só vale para 1 fala, que não tem corte).
+    const fila = []; for (let k = 0; k < falta.length; k += LOTE) fila.push(falta.slice(k, k + LOTE));
+    while (fila.length && !semCota) {
+      const pedaco = fila.shift(), dests = pedaco.map(([a]) => a), textos = pedaco.map(([, t]) => t);
       let ok = false;
-      for (let tent = 0; tent < 2 && !ok; tent++) {
+      for (let tent = 0; tent < (pedaco.length === 1 ? 2 : 1) && !ok; tent++) {
         let pcm; try { pcm = await falar(e.estilo + (pedaco.length > 1 ? ' Leia cada fala abaixo separadamente. Entre uma fala e a próxima, faça uma pausa LONGA de uns três segundos em silêncio total; dentro da mesma fala, só pausas curtas.' : ''), e.voz, textos.join('\n\n')); }
         catch (err) { if (/cota do dia/.test(err.message)) { console.log('⏸ cota do dia acabou — o resto fica para amanhã'); semCota = true; break; } throw err; }
         if (pedaco.length === 1) { const p = path.join(TMP, 'brincar_uma.pcm'), w = path.join(TMP, 'brincar_uma.wav'); fs.writeFileSync(p, pcm); execFileSync(FF, ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', TAXA, '-ac', '1', '-i', p, w]); execFileSync(FF, ['-y', '-loglevel', 'error', '-i', w, '-af', TRIM, '-codec:a', 'libmp3lame', '-b:a', '64k', dests[0]]); ok = confereUma(dests[0], textos[0]); }
         else ok = separarLongas(pcm, dests, textos);
         if (!ok) await dorme(6000);
       }
-      if (ok) pedaco.forEach(([a, t]) => console.log('✓', path.basename(a), t)); else if (!semCota) console.log(`✗ ${quem}: lote de ${pedaco.length} descartado (fica para depois)`);
+      if (ok) pedaco.forEach(([a, t]) => console.log('✓', path.basename(a), t)); else if (!semCota && pedaco.length > 1) { const m = Math.ceil(pedaco.length / 2); fila.unshift(pedaco.slice(0, m), pedaco.slice(m)); console.log(`↘ ${quem}: lote de ${pedaco.length} não conferiu, dividido em ${m}+${pedaco.length - m}`); } else if (!semCota) console.log(`✗ ${quem}: ${path.basename(dests[0])} descartado (fica para depois)`);
       await dorme(4000);
     }
   } else if ((!SO.length || SO.includes(quem)) && falta.length && (process.env.UMA || (falta.length <= 4 && falta.length < itens.length))) { // poucas novas: uma por pedido, sem cortar
