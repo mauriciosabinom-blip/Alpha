@@ -105,12 +105,12 @@ const I18N = (() => {
     varre(document.body); if (document.title.startsWith('World Bible: ')) document.title = 'World Bible: ' + T(document.title.slice(13));
     document.documentElement.lang = LANGS[LANG];
   }
-  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=1`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
+  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=2`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
   async function set(l) { if (!LANGS[l]) return; LANG = l; localStorage.setItem('brincar.lang', l); if (l !== 'pt') await carrega(l); if (LANG !== l) return; refaz(); try { VOICE.setLang(l); } catch { } marca(); }
-  const marca = () => document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
+  const marca = () => document.querySelectorAll('#langs button, .langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
   function inicia() {
     obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATR });
-    document.querySelectorAll('#langs button').forEach(b => b.onclick = e => { e.stopPropagation(); try { SFX.play('pop'); } catch { } set(b.dataset.l); });
+    document.querySelectorAll('#langs button, .langs button').forEach(b => b.onclick = e => { e.stopPropagation(); try { SFX.play('pop'); } catch { } set(b.dataset.l); });
     marca(); if (LANG !== 'pt') carrega(LANG).then(refaz);
   }
   if (document.body) inicia(); else document.addEventListener('DOMContentLoaded', inicia);
@@ -266,7 +266,7 @@ function passoPessoa(it, now, on) { if (!on) { it.el.style.translate = ''; it.el
 const FOLHAS_ANDAR = { mariaburrog: { src: 'obj_mariaburro_andar2.webp', v: 2, n: 8, fw: 813, fh: 942, passo: 26 }, burro: { src: 'obj_burro_andar.webp', n: 8, fw: 270, fh: 302, passo: 26 }, maria: { src: 'obj_maria_andar.webp', v: 2, n: 6, fw: 438, fh: 1026, passo: 20 }, pastor1: { src: 'obj_pastor1_andar3.webp', n: 8, fw: 205, fh: 321, passo: 22 }, pastor2: { src: 'obj_pastor2_andar3.webp', n: 8, fw: 162, fh: 312, passo: 20 }, mago1: { src: 'obj_mago1_andar.webp', n: 8, fw: 198, fh: 330, passo: 20 }, mago3: { src: 'obj_mago3_andar.webp', n: 8, fw: 198, fh: 338, passo: 22 }, mago2b: { src: 'obj_mago2b_andar.webp', n: 8, fw: 188, fh: 341, passo: 20 }, esposanoe: { src: 'obj_esposanoe_andar.webp', n: 8, fw: 152, fh: 329, passo: 18 }, filho1: { src: 'obj_filho1_andar.webp', n: 8, fw: 168, fh: 338, passo: 22 }, filho2: { src: 'obj_filho2_andar.webp', n: 8, fw: 175, fh: 330, passo: 22 }, filho3: { src: 'obj_filho3_andar.webp', n: 8, fw: 172, fh: 334, passo: 22 }, nora1: { src: 'obj_nora1_andar.webp', n: 8, fw: 165, fh: 320, passo: 18 }, nora2: { src: 'obj_nora2_andar.webp', n: 8, fw: 165, fh: 321, passo: 18 }, nora3: { src: 'obj_nora3_andar.webp', n: 8, fw: 165, fh: 321, passo: 18 } };
 // ANIMAIS COM PASSOS DE VERDADE (11/12/2026): folhas de 6 quadros do Gemini, perfil virado p/ a DIREITA. O bicho fica SEMPRE na folha
 // (parado = quadro 0) para nunca trocar de desenho/tamanho no meio da cena.
-Object.assign(FOLHAS_ANDAR, { leao: { src: 'obj_leao_andar.webp', n: 6, fw: 382, fh: 295, passo: 26, bicho: true }, leoa: { src: 'obj_leoa_andar.webp', n: 6, fw: 360, fh: 257, passo: 24, bicho: true }, elefante: { src: 'obj_elefante_andar.webp', n: 6, fw: 396, fh: 288, passo: 30, bicho: true }, elefanta: { src: 'obj_elefanta_andar.webp', n: 6, fw: 281, fh: 210, passo: 26, bicho: true }, girafa: { src: 'obj_girafa_andar.webp', n: 6, fw: 310, fh: 449, passo: 30, bicho: true }, girafa2: { src: 'obj_girafa2_andar.webp', n: 6, fw: 281, fh: 413, passo: 30, bicho: true }, zebra: { src: 'obj_zebra_andar.webp', n: 6, fw: 267, fh: 334, passo: 26, bicho: true }, coelho: { src: 'obj_coelho_andar.webp', n: 6, fw: 292, fh: 255, passo: 24, bicho: true }, boi: { src: 'obj_boi_andar.webp', n: 6, fw: 252, fh: 181, passo: 22, bicho: true }, ovelha: { src: 'obj_ovelha_andar.webp', n: 6, fw: 314, fh: 280, passo: 18, bicho: true } });
+Object.assign(FOLHAS_ANDAR, { leao: { src: 'obj_leao_andar.webp', n: 6, fw: 382, fh: 295, passo: 26, bicho: true }, leoa: { src: 'obj_leoa_andar.webp', n: 6, fw: 360, fh: 257, passo: 24, bicho: true }, elefante: { src: 'obj_elefante_andar2.webp', n: 6, fw: 404, fh: 312, passo: 30, bicho: true }, elefanta: { src: 'obj_elefanta_andar2.webp', n: 6, fw: 416, fh: 278, passo: 26, bicho: true }, girafa: { src: 'obj_girafa_andar.webp', n: 6, fw: 310, fh: 449, passo: 30, bicho: true }, girafa2: { src: 'obj_girafa2_andar.webp', n: 6, fw: 281, fh: 413, passo: 30, bicho: true }, zebra: { src: 'obj_zebra_andar.webp', n: 6, fw: 267, fh: 334, passo: 26, bicho: true }, coelho: { src: 'obj_coelho_andar.webp', n: 6, fw: 292, fh: 255, passo: 24, bicho: true }, boi: { src: 'obj_boi_andar.webp', n: 6, fw: 252, fh: 181, passo: 22, bicho: true }, ovelha: { src: 'obj_ovelha_andar.webp', n: 6, fw: 314, fh: 280, passo: 18, bicho: true } });
 // põe o bicho na folha mantendo para onde ele olhava (olhaEsq = a figura olha para a esquerda)
 function bichoComPatas(it, nome, olhaEsq) { if (!FOLHAS_ANDAR[nome]) return it; usaFolha(it, nome); it.olhaEsq = !!olhaEsq; it.el.style.transform = olhaEsq ? 'scaleX(-1)' : ''; return it; }
 function usaFolha(it, nome) { // troca a imagem parada pela folha (quadro 0), mesma altura
@@ -1103,6 +1103,14 @@ async function sceneVale(tk) {
   addEventListener('resize', fitMapa); fitMapa();
   const abreMapa = () => { $('#end').hidden = true; mapa.hidden = false; fitMapa(); VOICE.say('Escolha uma história para brincar!'); };
   $('#tomap').onclick = abreMapa;
+  // AJUSTES (16/12/2026, usuário: 'botão de configuração na visão do mapa... principalmente a opção de mudar de idioma'):
+  // um pergaminho 📜 no canto do mapa abre o painel (idioma, voz ligada/mudo, tela cheia)
+  const aj = $('#ajustes'), marcaAj = () => { $('#ajsom').classList.toggle('on', !VOICE.mudo); $('#ajmudo').classList.toggle('on', VOICE.mudo); $('#ajtela').classList.toggle('on', !!document.fullscreenElement); };
+  $('#ajustesbt').onclick = e => { e.stopPropagation(); SFX.unlock(); SFX.play('pop'); aj.hidden = false; marcaAj(); };
+  $('#ajfecha').onclick = e => { e.stopPropagation(); SFX.play('pop'); aj.hidden = true; };
+  aj.onclick = e => { if (e.target === aj) aj.hidden = true; };
+  for (const [id, m] of [['#ajsom', false], ['#ajmudo', true]]) $(id).onclick = e => { e.stopPropagation(); VOICE.setMudo(m); mudoUI(); SFX.play('pop'); marcaAj(); };
+  $('#ajtela').onclick = e => { e.stopPropagation(); SFX.play('pop'); try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); } catch { } setTimeout(marcaAj, 300); };
   $('#sair').onclick = e => { e.stopPropagation(); SFX.play('pop'); clearScene(); $('#mtext').textContent = ''; speaking = ''; abreMapa(); }; // sai da história no meio e volta ao mapa
   $('#go').onclick = () => { SFX.unlock(); $('#start').hidden = true; try { document.documentElement.requestFullscreen?.().catch(() => { }); screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } abreMapa(); };
   $('#again').onclick = () => { $('#end').hidden = true; startStory(story); };
