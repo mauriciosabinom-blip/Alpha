@@ -396,12 +396,15 @@ async function sceneDiluvio(tk) {
     fase = 'nuvens'; count('');
     await narrate('Depois de muitos dias, Deus se lembrou de Noé e mandou um vento forte.'); if (!alive(tk)) return;
     const NV = sized('nuvem', 150); let restam = 4;
-    [[CX - 500, 385], [CX - 190, 335], [CX + 180, 350], [CX + 500, 395]].forEach(([x, y], i) => {
+    // NUVENS SEMPRE NA TELA (21/12/2026, usuário: 'no tablet as nuvens da direita e da esquerda estão muito fora da imagem'): espalhadas
+    // pela largura que a tela mostra de verdade (W muda com o aparelho), longe da borda onde já contariam como 'tiradas'
+    const BORDA = Math.min(190, W * .16), meio = Math.max(0, (WW - W) / 2) + Math.min(W, WW) / 2, passo = Math.min(345, Math.max(120, (Math.min(W, WW) - 2 * BORDA - NV.w * .55) / 3));
+    [[-1.5, 385], [-.5, 335], [.5, 350], [1.5, 395]].map(([k, y]) => [meio + k * passo, y]).forEach(([x, y], i) => {
       const n = new Item(IMG + 'obj_nuvem.webp', { x, y, ...NV, z: 2600 }); n.el.classList.add('glow', 'balanca'); n.el.style.animationDelay = (i * .4) + 's';
       n.onTap = it => { SFX.play('pop'); hop(it); };
       n.onDrop = async it => {
         if (it.gone) return; const sx = it.x - camX;
-        if (sx < 190 || sx > W - 190 || it.y < 230) {
+        if (sx < BORDA || sx > W - BORDA || it.y < 230) {
           it.gone = true; it.drag = false; it.el.classList.remove('glow'); SFX.play('whoosh');
           await it.flyTo(sx < W / 2 ? camX - 320 : camX + W + 320, 80, 700, 40); it.remove();
           restam--; count(`${4 - restam}/4`); chuva.style.opacity = (restam / 4).toFixed(2); rs.nivel(restam / 4);

@@ -60,6 +60,8 @@ function barcoAt(x, y, w = 700, z = -200) { // x = centro, y = linha d'água (ba
 function railY(b, x) { const f = clamp((x - (b.x - b.w / 2)) / b.w, BARCO.rail[0][0], BARCO.rail[BARCO.rail.length - 1][0]), R = BARCO.rail;
   let i = 0; while (i < R.length - 2 && f > R[i + 1][0]) i++; const k = (f - R[i][0]) / (R[i + 1][0] - R[i][0]); return b.y - b.h + b.h * lerp(R[i][1], R[i + 1][1], k); }
 const deckY = (b, x = b.x, fundo = 0) => railY(b, x) + fundo * b.w / 1148;
+// piso = tábuas do convés: a amurada sobe nas pontas, o piso sobe só a metade disso
+const pisoY = (b, x = b.x, fundo = 0) => (railY(b, x) + railY(b, b.x)) / 2 + fundo * b.w / 1148;
 // amurada da frente (cópia do barco por cima das pessoas, recortada do topo da amurada para baixo): cobre os pés
 const clipFrente = () => 'polygon(' + BARCO.rail.map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(', ') + ', 100% 70%, 100% 100%, 0 100%, 0 72%)';
 const deckX = (b, f) => b.x - b.w / 2 + b.w * (BARCO.x0 + (BARCO.x1 - BARCO.x0) * f);
@@ -71,14 +73,17 @@ async function scenePorto(tk) {
   sfxJonas(); ground = { top: 600, bottom: 655 }; // chão de pedra + cais de madeira (mais embaixo é mar)
   const SHIP = { x: 2190, y: 655 }, CAIS = 1660; // cais de madeira até ~CAIS; depois é mar
   const barco = barcoAt(SHIP.x, SHIP.y, 950, -150);
-  TICKERS.push(now => { barco.el.style.translate = `0 ${(Math.sin(now / 700) * 4).toFixed(1)}px`; });
+  // AMURADA DA FRENTE (21/12/2026, usuário: 'marinheiros meio que fora do barco'): cópia do barco recortada do topo da amurada para baixo,
+  // por cima de quem está no convés; os pés ficam FUNDO px atrás da amurada (dentro do barco), como na tempestade
+  const frente = barcoAt(SHIP.x, SHIP.y, 950, -60); frente.el.style.clipPath = clipFrente(); const FUNDO = -16, noDeck = x => pisoY(barco, x, FUNDO); // pés no MEIO das tábuas do convés (faixa de ~35 px entre a amurada de trás e a da frente): nem em cima da amurada, nem escondidos atrás dela
+  TICKERS.push(now => { for (const b of [barco, frente]) b.el.style.translate = `0 ${(Math.sin(now / 700) * 4).toFixed(1)}px`; });
   // NO BARCO (15/12/2026, usuário: 'o Jonas ficou atrás do outro homem'): o marinheiro fica no MEIO do convés (atrás de quem sobe),
   // a carga vai para a popa (direita) e o Jonas sobe por uma PRANCHA até a proa (esquerda), sempre na frente de todos
-  const mar1 = pessoa('marinheiro', 285, deckX(barco, .45), deckY(barco, deckX(barco, .45), -3), { z: 5 });
+  const mar1 = pessoa('marinheiro', 285, deckX(barco, .45), noDeck(deckX(barco, .45)), { z: 60 });
   const mar2 = pessoa('marinheiro2', 300, CAIS - 80, 640);
   // +3 MARINHEIROS (15/12/2026, usuário: 'precisamos pelo menos mais uns 3 marinheiros no barco em toda a história'): desenhos novos do
   // Gemini (brincar_imgtool raw/marinheiros3_calmos.png). Um no convés (vai junto com o barco) e dois no cais ajudando.
-  const mar3 = pessoa('marinheiro3', 285, deckX(barco, .27), deckY(barco, deckX(barco, .27), -3), { z: 4 });
+  const mar3 = pessoa('marinheiro3', 285, deckX(barco, .27), noDeck(deckX(barco, .27)), { z: 58 });
   const mar4 = pessoa('marinheiro4', 292, CAIS - 250, 628), mar5 = pessoa('marinheiro5', 255, 990, 648);
   for (const m of [mar1, mar2, mar3, mar4, mar5]) m.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, ['Ôô, marujo!', 'Vamos zarpar!', 'Carga no barco!'][Math.floor(Math.random() * 3)]); };
   makeJonas(300, 650);
@@ -86,7 +91,7 @@ async function scenePorto(tk) {
   davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Jonas!', 'Eu não quero ir para Nínive!', 'Vou para bem longe!'][Math.floor(Math.random() * 3)]); };
   // carga: arrastar até o barco
   const CARGA = [['caixa', 80, 1150, 650], ['jarro', 95, 1260, 615], ['saco', 75, 1370, 655], ['caixa', 80, 1480, 625]];
-  let carregadas = 0, fase = 'carga'; const noBarco = [];
+  let carregadas = 0, vagaC = 0, fase = 'carga'; const noBarco = [];
   CARGA.forEach(([img, h, x, y], i) => {
     const c = solido(new Item(IMG + 'obj_' + img + '.webp', { x, y, ...sized(img, h) })); c.el.classList.add('glow'); // no cais: o Jonas passa em volta, não por cima
     c.onTap = it => { SFX.play('pop'); hop(it); };
@@ -94,7 +99,7 @@ async function scenePorto(tk) {
       if (it.got) return;
       if (pt.x > CAIS - 60) {
         it.got = true; it.drag = false; it.el.classList.remove('glow');
-        const cx = deckX(barco, .62 + carregadas * .1); await it.flyTo(cx, deckY(barco, cx, -3), 500, 90); it.z = -5; // carga EM CIMA do convés, na popa, uma ao lado da outra it.place(); noBarco.push([it, it.x - barco.x]);
+        const cx = deckX(barco, .62 + (vagaC++) * .1); await it.flyTo(cx, noDeck(cx), 500, 90); it.z = 50; it.place(); noBarco.push([it, it.x - barco.x]); // carga no convés, na popa, uma ao lado da outra, e vai junto com o barco
         SFX.play('knock'); carregadas++; count(`${carregadas}/4`); hop(mar1); hop(mar3);
         bubbleAt(mar1, ['Obrigado!', 'Mais uma!', 'Isso!', 'Pronto!'][carregadas - 1]);
         if (carregadas === 4 && alive(tk)) embarcar();
@@ -119,12 +124,12 @@ async function scenePorto(tk) {
     const vaiAte = (x, y) => new Promise(res => { davi.walk = { x, y, res }; });
     await vaiAte(PR.x0 + 10, PR.y0 - 4); if (!alive(tk)) return; // pé da prancha
     await vaiAte(PR.x1, PR.y1); if (!alive(tk)) return; // sobe a prancha
-    await vaiAte(deckX(barco, .11), deckY(barco, deckX(barco, .11), -3)); if (!alive(tk)) return; // anda até a proa
+    await vaiAte(deckX(barco, .11), noDeck(deckX(barco, .11))); if (!alive(tk)) return; // anda até a proa
     davi.walkSprite && davi.walkSprite(false); davi.flip = -1; SFX.play('drop'); walkMax = () => davi.x; davi.zAdd = Math.max(z0 || 0, 40);
     some(prancha, 300); hop(mar1); bubbleAt(mar1, 'Vamos zarpar!'); VOICE.line('Vamos zarpar!');
     await VOICE.lineWait('Vamos zarpar!'); if (!alive(tk)) return; davi.say('Vou para bem longe!', 1500); await VOICE.lineWait('Vou para bem longe!'); if (!alive(tk)) return; SFX.play('buzina'); await wait(600); if (!alive(tk)) return;
     camLook(SHIP.x); const x0 = barco.x, t0 = performance.now(), dx = davi.x - barco.x, dm = mar1.x - barco.x, d3 = mar3.x - barco.x;
-    const anda = now => { const k = Math.min(1, (now - t0) / 4500); barco.x = x0 + k * k * 900; barco.place(); davi.x = barco.x + dx; mar1.x = barco.x + dm; mar1.place(); for (const [c, d] of noBarco) { c.x = barco.x + d; c.place(); } mar3.x = barco.x + d3; mar3.place(); };
+    const anda = now => { const k = Math.min(1, (now - t0) / 4500); barco.x = frente.x = x0 + k * k * 900; barco.place(); frente.place(); davi.x = barco.x + dx; mar1.x = barco.x + dm; mar1.place(); for (const [c, d] of noBarco) { c.x = barco.x + d; c.place(); } mar3.x = barco.x + d3; mar3.place(); };
     TICKERS.push(anda);
     await mission('Jonas fugiu num barco para bem longe de Nínive. Mas ninguém consegue se esconder de Deus!');
     if (alive(tk)) showNext(() => goScene(1));
@@ -144,26 +149,26 @@ async function sceneTempestade(tk) {
   const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
   const rs = chuvaSom(), ts = tempestadeSom(); CLEANUP.push(() => { rs.stop(); ts.stop(); });
   const frente = barcoAt(CX, NY, 1100, 220); frente.el.style.clipPath = clipFrente(); // amurada da frente: cobre as pernas
-  const FUNDO = 12, FUNDOC = 10; // quanto os pés/carga ficam atrás da amurada (px da imagem) // pés no meio do convés (não na amurada de trás)
+  const FUNDO = -16, FUNDOC = -12; // (21/12/2026, usuário: 'flutuando e pernas cortadas') pés em cima das tábuas, no meio do convés, à vista; // quanto os pés/carga ficam atrás da amurada (px da imagem) // pés no meio do convés (não na amurada de trás)
   // JONAS NO CONVÉS (15/12/2026, usuário: 'braços em posição não convencional, não natural e cortados'): desenho inteiro do Gemini
   // (mãos juntas no peito, com medo: obj_jonas_medo). O boneco articulado só aparece quando ele voa para o mar.
   // o convés do meio é curto (x .28-.72 do barco): a proa e a popa são mais altas (PROA/POPA = quanto sobem). Jonas fica na POPA
   // (direita), de onde é jogado ao mar; bx(f) = x pela largura INTEIRA do barco.
-  const PROA = 0, POPA = 0, pe = (x, fu = FUNDO) => deckY(barco, x, fu); // convés reto: ninguém mais em cima da proa/popa
-  const jonas = new Puppet('jonas', { x: deckX(barco, .95), y: pe(deckX(barco, .95)), h: 170, z: 250 }); jonas.flip = -1; jonas.el.style.opacity = '0'; jonas.el.style.pointerEvents = 'none';
-  const jonasD = pessoa('jonas_medo', 172, deckX(barco, .95), pe(deckX(barco, .95)), { z: 251 }); jonasD.lift = 0;
+  const PROA = 0, POPA = 0, pe = (x, fu = FUNDO) => pisoY(barco, x, fu); // convés reto: ninguém mais em cima da proa/popa
+  const jonas = new Puppet('jonas', { x: deckX(barco, .9), y: pe(deckX(barco, .9)), h: 170, z: 250 }); jonas.flip = -1; jonas.el.style.opacity = '0'; jonas.el.style.pointerEvents = 'none';
+  const jonasD = pessoa('jonas_medo', 172, deckX(barco, .9), pe(deckX(barco, .9)), { z: 251 }); jonasD.lift = 0;
   jonasD.onTap = it => { SFX.play('pop'); hop(it); };
   jonas.parts.head.style.backgroundImage = `url(${IMG}jonas_head_medo.webp?v=1)`; jonas.noIdle = true; // rosto com medo só existe nas peças // na tempestade todo mundo está com medo
   // TRIPULAÇÃO: o ruivo e o velho (os do porto) + 3 marinheiros novos, todos com medo; cada um com seu lugar (f) no convés
   const gente = (img, h, x, lift, z = 250) => { const m = pessoa(img, h, x, pe(x), { z }); m.lift = 0; return m; };
-  const mari = gente('marinheiro_medo', 172, deckX(barco, .09), 0);
-  const velho = gente('marinheiro2_medo', 176, deckX(barco, .81), 0);
-  const novos = [gente('marinheiro5_medo', 150, deckX(barco, .27), 0, 249), gente('marinheiro3_medo', 172, deckX(barco, .45), 0, 249), gente('marinheiro4_medo', 176, deckX(barco, .63), 0, 249)];
+  const mari = gente('marinheiro_medo', 172, deckX(barco, .03), 0);
+  const velho = gente('marinheiro2_medo', 176, deckX(barco, .75), 0);
+  const novos = [gente('marinheiro5_medo', 150, deckX(barco, .21), 0, 249), gente('marinheiro3_medo', 172, deckX(barco, .39), 0, 249), gente('marinheiro4_medo', 176, deckX(barco, .57), 0, 249)];
   const tripul = [mari, velho, ...novos, jonasD];
   for (const m of [mari, velho, ...novos]) m.onTap = it => { SFX.play('pop'); hop(it); bubbleAt(it, sorteia(['Socorro!', 'Que tempestade!', 'Segura firme!'])); };
   let ang = 0, bob = 0, forca = 1, raio = performance.now() + 2000, raios = true;
   // carga no convés: balança junto com o barco
-  const CARGA = [['caixa', 62, .0], ['jarro', 74, .18], ['saco', 58, .36], ['caixa', 62, .54], ['jarro', 74, .72]]; // entre as pessoas, nunca atrás delas // nenhuma atrás das pessoas (o saco ficava preso atrás do marinheiro)
+  const CARGA = [['caixa', 62, .12], ['jarro', 74, .3], ['saco', 58, .48], ['caixa', 62, .66], ['jarro', 74, .83]]; // entre as pessoas, nunca atrás delas // nenhuma atrás das pessoas (o saco ficava preso atrás do marinheiro)
   const cargas = CARGA.map(([img, h, f]) => { const c = new Item(IMG + 'obj_' + img + '.webp', { x: deckX(barco, f), y: pe(deckX(barco, f), FUNDOC), ...sized(img, h), z: 320 }); c.f = f; c.el.classList.add('glow'); return c; });
   TICKERS.push(now => {
     const t = now / 1000; bob = Math.sin(t * 1.7) * 14 * forca; ang = Math.sin(t * 1.2) * 4.5 * forca;
