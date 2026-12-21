@@ -131,6 +131,8 @@
 .mh-obj.toc { animation: mhtoc .32s; transform-origin: 50% 100%; }
 @keyframes mhtoc { 30% { scale: 1.04 .95; } 65% { scale: .98 1.03; } }
 .mh-edita .mh-obj[data-t=movel] { outline: 3px dashed #fff9; outline-offset: -4px; border-radius: 14px; }
+/* modo móveis: as pessoas ficam paradas e clarinhas, sem receber toque (dá para pegar o móvel atrás delas) */
+.mh-edita .mh-obj:not([data-t=movel]) { pointer-events: none; opacity: .45; } .mh-edita .mh-obj.sel::after { display: none; } .mh-edita .mh-ladobt[data-a=mudar] { display: none; }
 .mh-editbar { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 40; display: none; gap: 10px; align-items: center; background: #fff; border-radius: 999px; padding: 6px 8px 6px 16px; font: 700 clamp(12px, 2.2vw, 16px) system-ui; color: #a0521c; box-shadow: 0 4px 14px #0003; white-space: nowrap; }
 .mh-edita .mh-editbar { display: flex; } .mh-edita .mh-dica { display: none; }
 .mh-editbar button { border: 0; border-radius: 999px; background: #3fbf6a; color: #fff; font: 800 1em system-ui; padding: .45em 1em; }
@@ -207,6 +209,16 @@
 #mh-cr .cr-sub { grid-column: 1 / -1; font-weight: 900; font-size: 13px; margin-top: 2px; }
 #mh-cr .cr-pronto { position: absolute; right: 22px; bottom: 18px; z-index: 3; border: 3px solid #fff; border-radius: 999px; background: linear-gradient(#7fe07a, #36b04a); color: #fff; font-weight: 900; font-size: clamp(16px, 2.4vw, 22px); padding: .35em 1.1em; box-shadow: 0 5px 0 #1e7a2e, 0 8px 14px #0003; text-shadow: 0 2px 0 #1e7a2e; animation: crpulsa 1.8s ease-in-out infinite; }
 @keyframes crpulsa { 50% { transform: scale(1.05); } }
+#mh-cr .cr-papel { position: relative; } #mh-cr .cr-papel i { position: absolute; right: -2px; top: -3px; font-size: 13px; font-style: normal; }
+#mh-cr .cr-pessoas { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 150px)); justify-content: center; align-content: start; gap: 14px; padding: 10px 16px 24px; }
+#mh-cr.cr-quem .cr-placa { left: 50%; }
+#mh-cr .cr-pessoa { position: relative; height: 212px; border: 4px solid #fff; border-radius: 24px; background: #ffffffd9; box-shadow: 0 5px 0 #0002; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 8px 6px; color: #4a2a12; overflow: hidden; }
+#mh-cr .cr-pessoa .fig { flex: 1; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; } #mh-cr .cr-pessoa .fig img { max-width: 100px; max-height: 110px; }
+#mh-cr .cr-pessoa b { font-size: 16px; padding-top: 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mh-cr .cr-pessoa .lapis { position: absolute; right: 7px; top: 6px; font-size: 21px; background: #ffd35c; border-radius: 50%; width: 36px; height: 36px; line-height: 36px; }
+#mh-cr .cr-pessoa.novo { background: #ffe9a0; border-color: #ffb300; } #mh-cr .cr-pessoa.novo .em { font-size: 54px; flex: 1; display: flex; align-items: center; }
+.mh-ladobt[hidden] { display: none; } .mh-ladobt[data-a=mudar] { background: #e6fff0; }
+.mh-lapis { position: absolute; right: 0; top: 0; width: 32px; height: 32px; line-height: 32px; font-size: 16px; background: #ffd35c; border-radius: 0 10px 0 14px; }
 @media (max-height: 430px) { #mh-cr .cr-op.cr-corpo { height: 128px; } #mh-cr .cr-papeis { top: 54px; } #mh-cr .cr-esq { top: 104px; } #mh-cr .cr-papel { width: 48px; } #mh-cr .cr-papel canvas { width: 34px; height: 34px; } #mh-cr .cr-cat { width: 52px; height: 52px; } #mh-cr .cr-cats { width: 58px; } #mh-cr .cr-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } #mh-cr .cr-op { height: 84px; } #mh-cr .cr-redondo { width: 42px; height: 42px; font-size: 20px; } #mh-cr .cr-acoes { padding: 4px 0 5px; } }
 /* mapas inteiros: as sobras das laterais mostram o próprio mapa ampliado e desfocado */
 #mapa::before, .mh-mapa::before { content: ''; position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(16px) brightness(.92) saturate(1.1); pointer-events: none; }
@@ -270,23 +282,37 @@
     const topo = el('div', 'mh-topo', tela);
     const volta = el('button', 'mh-bt', topo); volta.textContent = '⬅ Histórias da Bíblia'; volta.onclick = () => { som('pop'); giraPara(false); };
     el('div', 'mh-tit', tela).textContent = '🌎 Meu Mundo';
-    const criar = el('button', 'mh-bt ama mh-criar', tela); criar.textContent = '✏️ Criar personagem'; criar.onclick = async () => { som('pop'); await carrega(); criador(null, () => mostraMeuMundo(false)); };
+    const criar = el('button', 'mh-bt ama mh-criar', tela); criar.textContent = D.familia.length ? '✏️ Criar ou mudar personagem' : '✏️ Criar personagem'; criar.onclick = async () => { som('pop'); await carrega(); escolheQuem(() => mostraMeuMundo(false)); };
   }
 
   // ---------- 2. CRIADOR DE PERSONAGEM — tela própria (v4: espelho + guarda-roupa, só o personagem) ----------
   const CATS = [['corpo', 'Corpo'], ['pele', 'Pele'], ['rosto', 'Rosto'],
     ['cabelo', 'Cabelo'], ['barba', 'Barba'], ['blusa', 'Blusa'], ['baixo', 'Calça/Saia'], ['sapato', 'Sapatos']];
   const ICONE_EM = { corpo: '🧍', pele: '🎨' };
-  function criador(editar, fim, papelIni) {
+  // Quem a criança quer arrumar? Mostra a família que já existe (mudar) e o "Novo personagem". Sem família, vai direto criar.
+  function escolheQuem(fim, papel) { // papel = só os que já existem com esse papel (tocou em "Papai" e já tem papai)
+    const lista = D.familia.filter(p => !papel || p.papel === papel); if (!lista.length) return criador(null, fim, papel);
+    document.getElementById('mh-cr')?.remove(); const ov = el('div', 'cr-quem', document.body); ov.id = 'mh-cr'; let foi = false;
+    const volta = el('button', 'madeira cr-volta', ov); volta.textContent = '⬅'; volta.onclick = () => { som('pop'); if (papel) return escolheQuem(fim); ov.remove(); fim && fim(); };
+    el('div', 'madeira cr-placa', ov).textContent = 'QUEM VOCÊ QUER MUDAR?';
+    const g = el('div', 'cr-pessoas', ov), abre = fn => { if (foi) return; foi = true; som('pop'); fn(); };
+    const novo = el('button', 'cr-pessoa novo', g); el('span', 'em', novo).textContent = '➕'; el('b', '', novo).textContent = papel ? 'Fazer outro' : 'Criar novo'; novo.onclick = () => abre(() => criador(null, fim, papel));
+    for (const p of lista) { const b = el('button', 'cr-pessoa', g), m = el('div', 'fig', b);
+      if (p.papel === 'bicho') { const im = el('img', '', m); im.src = IMGM + 'obj_mh_' + p.look + '.webp?v=2'; } else boneco(m, cfgDe(p), 158 * Math.min(1, (BONECO.altura(p.cfg) + 30) / 290), false);
+      el('b', '', b).textContent = p.nome || 'Amigo'; el('span', 'lapis', b).textContent = p.papel === 'bicho' ? '✏️' : '👕'; b.onclick = () => abre(() => criador(p, fim)); }
+    fala(papel ? 'Já tem um! Quer mudar ou fazer outro?' : 'Quem você quer mudar?');
+  }
+  // editar = personagem que já existe (muda ele mesmo, não cria outro); aoSalvar(p) = quem não é da família (amigo do lugar)
+  function criador(editar, fim, papelIni, aoSalvar) {
     document.getElementById('mh-cr')?.remove();
     const O = BONECO.OPC;
     const ov = el('div', '', document.body); ov.id = 'mh-cr';
     let atual = editar ? JSON.parse(JSON.stringify(editar)) : { id: null, papel: papelIni || 'eu', nome: '', cfg: BONECO.aleatorio(papelIni || 'eu') };
     if (atual.papel !== 'bicho') atual.cfg = BONECO.normaliza(atual.cfg || BONECO.aleatorio(atual.papel));
-    let cat = 'corpo', ctrlPrev = null, andando = false, virado = 1;
+    let cat = editar ? 'blusa' : 'corpo', ctrlPrev = null, andando = false, virado = 1;
     const sai = () => { som('pop'); ov.remove(); fim && fim(); };
     const volta = el('button', 'madeira cr-volta', ov); volta.textContent = '⬅'; volta.onclick = sai;
-    el('div', 'madeira cr-placa', ov).textContent = 'CRIAR PERSONAGEM';
+    const placa = el('div', 'madeira cr-placa', ov);
     const pap = el('div', 'cr-papeis', ov);
     // ---- espelho com o personagem ----
     const esq = el('div', 'cr-esq', ov);
@@ -302,13 +328,13 @@
     sort.onclick = () => { som('pop'); if (atual.papel === 'bicho') atual.look = sorte(BICHOS); else atual.cfg = BONECO.aleatorio(atual.papel); desenha(); gaveta(); };
     // ---- guarda-roupa ----
     const gu = el('div', 'madeira cr-guarda', ov), cats = el('div', 'cr-cats', gu), gav = el('div', 'cr-gaveta', gu);
-    const pronto = el('button', 'cr-pronto', ov); pronto.textContent = '✔ Pronto!';
+    const pronto = el('button', 'cr-pronto', ov); 
     pronto.onclick = () => {
       atual.nome = (nome.value.trim() || NOMEPAPEL[atual.papel] || 'Amigo').slice(0, 16);
-      if (atual.id) { const i = D.familia.findIndex(p => p.id === atual.id); if (i >= 0) D.familia[i] = atual; else D.familia.push(atual); }
+      if (aoSalvar) aoSalvar(atual); else if (atual.id) { const i = D.familia.findIndex(p => p.id === atual.id); if (i >= 0) D.familia[i] = atual; else D.familia.push(atual); }
       else { atual.id = 'p' + (uid++); D.familia.push(atual); }
       salva(); som('win'); const r = bon.getBoundingClientRect(); brilho(r.left + r.width / 2, r.top + 40, ov, 10);
-      fala(atual.nome + (editar ? ' ficou lindo!' : ' entrou na família!'));
+      fala(atual.nome + (editar ? ' está de cara nova!' : ' entrou na família!')); pronto.disabled = true;
       setTimeout(sai, 900);
     };
     function desenha() {
@@ -320,17 +346,21 @@
     }
     // ---- quem é (papéis) + família salva para editar ----
     function papeis() {
-      pap.innerHTML = '';
+      pap.innerHTML = ''; placa.textContent = editar ? 'MUDAR ' + (atual.nome || 'PERSONAGEM').toUpperCase() : 'CRIAR PERSONAGEM'; pronto.textContent = editar ? '✔ Salvar' : '✔ Pronto!';
+      if (aoSalvar) { pap.style.display = 'none'; return; }
+      if (D.familia.length) salvos();
       for (const [k, n, ic] of PAPEIS) { const b = el('button', 'cr-papel' + (!atual.id && atual.papel === k ? ' on' : ''), pap);
         if (k === 'bicho') el('span', 'em', b).textContent = ic; else { const cv = BONECO.peca('rosto', null, BONECO.padrao(k)); if (cv) b.appendChild(cv); else el('span', 'em', b).textContent = ic; }
         el('span', '', b).textContent = n;
-        b.onclick = () => { som('pop'); atual = { id: null, papel: k, nome: '', cfg: k === 'bicho' ? null : BONECO.aleatorio(k) }; if (k === 'bicho') atual.look = BICHOS[0]; editar = null; nome.value = ''; tudo(); fala(n + '!'); }; }
-      if (D.familia.length) el('div', 'cr-sep', pap);
+        b.onclick = () => { som('pop'); if (k !== 'bicho' && D.familia.some(p => p.papel === k)) return escolheQuem(fim, k); atual = { id: null, papel: k, nome: '', cfg: k === 'bicho' ? null : BONECO.aleatorio(k) }; if (k === 'bicho') atual.look = BICHOS[0]; editar = null; cat = 'corpo'; nome.value = ''; tudo(); fala(n + '!'); }; }
+    }
+    function salvos() { // quem já existe vem primeiro, com o lápis
       for (const p of D.familia) { const b = el('button', 'cr-papel salvo' + (atual.id === p.id ? ' on' : ''), pap);
         if (p.papel === 'bicho') { const im = el('img', '', b); im.src = IMGM + 'obj_mh_' + p.look + '.webp?v=2'; im.style.cssText = 'width:40px;height:40px;object-fit:contain'; }
         else { const cv = BONECO.peca('rosto', null, cfgDe(p)); if (cv) b.appendChild(cv); }
-        el('span', '', b).textContent = (p.nome || '').slice(0, 7);
-        b.onclick = () => { som('pop'); atual = JSON.parse(JSON.stringify(p)); if (atual.cfg) atual.cfg = BONECO.normaliza(atual.cfg); editar = p; nome.value = atual.nome; tudo(); }; }
+        el('span', '', b).textContent = (p.nome || '').slice(0, 7); el('i', '', b).textContent = '✏️';
+        b.onclick = () => { som('pop'); atual = JSON.parse(JSON.stringify(p)); if (atual.cfg) atual.cfg = BONECO.normaliza(atual.cfg); editar = p; cat = 'blusa'; nome.value = atual.nome; tudo(); }; }
+      el('div', 'cr-sep', pap);
     }
     // ---- categorias (ícones desenhados com as próprias peças) ----
     function categorias() {
@@ -375,7 +405,7 @@
     function tudo() { papeis(); categorias(); gaveta(); desenha(); }
     papeis(); categorias(); gaveta(); requestAnimationFrame(desenha);
     addEventListener('resize', function rz() { if (!ov.isConnected) return removeEventListener('resize', rz); desenha(); });
-    if (!editar) fala('Vamos criar um personagem! Escolha quem é, e monte do seu jeito.');
+    fala(editar ? 'O que você quer mudar?' : 'Vamos criar um personagem! Escolha quem é, e monte do seu jeito.');
   }
   // ---------- 3. um lugar (casa / escola / quadra) ----------
   async function abreLugar(k) {
@@ -396,6 +426,16 @@
       if (o.nome) { o.nomeEl = el('div', 'mh-nome', o.el); o.nomeEl.textContent = o.nome; }
       objs.push(o); poe(o); arrasta(o); return o;
     }
+    // ---- mudar a roupa/altura/rosto de quem já está aqui, sem sair do lugar ----
+    function refaz(o, d) { Object.assign(o, d); o.el.innerHTML = ''; if (o.tipo === 'gente') { o.h = BONECO.altura(o.cfg) * 1.04; o.ar = BONECO.proporcao(o.cfg); o.b = BONECO.monta(o.el, o.cfg); } else { const z = SIZE[o.look] || [1, 1]; o.h = ALTBICHO[o.look] || 90; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${o.look}.webp?v=2)`; }
+      o.nomeEl = el('div', 'mh-nome', o.el); o.nomeEl.textContent = o.nome || ''; if (o.em && !(o.vg < vagas(o.em).length && acomoda(o))) desce(o); if (!o.em && !o.tw) [o.x, o.y] = pertoLivre(o, o.x, o.y); poe(o); }
+    function atualiza() { // volta do criador: quem mudou aparece mudado, quem é novo entra na cena
+      for (const p of D.familia) { const o = objs.find(q => q.pid === p.id); if (o) { if (JSON.stringify([p.cfg, p.nome, p.look]) !== o.era) refaz(o, pessoa(p)); } else { const n = cria({ ...pessoa(p), x: centro(), y: L.chao[0] + 50 }); [n.x, n.y] = pertoLivre(n, n.x, n.y); poe(n); escolhe(n); } }
+      guarda(); fechaPainel(); if (sel) fala2(sel); }
+    function para(o) { o.alvo = null; o.rota = null; o.quer = null; o.vaiSentar = null; if (o.b && !o.em) o.b.modo('parado'); }
+    function abreCriador(p) { modoMoveis(false); guarda(); for (const o of objs) if (o.pid) { const f = D.familia.find(q => q.id === o.pid); o.era = f && JSON.stringify([f.cfg, f.nome, f.look]); } p ? criador(p, atualiza) : escolheQuem(atualiza); }
+    function mudaSel() { const o = sel; if (!o || o.tipo !== 'gente' && o.tipo !== 'bicho') return; para(o); const p = D.familia.find(q => q.id === o.pid); if (p) return abreCriador(p);
+      modoMoveis(false); criador({ id: null, papel: o.tipo === 'bicho' ? 'bicho' : 'amigo', nome: o.nome, cfg: o.cfg, look: o.look }, () => { guarda(); fala2(o); }, null, a => refaz(o, { cfg: a.cfg, look: a.look, nome: a.nome })); }
     // ---- posição do móvel (giro = qual desenho) ----
     const vis = o => o.cat.pos[(o.giro || 0) % o.cat.pos.length];
     function mostraMovel(o) { const p = vis(o), z = SIZE[p.v.img] || [1, 1]; o.h = p.v.h; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${p.v.img}.webp?v=2)`; }
@@ -488,7 +528,7 @@
       x: Math.round(o.x), y: Math.round(o.y), giro: o.giro || 0, flip: o.flip ? 1 : 0, em: o.em ? o.em.mid : undefined, vg: o.em ? o.vg || 0 : undefined })); salva(); };
     // ---- escolhido (anda quando toca no chão) ----
     let sel = null, edita = false;
-    const escolhe = o => { if (sel) sel.el.classList.remove('sel'); sel = o; if (o) o.el.classList.add('sel'); };
+    const escolhe = o => { if (sel) sel.el.classList.remove('sel'); sel = o; if (o) o.el.classList.add('sel'); const b = ladoBar.querySelector('[data-a=mudar]'); if (b) b.hidden = !o || o.tipo !== 'gente' && o.tipo !== 'bicho'; };
     const fala2 = o => { if (!o.nomeEl) return; o.el.classList.add('fala'); clearTimeout(o.tf); o.tf = setTimeout(() => o.el.classList.remove('fala'), 1600); };
     const toque = o => {
       if (o.tipo === 'gente' || o.tipo === 'bicho') { escolhe(o); fala2(o); fala(o.tipo === 'bicho' ? SOMBICHO[o.look] : sorte(['Oi! Eu sou ' + o.nome + '!', o.nome + '!', 'Vamos brincar!', 'Eu te amo!', 'Para onde eu vou?'])); som('pop'); }
@@ -522,7 +562,8 @@
       if (o.b) { o.b.modo('anda'); if (Math.abs(ax - o.x) > 2) o.b.dir(ax >= o.x ? 1 : -1); } else o.flip = ax > o.x;
     }
     mundo.addEventListener('click', e => {
-      if (e.target !== mundo) return; const r = mundo.getBoundingClientRect(); const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+      if (e.target !== mundo || edita) return; // no modo móveis o chão não chama ninguém
+      const r = mundo.getBoundingClientRect(); const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
       if (!sel) { const f = objs.find(o => o.tipo === 'gente'); if (f) escolhe(f); }
       if (sel && (sel.tipo === 'gente' || sel.tipo === 'bicho')) { vaiPara(sel, x, Math.max(y, L.chao[0])); som('pop'); }
     });
@@ -685,24 +726,25 @@
     let abaOn = null;
     // MODO MÓVEIS (como o modo de decorar do Avatar World): só nele os móveis se mexem, giram ou vão para o lixo
     const editBar = el('div', 'mh-editbar', tela); editBar.innerHTML = '<span>🛋️ Arraste para mudar de lugar • toque para virar</span>'; const okB = el('button', '', editBar); okB.textContent = '✔ Pronto';
-    const modoMoveis = on => { edita = on; tela.classList.toggle('mh-edita', on); const bt = ladoBar.querySelector('[data-a=moveis]'); if (bt) bt.classList.toggle('on', on); if (!on) guarda(); };
+    const modoMoveis = on => { if (on && !edita) for (const o of objs) if ((o.tipo === 'gente' || o.tipo === 'bicho') && !o.tw) para(o); edita = on; tela.classList.toggle('mh-edita', on); const bt = ladoBar.querySelector('[data-a=moveis]'); if (bt) bt.classList.toggle('on', on); if (!on) guarda(); };
     okB.onclick = e => { e.stopPropagation(); som('pop'); modoMoveis(false); fechaPainel(); fala('Pronto! Os móveis ficaram no lugar.'); };
     let desfaz = null;
     const centro = () => (cena.scrollLeft + innerWidth / 2) / s;
     const fechaPainel = () => { abaOn = null; painel.classList.remove('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === 'moveis' && edita)); };
     function abreAba(a) {
       if (a === 'bola') { const b = objs.find(o => o.tipo === 'bola'); if (b) { b.x = centro(); b.y = L.chao[0] + 40; b.vx = b.vy = 0; poe(b); } fechaPainel(); return; }
+      if (a !== 'moveis' && edita) modoMoveis(false);
       if (a === 'moveis' && !edita) { modoMoveis(true); fala('Arraste os móveis para arrumar a casa. Toque para virar!'); }
       if (abaOn === a) { fechaPainel(); return; }
       abaOn = a; painel.innerHTML = ''; painel.classList.add('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === a));
       el('h3', '', painel).textContent = NOMEABA[a][1];
-      if (a === 'familia') { const cr = el('button', 'grande', painel); cr.textContent = '✏️ Criar personagem'; cr.onclick = () => { som('pop'); guarda(); criador(null, () => abreLugar(k)); }; }
+      if (a === 'familia') { const cr = el('button', 'grande', painel); cr.textContent = D.familia.length ? '✏️ Criar ou mudar' : '✏️ Criar personagem'; cr.onclick = () => { som('pop'); abreCriador(); }; }
       const lista = el('div', 'lista', painel);
       const item = (rot, fn) => { const it = el('button', 'mh-it', lista); el('small', '', it).textContent = rot; it.onclick = () => { som('pop'); fn(); }; return it; };
       if (a === 'familia') {
         for (const p of D.familia) { const it = item(p.nome, () => { let o = objs.find(q => q.pid === p.id); if (o) { o.x = centro(); o.y = L.chao[0] - 140; o.em = null; o.alvo = null; o.tw = null; if (o.b) o.b.modo('parado'); poe(o); cai(o); } else { o = cria({ ...pessoa(p), x: centro(), y: L.chao[0] - 140 }); cai(o); } escolhe(o); fala2(o); });
           if (p.papel === 'bicho') it.style.backgroundImage = `url(${IMGM}obj_mh_${p.look}.webp?v=2)`; else { const m = el('div', 'mini', it); boneco(m, cfgDe(p), 62 * BONECO.altura(p.cfg) / 250, false); m.style.height = 'auto'; }
-          it.ondblclick = () => criador(p, () => abreLugar(k)); }
+          const lp = el('span', 'mh-lapis', it); lp.textContent = '✏️'; lp.onclick = e => { e.stopPropagation(); som('pop'); const o = objs.find(q => q.pid === p.id); if (o) { para(o); escolhe(o); } abreCriador(p); }; }
         if (!D.familia.length) fala('Toque em criar personagem para fazer a sua família!');
       }
       if (a === 'moveis') { lista.classList.add('mov');
@@ -716,6 +758,7 @@
         const m = el('div', 'mini', it); boneco(m, cfg, 62 * BONECO.altura(cfg) / 250, false); }
     }
     for (const a of L.abas) { const b = el('button', 'mh-ladobt', ladoBar); b.dataset.a = a; b.innerHTML = `${NOMEABA[a][0]}<small>${NOMEABA[a][1]}</small>`; b.onclick = () => { som('pop'); abreAba(a); }; }
+    { const b = el('button', 'mh-ladobt', ladoBar); b.dataset.a = 'mudar'; b.innerHTML = '👕<small>Mudar</small>'; b.hidden = true; b.onclick = () => { som('pop'); mudaSel(); }; } // troca a roupa de quem está escolhido (seta amarela)
     cena.addEventListener('pointerdown', () => { if (abaOn) fechaPainel(); });
     const primeiro = objs.find(o => o.tipo === 'gente' && D.familia.find(p => p.id === o.pid && p.papel === 'eu')) || objs.find(o => o.tipo === 'gente'); if (primeiro) escolhe(primeiro);
   }
@@ -723,5 +766,5 @@
   // abrir direto pelo link: ?minha=1 (mapa), ?minha=casa|escola|quadra, ?minha=criar
   const q = new URLSearchParams(location.search).get('minha');
   if (q) addEventListener('load', () => setTimeout(async () => { $m('#start') && ($m('#start').hidden = true); mapaHist.hidden = true; raiz.hidden = false; await carrega();
-    if (LUGARES[q]) abreLugar(q); else if (q === 'criar') criador(null, () => mostraMeuMundo(false)); else mostraMeuMundo(true); }, 300));
+    if (LUGARES[q]) abreLugar(q); else if (q === 'criar') escolheQuem( () => mostraMeuMundo(false)); else mostraMeuMundo(true); }, 300));
 })();

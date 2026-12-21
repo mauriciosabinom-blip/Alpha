@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 14);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 15);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -177,6 +177,26 @@
     for (let x = 0; x < R.topo[0] + 50; x++) { const X = hx(x, kx), T = X >= 0 && X < h.w ? top(b, h.w, h.h, X) : -1; if (T < 0) continue; const y = ny + (T - h.nariz[1]) * e * ky + 2; if (y < ny - 45) cortes.col.push([x, y]); }
     const o = { kx, ky, cortes }; cacheAjuste.set(chave, o); return o;
   }
+  // QUEIXO INTEIRO (21/12/2026, usuário: 'parece que a cabeça é cortada'): cabelo comprido de frente cobria a linha do queixo e acabava num degrau.
+  // Do pé da orelha para baixo o cabelo vai saindo de cima do rosto; no queixo ele fica todo ATRÁS. (mapa: px do cabelo -> px do rosto)
+  function livraQueixo(cv, rosto, ox, oy, k) {
+    const R = J[rosto], im = IMG[rosto]; if (!cv || !im) return cv; const w = R.w, h = R.h, c = document.createElement('canvas'); c.width = w; c.height = h; const t = c.getContext('2d', { willReadFrequently: true }); t.drawImage(im, 0, 0, w, h);
+    const a = t.getImageData(0, 0, w, h).data, E = [], D = [], H = R.queixo[1], y1 = Math.round(H * .79), y0 = Math.round(H * .66), yf = Math.round(H * .9);
+    for (let y = y1; y < h; y++) { let e = 0, d = w - 1; while (e < w && a[(y * w + e) * 4 + 3] < 128) e++; while (d > e && a[(y * w + d) * 4 + 3] < 128) d--; E[y] = e; D[y] = d; }
+    const x = cv.getContext('2d'), id = x.getImageData(0, 0, cv.width, cv.height), p = id.data;
+    for (let Y = 0; Y < cv.height; Y++) { const fy = oy + Y * k; if (fy < y0 || fy >= h) continue; const q = Math.max(y1, Math.min(h - 1, Math.round(fy))); if (E[q] >= D[q]) continue;
+      const u = Math.min(1, (fy - y0) / (yf - y0)), folga = 30 * (1 - u) * (1 - u); // quanto o cabelo ainda pode entrar no rosto
+      for (let X = 0; X < cv.width; X++) { const i = (Y * cv.width + X) * 4; if (!p[i + 3]) continue; const fx = ox + X * k, dd = Math.min(fx - E[q], D[q] - fx) - folga - 1.6; if (dd <= 0) continue; if (dd < 2.6 && folga > 1.5) { p[i] = 74; p[i + 1] = 37; p[i + 2] = 20; } else p[i + 3] = 0; } }
+    x.putImageData(id, 0, 0); return cv;
+  }
+  // perfil: a mecha do outro lado do rosto é um pedaço solto no desenho; ela vai para trás do pescoço e da cabeça
+  const MECHA = { liso: 1, ondulado: 1, trancas: 1 };
+  function separaMecha(cv, atras, nome) {
+    const w = cv.width, h = cv.height, x = cv.getContext('2d'), id = x.getImageData(0, 0, w, h), p = id.data, v = new Int32Array(w * h), T = []; let n = 0;
+    for (let s = 0; s < w * h; s++) { if (v[s] || p[s * 4 + 3] < 90) continue; const q = [s]; v[s] = ++n; let mx = w, my = h; for (let a = 0; a < q.length; a++) { const P = q[a]; mx = Math.min(mx, P % w); my = Math.min(my, P / w | 0); for (const k of [P - 1, P + 1, P - w, P + w]) if (k >= 0 && k < w * h && !v[k] && p[k * 4 + 3] >= 90) { v[k] = n; q.push(k); } } T[n] = my > h * .55 && mx > w * .45; }
+    for (let s = 0; s < w * h; s++) { let m = T[v[s]]; if (!v[s]) { m = false; for (const k of [s - 1, s + 1, s - w, s + w]) if (T[v[k]]) m = true; } if (nome === 'liso') { const Y = s / w | 0; m = Y >= 172 && s % w > 104.5 + (Y - 172) * .22; } /* no liso ela vem grudada: corta na linha da mecha */ if (!!m !== atras) p[s * 4 + 3] = 0; }
+    x.putImageData(id, 0, 0); return cv;
+  }
   const escurece = (h, f = .55) => { const [r, g, b] = hex(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); };
 
   // ---------- proporções (unidade = px do molde da criança do Gemini) ----------
@@ -231,7 +251,8 @@
     const AJ_CAB = { chiquinha: 1.04 }; // fileira desenhada menor pelo Gemini: cobre o alto da cabeça
     const cabelo = (pai, pref, nome) => { const h = J[pref + nome]; if (!h) return null; const kh = kH * (h.esc || 1) * (pref === "h_" || pref === "ht_" ? 1.06 * (AJ_CAB[nome] || 1) : 1);
       const ay = pref === 'bb_' ? queixo[1] : topoY + (J.f_davi.queixo[1] - J.f_davi.topo[1]) * kH; // cabelo: casa com o alto da cabeça; barba: com o queixo
-      return poe(pai, pref + nome, queixo[0], ay, kh, kh, { cabelo: corC }, h.queixo); };
+      const cv = poe(pai, pref + nome, queixo[0], ay, kh, kh, { cabelo: corC }, h.queixo);
+      if (pref === 'h_') livraQueixo(cv, rn, R.queixo[0] - h.queixo[0] * kh / kH, R.queixo[1] + (ay - queixo[1]) / kH - h.queixo[1] * kh / kH, kh / kH); return cv; };
     if (c.cabelo !== 'careca') cabelo(gTras, 'ht_', c.cabelo); // parte de trás do cabelo vai atrás do corpo
     // parte de baixo (em pé) + sapatos
     const T = E.T, B = E.B, tn = 't_' + (J['t_' + c.blusa] ? c.blusa : 'camiseta'), bn = 'l_' + (J['l_' + c.baixo] ? c.baixo : 'shorts');
@@ -348,7 +369,7 @@
         for (const n of ['base', bx, sap]) { if (!n || !IMG['mm_p_perna_' + n]) continue; const cv = poe(m, 'mm_p_perna_' + n, -mp.quadril[0] * gx, -mp.quadril[1] * gP, gx, gP, RG(n)); if (longe) sombra(cv); } return m; };
       const bracoN = (longe, dx) => { const m = memb(X(mp.ombro[0]) + dx * gx, yNeck + (mp.ombro[1] - mp.corteCab - 5) * gT);
         for (const n of ['base', bl]) { const cv = poe(m, 'mm_b_' + n, 0, 0, gx * 1.07, gT * 1.07, RG(n), mp.bracoPivo); if (longe) sombra(cv); } return m; };
-      const gT2 = div(corN); cabN(gT2, 'hpt_');
+      const gT2 = div(corN); cabN(gT2, 'hpt_'); if (MECHA[c.cabelo]) { const cv = cabN(gT2, 'hp_'); if (cv) { separaMecha(cv, true, c.cabelo); cv.style.top = parseFloat(cv.style.top) - 10 * kc + 'px'; } }
       A.brL = bracoN(true, 14); A.peL = pernaN(true, 10); A.peC = pernaN(false, 0);
       // SENTADO DE LADO (sofá/cadeira de perfil): a mesma perna, dobrada no joelho — a coxa vai para a frente e a canela desce
       const kJ = 88 * gP, xJ = 4 * gx, lar = 400, dobra = (longe, dx) => { const m = memb(X(mp.quadril[0]) + dx * gx, yHip - 6 * gP); m.style.display = 'none'; m.style.transform = 'rotate(-84deg)';
@@ -365,7 +386,7 @@
       A.fechP = RP.o0 ? palpebra(gH, PQ(...RP.o0), PQ(...RP.o1)) : null;
       if (c.barba && c.barba !== 'nenhuma') cabN(gH, 'bp_', c.barba);
       const gR = div(corN); for (const n of [bx, bl]) if (n) tronco(gR, n);
-      const gHc = div(corN); gHc.style.transformOrigin = gH.style.transformOrigin; A.gCabP2 = gHc; cabN(gHc, 'hp_'); // cabelo por cima da roupa (cabelo comprido cai nas costas)
+      const gHc = div(corN); gHc.style.transformOrigin = gH.style.transformOrigin; A.gCabP2 = gHc; { const cv = cabN(gHc, 'hp_'); if (cv && MECHA[c.cabelo]) separaMecha(cv, false, c.cabelo); } // cabelo por cima da roupa (cabelo comprido cai nas costas)
       A.brC = bracoN(false, 0);
     }
 
