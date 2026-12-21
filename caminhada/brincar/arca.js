@@ -398,8 +398,8 @@ async function sceneDiluvio(tk) {
     const NV = sized('nuvem', 150); let restam = 4;
     // NUVENS SEMPRE NA TELA (21/12/2026, usuário: 'no tablet as nuvens da direita e da esquerda estão muito fora da imagem'): espalhadas
     // pela largura que a tela mostra de verdade (W muda com o aparelho), longe da borda onde já contariam como 'tiradas'
-    const BORDA = Math.min(190, W * .16), meio = Math.max(0, (WW - W) / 2) + Math.min(W, WW) / 2, passo = Math.min(345, Math.max(120, (Math.min(W, WW) - 2 * BORDA - NV.w * .55) / 3));
-    [[-1.5, 385], [-.5, 335], [.5, 350], [1.5, 395]].map(([k, y]) => [meio + k * passo, y]).forEach(([x, y], i) => {
+    const BORDA = Math.min(190, W * .16), meio = Math.max(0, (WW - W) / 2) + Math.min(W, WW) / 2, passo = Math.min(NV.w * 1.02, Math.max(110, (Math.min(W, WW) - 2 * BORDA - NV.w) / 3)); // (21/12 noite, usuário: 'mais no meio da tela') juntinhas no centro, quase encostando
+    [[-1.5, 370], [-.5, 330], [.5, 345], [1.5, 380]].map(([k, y]) => [meio + k * passo, y]).forEach(([x, y], i) => {
       const n = new Item(IMG + 'obj_nuvem.webp', { x, y, ...NV, z: 2600 }); n.el.classList.add('glow', 'balanca'); n.el.style.animationDelay = (i * .4) + 's';
       n.onTap = it => { SFX.play('pop'); hop(it); };
       n.onDrop = async it => {
