@@ -120,7 +120,8 @@ async function scenePalacio(tk) {
   async function fim() {
     fase = 'fim'; arrowTo = null; count(''); await wait(900); if (!alive(tk)) return;
     sparkle(rei.x, rei.y - 240, 8); bubbleAt(rei, 'Você vai cuidar do meu reino!', 2400); await VOICE.lineWait('Você vai cuidar do meu reino!'); if (!alive(tk)) return;
-    await narrate('O rei gostou tanto do Daniel que quis colocar ele como chefe de todo o reino. Mas os outros chefes ficaram com inveja!');
+    /* Daniel 6:1-3: 120 governadores (sátrapas), três chefes sobre eles, Daniel um dos três; o rei PENSAVA em pôr ele sobre todo o reino */
+    await narrate(gravada('O rei Dario tinha cento e vinte governadores, e três chefes cuidavam deles. Daniel era um dos três, e trabalhava melhor do que todos! O rei até pensou em colocar o Daniel para cuidar do reino inteiro. Por isso, os outros ficaram com inveja!', 'O rei gostou tanto do Daniel que quis colocar ele como chefe de todo o reino. Mas os outros chefes ficaram com inveja!'));
     if (!alive(tk)) return; hop(of1); hop(of2); fala(of1, 'Esse Daniel...');
     await narrate('Eles inventaram um plano: convenceram o rei a fazer uma lei. Durante trinta dias, ninguém podia orar a nenhum deus, só ao rei! Quem desobedecesse ia para a cova dos leões.');
     if (!alive(tk)) return;
@@ -129,7 +130,7 @@ async function scenePalacio(tk) {
   }
   await wait(400); if (!alive(tk)) return;
   davi.tchau(1600);
-  await narrate('Daniel era um jovem que amava a Deus. Ele morava na Babilônia e trabalhava no palácio do rei Dario. Daniel fazia tudo com capricho e honestidade.');
+  await narrate(gravada('Daniel amava a Deus. Ele morava na Babilônia e trabalhava no palácio do rei Dario. Daniel fazia tudo com capricho e honestidade.', 'Daniel era um jovem que amava a Deus. Ele morava na Babilônia e trabalhava no palácio do rei Dario. Daniel fazia tudo com capricho e honestidade.'));
   if (!alive(tk) || fase !== 'intro') return; fase = 'levar'; count('0/3');
   await mission('Passe com o Daniel pelos pergaminhos para ele pegar todos, e depois leve tudo até o rei!');
 }
@@ -255,9 +256,22 @@ async function sceneManha(tk) {
   const pedra = new Item(IMG + 'obj_tampa.webp?v=1', { x: HX - 5, y: 700, w: 640, h: 229, drag: false, z: 200 });
   const rei = gente('rei', 268, 300, 650); rei.onTap = reiDiz;
   let fase = 'intro', puxou = 0, corda = null;
-  async function deslizaTampa(it) { // empurrada para trás da cova: menor (mais longe) e atrás de todo mundo
-    const x0 = it.x, y0 = it.y, w0 = it.w, h0 = it.h, t0 = performance.now(); it.z = -300; SFX.play('pedra');
-    while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 700), e = ease(k); it.x = lerp(x0, HX - 5, e); it.y = lerp(y0, 496, e); it.w = lerp(w0, 380, e); it.h = lerp(h0, 136, e); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+  // PEDRA DESLIZANDO PELO CHÃO (21/12/2026, usuário: 'parece flutuando na frente da porta... diminuir naturalmente conforme se afasta'):
+  // o centro da pedra anda pelo piso em perspectiva (linha do horizonte do piso em y 330): quanto mais longe, menor, mais achatada e mais devagar na tela.
+  // Sai com esforço, arrasta, freia pelo atrito e assenta, sempre com a sombra no chão e poeira atrás.
+  async function deslizaTampa(it) {
+    const HZ = 330, x0 = it.x, c0 = it.y - it.h / 2, w0 = 640, h0 = 229, s0 = 1, s1 = .5, x1 = HX - 40, ms = 1700, t0 = performance.now(); let pd = 0, ps = 0;
+    const som = div('sombra-tampa', layer); Object.assign(som.style, { position: 'absolute', borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(60,35,15,.55), rgba(60,35,15,.38) 70%, transparent)', pointerEvents: 'none' });
+    while (alive(tk)) {
+      const t = performance.now() - t0, k = Math.min(1, t / ms), e = k < .18 ? 1.2 * k * k : 1 - Math.pow(1 - k, 2.4) * (1 - 1.2 * .0324) / Math.pow(.82, 2.4); // empurrão e atrito
+      const s = 1 / lerp(1 / s0, 1 / s1, e), cy = HZ + (588 - HZ) * s + (c0 - 588) * (1 - e); // distância no chão -> tamanho na tela
+      it.w = w0 * s; it.h = h0 * s * lerp(1, .8, e); it.x = lerp(x0, x1, 1 - (s - s1) / (1 - s1)); it.y = cy + it.h / 2; it.z = -300; it.place();
+      it.el.style.rotate = (Math.sin(t / 45) * .7 * (1 - k)).toFixed(2) + 'deg'; // treme raspando no piso
+      Object.assign(som.style, { left: it.x - it.w * .52 + 'px', width: it.w * 1.04 + 'px', top: it.y - it.h * .5 + 'px', height: it.h * .56 + 'px', zIndex: Math.round(it.y) - 301 });
+      if (t > pd && k < .8) { pd = t + 230; dust(it.x, it.y, 3); } if (t > ps && k < .7) { ps = t + 420; SFX.play('pedra'); }
+      if (k >= 1) break; await new Promise(requestAnimationFrame);
+    }
+    it.el.style.rotate = '';
   }
   pedra.onTap = it => { SFX.play('pedra'); shakeP(it); };
   const shakeP = it => it.el.animate([{ translate: '0 0' }, { translate: '-5px 0' }, { translate: '5px 0' }, { translate: '0 0' }], { duration: 300 });

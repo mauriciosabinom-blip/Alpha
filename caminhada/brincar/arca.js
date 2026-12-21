@@ -305,7 +305,7 @@ async function sceneBichos(tk) {
   });
   // de vez em quando um animal parado dá uns passinhos
   let nextW = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1800 + Math.random() * 1800; const s0 = all[Math.floor(Math.random() * all.length)], dupla = [s0, parDe(s0)].filter(Boolean); if (dupla.some(s => s.in || s.dragging || fila.includes(s) || s.going)) return; const dx = Math.random() * 140 - 70; dupla.forEach((s, j) => { const nx = clamp(s.x + dx, 120, walkMax() - 60); s.going = true; setTimeout(() => andaBicho(s, nx, s.y, 900).then(() => { s.going = false; s.el.style.translate = ''; }), j * 220); }); }); // o par passeia junto
+  TICKERS.push(now => { if (now < nextW || !davi || !(davi.walk || davi.held)) return; /* 21/12/2026: Noé parado = bichos parados; só passeiam enquanto ele anda */ nextW = now + 1800 + Math.random() * 1800; const s0 = all[Math.floor(Math.random() * all.length)], dupla = [s0, parDe(s0)].filter(Boolean); if (dupla.some(s => s.in || s.dragging || fila.includes(s) || s.going)) return; const dx = Math.random() * 140 - 70; dupla.forEach((s, j) => { const nx = clamp(s.x + dx, 120, walkMax() - 60); s.going = true; setTimeout(() => andaBicho(s, nx, s.y, 900).then(() => { s.going = false; s.el.style.translate = ''; }), j * 220); }); }); // o par passeia junto
   async function entraFila() {
     entrando = true; davi.walk = null; davi.say('Para dentro da arca!', 1500);
     for (const it of fila.slice()) { if (!alive(tk)) return; entra(it); await wait(650); }

@@ -30,21 +30,24 @@
    "w": 272,
    "h": 558,
    "ax": 142,
-   "ay": 558
+   "ay": 558,
+   "v": 6
   },
   "comemora": {
    "src": "davi_pose_comemora.webp",
    "w": 376,
    "h": 520,
    "ax": 179,
-   "ay": 520
+   "ay": 520,
+   "v": 6
   },
   "funda": {
    "src": "davi_pose_funda.webp",
    "w": 399,
    "h": 575,
    "ax": 204,
-   "ay": 575
+   "ay": 575,
+   "v": 6
   },
   "andar": {
    "src": "davi_andar.webp",
@@ -79,7 +82,7 @@
      362
     ]
    ],
-   "v": 3
+   "v": 4
   },
   "andarOvelha": {
    "src": "davi_andarOvelha.webp",
@@ -88,7 +91,7 @@
    "ax": 133,
    "ay": 549,
    "frames": 6,
-   "v": 4
+   "v": 5
   },
   "girar": {
    "src": "davi_girar.webp",
@@ -147,7 +150,7 @@
      58
     ]
    ],
-   "v": 81389
+   "v": 81390
   },
   "gestos": {
    "src": "davi_pose_gestos.webp",
@@ -156,7 +159,7 @@
    "ax": 164,
    "ay": 550,
    "frames": 5,
-   "v": 6956,
+   "v": 6957,
    "agradece": 4,
    "h0": 547,
    "ay0": 547
@@ -168,7 +171,7 @@
    "ax": 115,
    "ay": 547,
    "frames": 1,
-   "v": 53198
+   "v": 53199
   },
   "andarCajado": {
    "src": "davi_andarCajado.webp",
@@ -176,7 +179,8 @@
    "h": 551,
    "ax": 126,
    "ay": 549,
-   "frames": 6
+   "frames": 6,
+   "v": 6
   },
   "fundaParado": {
    "src": "davi_pose_fundaParado.webp",
@@ -185,7 +189,7 @@
    "ax": 136,
    "ay": 551,
    "frames": 1,
-   "v": 48054
+   "v": 48055
   },
   "andarFunda": {
    "src": "davi_andarFunda.webp",
@@ -194,7 +198,7 @@
    "ax": 146,
    "ay": 549,
    "frames": 6,
-   "v": 97070
+   "v": 97071
   },
   "espadaParado": {
    "src": "davi_pose_espadaParado.webp",
@@ -203,7 +207,7 @@
    "ax": 116,
    "ay": 547,
    "frames": 1,
-   "v": 71122,
+   "v": 71123,
    "frente": "davi_pose_espadaParado_frente.webp"
   },
   "lancar": {
@@ -213,7 +217,7 @@
    "ax": 258,
    "ay": 568,
    "frames": 3,
-   "v": 1276,
+   "v": 1277,
    "pts": [
     [
      0,
@@ -235,7 +239,8 @@
    "h": 551,
    "ax": 123,
    "ay": 549,
-   "frames": 6
+   "frames": 6,
+   "v": 6
   },
   "bolsaParado": {
    "src": "davi_pose_bolsaParado.webp",
@@ -244,7 +249,7 @@
    "ax": 116,
    "ay": 547,
    "frames": 1,
-   "v": 39036
+   "v": 39037
   },
   "pegar": {
    "src": "davi_pose_pegar.webp",
@@ -253,7 +258,7 @@
    "ax": 145,
    "ay": 435,
    "frames": 1,
-   "v": 56185
+   "v": 56186
   },
   "couracaParado": {
    "src": "davi_pose_couracaParado.webp",
@@ -262,7 +267,7 @@
    "ax": 114,
    "ay": 541,
    "frames": 1,
-   "v": 44249
+   "v": 44250
   },
   "couracaEspadaParado": {
    "src": "davi_pose_couracaEspadaParado.webp",
@@ -271,7 +276,7 @@
    "ax": 114,
    "ay": 540,
    "frames": 1,
-   "v": 46139
+   "v": 46140
   }
  },
  "noe": {

@@ -87,17 +87,25 @@ function filaPovo(tk, povo, opts = {}) {
     p.drag = true; p.onPick = () => { const i = fila.indexOf(p); if (i >= 0) fila.splice(i, 1); };
     p.onDrop = (o, pt) => { o.y = clamp(o.y, ground.top + 20, 700); o.place(); if (Math.abs(pt.x - davi.x) < 220) junta(o); };
   }
+  // ponto do rastro a D px do Moisés, medidos pelo caminho (contar quadros espalhava a fila quando ele era arrastado depressa ou o aparelho era lento)
+  const ponto = D => { let d = 0; for (let i = trail.length - 1; i > 0; i--) { const a = trail[i], b = trail[i - 1], l = Math.hypot(a.x - b.x, a.y - b.y); if (d + l >= D) { const k = (D - d) / l; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; } d += l; } return trail[0]; };
   TICKERS.push((now, dt) => {
     if (!davi) return;
     const last = trail[trail.length - 1]; if (!last || Math.hypot(davi.x - last.x, davi.y - last.y) > 6) trail.push({ x: davi.x, y: davi.y }); if (trail.length > 900) trail.shift();
     if (!opts.parado || !opts.parado()) for (const it of povo) if (!it.dragging && !fila.includes(it) && Math.abs(it.x - davi.x) < 140 && Math.abs(it.y - davi.y) < 90) junta(it);
+    // TODOS PARADOS JUNTOS (21/12/2026, usuário: 'o povo fica andando pra trás... não precisa ficar continuamente andando'): a largura do desenho
+    // andando é diferente da do parado, e usar a largura do momento mudava o lugar na fila e fazia todo mundo ir e voltar sem fim. Agora a largura
+    // é a do desenho parado, e quem parou só volta a andar quando o Moisés anda de novo.
+    const lider = !!davi.walk || (davi.held && now - (davi.heldT || 0) < 160);
     let acc = 80;
     fila.forEach((it, i) => {
-      acc += it.w * .55; const back = Math.round(acc / 6); acc += it.w * .3;
+      const larg = it.w0 || (it.w0 = it.parado ? it.parado.w : it.w);
+      acc += larg * .55; const atras = acc; acc += larg * .3;
       if (it.dragging) return;
-      const p = trail[Math.max(0, trail.length - 1 - back)]; if (!p) return;
-      const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (p.y + (i % 2 ? 14 : -6) - it.y) * k;
-      const anda = Math.abs(dx) > 1.2; andaPovo(it, dx * k, now + i * 70, anda); it.place(); // passada (folha de passos ou balanço), não pulinho
+      const p = ponto(atras); if (!p) return;
+      const dx = p.x - it.x, k = Math.min(1, dt * 5), anda = Math.abs(dx) > (lider ? 1.2 : 14); // Moisés parou: só completa o passo e para
+      if (!lider && !anda) { andaPovo(it, 0, now, false); it.place(); return; }
+      it.x += dx * k; it.y += (p.y + (i % 2 ? 14 : -6) - it.y) * k; andaPovo(it, dx * k, now + i * 70, anda); it.place(); // passada (folha de passos ou balanço), não pulinho
     });
   });
   return { fila, junta, trail };
@@ -227,8 +235,11 @@ function viraFogo(col, tk) {
 async function scenePraia(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 }; const BEIRA = 780; camMode = 0; // câmera parada: carro, povo e mar na mesma tela
   const mar = marQueAbre(false, 0);
-  makeMoises(655, 668); cajadoMoises(); walkMax = () => BEIRA - 90; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 315 + i * 80, 622 + (i % 2) * 26); p.onTap = povoDiz; return p; });
+  // CENA VISTA DE MAIS LONGE (21/12/2026, usuário: 'os israelitas são gigantes perto da carruagem'): Moisés e povo a 62% do tamanho,
+  // e o carro com o faraó na mesma escala deles (cabeça do faraó ~ cabeça do povo)
+  const LONGE = .62;
+  makeMoises(655, 668, Math.round(290 * LONGE)); davi.walkSpeed = 150; cajadoMoises(); walkMax = () => BEIRA - 90; davi.onTap = moisesDiz;
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, Math.round(h * LONGE), 370 + i * 66, 628 + (i % 2) * 30); p.onTap = povoDiz; return p; });
   let fase = 'intro', ergueu = 0, ocupado = false;
   davi.onTap = async () => {
     if (fase !== 'erguer' || ocupado) return moisesDiz();
@@ -251,8 +262,8 @@ async function scenePraia(tk) {
   await wait(400); if (!alive(tk)) return;
   await narrate('O povo chegou na beira do Mar Vermelho. Mas o faraó mudou de ideia e mandou os carros do exército atrás deles!');
   if (!alive(tk)) return;
-  const carro = gente('carro', 230, -260, 610, { z: -200 }); SFX.play('cavalos');
-  await carro.flyTo(85, 610, 1600, 0); if (!alive(tk)) return; dust(170, 610, 5);
+  const carro = gente('carro', 262, -260, 640, { z: -200 }); SFX.play('cavalos');
+  await carro.flyTo(120, 640, 1600, 0); if (!alive(tk)) return; dust(200, 640, 5);
   for (const p of povo) hop(p); fala(povo[0], 'Socorro! O exército vem aí!');
   await wait(1400); if (!alive(tk)) return;
   davi.say('Não tenham medo! Deus vai lutar por nós!', 2200);
