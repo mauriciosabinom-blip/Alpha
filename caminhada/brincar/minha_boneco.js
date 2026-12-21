@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 11);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 14);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -88,7 +88,7 @@
   // — brincar_imgtool/mhm2.js gera img/mhm/. Idades = o mesmo desenho com tronco/pernas/largura proporcionais (IDADE).
   let MM = null;
   const imgMM = n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'img/mhm/' + n + '.webp' + V; });
-  const pronto = Promise.all([fetch('img/mhr/mhr.json' + V).then(r => r.json()).then(async j => { J = j.P;
+  const pronto = Promise.all([fetch('img/mhr/mhr.json' + V).then(r => r.json()).then(async j => { J = j.P; if (J.fp_alegre) { J.fp_alegre.nariz = [196, 144]; J.fp_alegre.narizP = [196, 146]; }
     const nomes = Object.keys(J).filter(k => k[0] !== '_'); const ims = await Promise.all(nomes.map(imagem)); nomes.forEach((n, i) => IMG[n] = ims[i]); }),
     fetch('img/mhm/mhm.json' + V).then(r => r.json()).then(async j => { const roupa = [...j.blusas, ...j.baixos, ...j.sapatos];
       const nomes = ['f_base', 'fs_base', 's_base', 'b_base', 'f_ureg', 'f_usho', 'fs_ureg', 's_usho', ...roupa.map(n => 'f_' + n), ...j.blusas.map(n => 'fs_' + n), ...[...j.baixos, ...j.sapatos, 'vestido', 'tunica'].map(n => 's_' + n), ...Object.keys(j.pecas)];
@@ -123,6 +123,59 @@
     }
     const cp = document.createElement('canvas'); cp.width = c.width; cp.height = c.height; cp.getContext('2d').drawImage(c, 0, 0); cache.set(chave, cp);
     return c;
+  }
+  // PESCOÇO ÚNICO NO PERFIL (21/12/2026, usuário: 'quando o adulto anda de lado o pescoço fica sem sincronismo com o corpo'):
+  // cada rosto do Gemini tem um pescoço de uma largura (o do papai é bem mais largo que a gola). Aqui a nuca do desenho é levada
+  // até o ponto exato da gola do manequim: do pé da cabeça para baixo a linha de trás faz uma curva suave e termina dentro da blusa.
+  // (xg,yg) = ponto de trás da gola e xf = o da frente, em px do rosto.
+  const cachePescoco = new Map();
+  function pescocoP(nome, regras, xg, yg, xf) {
+    const chave = nome + JSON.stringify(regras) + [xg, yg, xf].map(n => n.toFixed(1)), copia = o => { const c = document.createElement('canvas'); c.width = o.width; c.height = o.height; c.getContext('2d').drawImage(o, 0, 0); return c; };
+    if (cachePescoco.has(chave)) return copia(cachePescoco.get(chave));
+    const cv = pinta(nome, regras); if (!cv) return null; const w = cv.width, h0 = cv.height, a = cv.getContext('2d').getImageData(0, 0, w, h0).data, A = (x, y) => a[(y * w + x) * 4 + 3];
+    const xl = [], xr = []; for (let y = 0; y < h0; y++) { let k = 0; while (k < w - 1 && A(k, y) < 110) k++; xl.push(k); k = w - 1; while (k > 0 && A(k, y) < 110) k--; xr.push(k); }
+    const h = Math.max(h0, Math.ceil(yg) + 26), o = document.createElement('canvas'); o.width = w; o.height = h; const t = o.getContext('2d');
+    // de onde a curva sai: atrás, no crânio, onde ele já está virando para a nuca; na frente fica o desenho, só não deixa a linha abrir depois do ponto mais fino (rosto do bebê)
+    let y0 = Math.round(h0 * .55); while (y0 < h0 - 40 && xl[y0 + 6] - xl[y0] < 3.6) y0++; y0 = Math.min(y0, Math.round(yg) - 34);
+    const x0 = xl[y0], m0 = Math.max(.35, Math.min(1.1, (xl[y0 + 5] - xl[y0 - 5]) / 10));
+    let y1 = Math.round(h0 * .86); for (let y = y1; y < h0 - 4; y++) if (xr[y] < xr[y1]) y1 = y; const x1 = xr[y1];
+    const H = (p, q, mp, mq, L, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * mp * L + (3 * u2 - 2 * u3) * q + (u3 - u2) * mq * L; };
+    const nuca = y => y >= yg ? xg + 2 : H(x0 + 1.5, xg, m0, -.12, yg - y0, (y - y0) / (yg - y0)), frente = () => x1 - 1;
+    // pele: estica a última linha para baixo e apaga o que passa das duas curvas
+    const ym = h0 - 7, id = t.createImageData(w, h), d = id.data, cx = Math.round((xg + xf) / 2), escuro = i => .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2] < 120;
+    for (let y = 0; y < h; y++) { const sy = Math.min(y, ym), pe = y > y0, pf = y > y1, e = pe ? nuca(y) : -1, g = pf ? frente(y) : w + 1;
+      for (let X = 0; X < w; X++) { const j = (y * w + X) * 4; if (X < e - .5 || X > g + .5) continue; let sx = X;
+        if (pe && X < cx) { const lim = xl[sy] + 9; if (sx < lim) sx = lim; } // tira a linha antiga e completa a pele
+        
+        const i = (sy * w + sx) * 4; for (let c = 0; c < 4; c++) d[j + c] = a[i + c]; if (pe && X < e + .5 || pf && X > g - .5) d[j + 3] = 128; } }
+    t.putImageData(id, 0, 0);
+    // contorno novo, da mesma cor e grossura do desenho
+    let n = 0, cr = 0, cg = 0, cb = 0; for (let y = y0 - 30; y < y0; y++) { const i = (y * w + xl[y] + 2) * 4; if (escuro(i)) { cr += a[i]; cg += a[i + 1]; cb += a[i + 2]; n++; } }
+    t.strokeStyle = n ? `rgb(${cr / n | 0},${cg / n | 0},${cb / n | 0})` : '#4a2618'; t.lineWidth = 3.6; t.lineJoin = 'round'; t.lineCap = 'round';
+    t.beginPath(); for (let y = y0 - 1; y <= yg + 3; y += 2) t.lineTo(nuca(Math.min(y, yg - .1)) + (y < y0 ? 0 : .6), y); t.stroke();
+    if (xr[h0 - 8] > x1 + 2) { t.beginPath(); t.moveTo(x1 - 1.6, y1 - 1); t.lineTo(x1 - 1.6, h); t.stroke(); }
+    cachePescoco.set(chave, o); return copia(o);
+  }
+  // CABELO DE PERFIL (21/12/2026): em alguns penteados sobrava uma faixa de careca atrás/em cima. O cabelo cresce o tanto que falta
+  // (até 12%) para cobrir o crânio, e o que ainda sobrar do crânio é aparado (cortes = o que apagar, em px do rosto).
+  const cacheAjuste = new Map();
+  function ajusteCabelo(rosto, nome) {
+    const chave = rosto + '|' + nome, h = J['hp_' + nome], R = J[rosto], neutro = { kx: 1, ky: 1, cortes: null };
+    if (cacheAjuste.has(chave)) return cacheAjuste.get(chave);
+    if (!h || !IMG['hp_' + nome] || !IMG[rosto] || ['careca', 'vovo'].includes(nome)) return neutro;
+    const px = (n, w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; const t = c.getContext('2d'); t.drawImage(IMG[n], 0, 0, w, hh); return t.getImageData(0, 0, w, hh).data; };
+    const a = px(rosto, R.w, R.h), b = px('hp_' + nome, h.w, h.h), [nx, ny] = R.narizP || R.nariz, e = h.esc || 1;
+    const esq = (d, w, y) => { for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) return x; return -1; }, top = (d, w, hh, x) => { for (let y = 0; y < hh; y++) if (d[(y * w + x) * 4 + 3] > 128) return y; return -1; };
+    const hy = (y, k) => Math.round(h.nariz[1] + (y - ny) / (e * k)), hx = (x, k) => Math.round(h.nariz[0] + (x - nx) / (e * k)); // px do rosto -> px do cabelo
+    const cab = R.topo[1], nuca = cab + (ny - cab) * .95; let kx = 1, ky = 1;
+    for (let x = R.topo[0] - 40; x <= R.topo[0] + 20; x += 4) { const S = top(a, R.w, R.h, x), X = hx(x, 1); if (X < 0 || X >= h.w) continue; const T = top(b, h.w, h.h, X); if (T >= 0) ky = Math.max(ky, (ny - S + 1) / ((h.nariz[1] - T) * e)); }
+    ky = Math.min(1.12, ky);
+    for (let y = cab + 22; y < nuca; y += 4) { const Y = hy(y, ky); if (Y < 0 || Y >= h.h) continue; const S = esq(a, R.w, Math.round(y)), T = esq(b, h.w, Y); if (T >= 0) kx = Math.max(kx, (nx - S + 1) / ((h.nariz[0] - T) * e)); }
+    kx = Math.min(1.12, kx);
+    const cortes = { lin: [], col: [] };
+    for (let y = 0; y < nuca; y++) { const Y = hy(y, ky), T = Y >= 0 && Y < h.h ? esq(b, h.w, Y) : -1; if (T >= 0) cortes.lin.push([y, nx + (T - h.nariz[0]) * e * kx + 2]); }
+    for (let x = 0; x < R.topo[0] + 50; x++) { const X = hx(x, kx), T = X >= 0 && X < h.w ? top(b, h.w, h.h, X) : -1; if (T < 0) continue; const y = ny + (T - h.nariz[1]) * e * ky + 2; if (y < ny - 45) cortes.col.push([x, y]); }
+    const o = { kx, ky, cortes }; cacheAjuste.set(chave, o); return o;
   }
   const escurece = (h, f = .55) => { const [r, g, b] = hex(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); };
 
@@ -288,7 +341,8 @@
       const tronco = (pai, n, rx) => { const nome = 'mm_p_tronco_' + n; if (!IMG[nome]) return; rx = rx || RG(n); fatia(pai, nome, rx, 0, mp.quadril[1], X(0), yNeck - mp.corteCab * gT, gx, gT); fatia(pai, nome, rx, mp.quadril[1], 9999, X(0), yHip, gx, gP); };
       const kc = g * mp.kRosto, nX = X(142) + (RP.nariz[0] - RP.pesc[0] - 10) * kc - 5 * g, /* garganta do rosto na garganta do manequim (largura do corpo não empurra a cabeça p/ frente) + 5px p/ trás */ nY = yNeck + (mp.nariz[1] - mp.corteCab) * g, PQ = (ax, ay) => [nX + (ax - RP.nariz[0]) * kc, nY + (ay - RP.nariz[1]) * kc];
       const [ax0, ay0] = PQ(...(RP.narizP || RP.nariz));
-      const cabN = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const k = kc * (h.esc || 1); return poe(pai, pref + nome, ax0, ay0, k, k, { cabelo: corC }, h.nariz); };
+      const AJ = ajusteCabelo(rpn, c.cabelo);
+      const cabN = (pai, pref, nome = c.cabelo) => { const h = J[pref + nome]; if (!h || nome === 'careca' || nome === 'nenhuma') return null; const k = kc * (h.esc || 1), aj = pref === 'bp_' ? { kx: 1, ky: 1 } : AJ; return poe(pai, pref + nome, ax0, ay0, k * aj.kx, k * aj.ky, { cabelo: corC }, h.nariz); };
       const memb = (x, y) => { const m = div(corN); m.style.left = x + 'px'; m.style.top = y + 'px'; return m; };
       const pernaN = (longe, dx) => { const m = memb(X(mp.quadril[0]) + dx * gx, yHip);
         for (const n of ['base', bx, sap]) { if (!n || !IMG['mm_p_perna_' + n]) continue; const cv = poe(m, 'mm_p_perna_' + n, -mp.quadril[0] * gx, -mp.quadril[1] * gP, gx, gP, RG(n)); if (longe) sombra(cv); } return m; };
@@ -296,10 +350,18 @@
         for (const n of ['base', bl]) { const cv = poe(m, 'mm_b_' + n, 0, 0, gx * 1.07, gT * 1.07, RG(n), mp.bracoPivo); if (longe) sombra(cv); } return m; };
       const gT2 = div(corN); cabN(gT2, 'hpt_');
       A.brL = bracoN(true, 14); A.peL = pernaN(true, 10); A.peC = pernaN(false, 0);
+      // SENTADO DE LADO (sofá/cadeira de perfil): a mesma perna, dobrada no joelho — a coxa vai para a frente e a canela desce
+      const kJ = 88 * gP, xJ = 4 * gx, lar = 400, dobra = (longe, dx) => { const m = memb(X(mp.quadril[0]) + dx * gx, yHip - 6 * gP); m.style.display = 'none'; m.style.transform = 'rotate(-84deg)';
+        const peca = (de, ate) => { const d = div(m); for (const n of ['base', bx, sap]) { if (!n || !IMG['mm_p_perna_' + n]) continue; const cv = poe(d, 'mm_p_perna_' + n, -mp.quadril[0] * gx, -mp.quadril[1] * gP, gx, gP, RG(n)); if (longe) sombra(cv); } d.style.clipPath = `polygon(-${lar}px ${de}px, ${lar}px ${de}px, ${lar}px ${ate}px, -${lar}px ${ate}px)`; return d; };
+        const can = peca(kJ - 16 * gP, 900); can.style.transformOrigin = `${xJ}px ${kJ}px`; can.style.transform = 'rotate(84deg)'; peca(-200, kJ + 12 * gP); return m; };
+      A.dobL = dobra(true, 8); A.dobC = dobra(false, 0); A.fracLado = (E.H - (yHip + dyP - 6 * gP) - 14 * gP) / E.H;
       const qq = ['calca', 'legging', 'bermuda'].includes(bx) ? '_q' : ''; // perna comprida: o quadril fica com a perna (sem degrau ao andar)
       tronco(corN, 'base' + qq, RG('base')); if (iReg) tronco(corN, 'ureg', iReg); tronco(corN, 'usho' + qq, iSho);
       const gH = div(corN); gH.style.transformOrigin = `${cx}px ${yNeck}px`; A.gCabP = gH; // cabeça antes da roupa: a gola cobre a base do pescoço
-      const [tx, ty] = PQ(0, 0); poe(gH, rpn, tx, ty, kc, kc, { pele });
+      const [tx, ty] = PQ(0, 0), fy = v => (yNeck + (v - mp.corteCab) * gT - ty) / kc; // pontos da gola no manequim: atrás (75.5, 253) e na frente (141)
+      { const cv = pescocoP(rpn, { pele }, (X(75.5) - tx) / kc, fy(253), (X(141) - tx) / kc);
+        if (AJ.cortes) { const t = cv.getContext('2d'); for (const [y, x] of AJ.cortes.lin) if (x > 0) t.clearRect(0, y, x, 1); for (const [x, y] of AJ.cortes.col) if (y > 0) t.clearRect(x, 0, 1, y); }
+        Object.assign(cv.style, { position: 'absolute', left: tx + 'px', top: ty + 'px', width: cv.width * kc + 'px', height: cv.height * kc + 'px', pointerEvents: 'none' }); gH.appendChild(cv); }
       A.fechP = RP.o0 ? palpebra(gH, PQ(...RP.o0), PQ(...RP.o1)) : null;
       if (c.barba && c.barba !== 'nenhuma') cabN(gH, 'bp_', c.barba);
       const gR = div(corN); for (const n of [bx, bl]) if (n) tronco(gR, n);
@@ -313,18 +375,20 @@
     let vista = '';
     function quadro(now, dt) {
       const m = st.modo; st.fase += dt * (m === 'anda' ? 7.5 : m === 'pega' ? 5 : 1.6); const f = st.fase;
-      const v = m === 'anda' ? 'perfil' : 'frente';
+      const v = m === 'anda' || m === 'sentalado' ? 'perfil' : 'frente';
       const sent = m === 'senta', vN = A.FN && v === 'frente' ? (sent ? 'sentaN' : 'frenteN') : v;
       if (vN !== vista) { vista = vN; F.style.display = vN === 'frente' ? '' : 'none'; if (A.FN) { A.FN.style.display = vN === 'frenteN' ? '' : 'none'; A.FS.style.display = vN === 'sentaN' ? '' : 'none'; } PF.style.display = A.PF.style.display = 'none'; if (v === 'perfil') A.PF.style.display = ''; }
       if (now > st.prox) { st.pisca = now; st.prox = now + 2200 + Math.random() * 3200; }
-      const fechado = st.pisca && now - st.pisca < 140;
+      const fechado = m === 'dorme' || st.pisca && now - st.pisca < 140;
       fech.forEach(o => o && (o.style.visibility = fechado ? '' : 'hidden')); if (A.fechP) A.fechP.style.visibility = fechado ? '' : 'hidden';
-      if (v === 'perfil') {
+      if (v === 'perfil' && A.dobC) { const sl = m === 'sentalado'; for (const [e, on] of [[A.dobC, sl], [A.dobL, sl], [A.peC, !sl], [A.peL, !sl]]) { const d = on ? '' : 'none'; if (e.style.display !== d) e.style.display = d; } }
+      if (v === 'perfil' && m === 'sentalado') { A.brC.style.transform = 'rotate(-34deg)'; A.brL.style.transform = 'rotate(-42deg)'; A.cor.style.transform = `translateY(${Math.sin(f) * .8}px)`; A.gCabP.style.rotate = '0deg'; if (A.gCabP2) A.gCabP2.style.rotate = '0deg'; }
+      else if (v === 'perfil') {
         const s = Math.sin(f), aP = A.FN ? 22 : 24;
         A.peC.style.transform = `rotate(${-s * aP}deg)`; A.peL.style.transform = `rotate(${s * aP}deg)`;
         A.brC.style.transform = `rotate(${s * 26}deg)`; A.brL.style.transform = `rotate(${-s * 26}deg)`;
         A.cor.style.transform = `translateY(${-Math.abs(Math.cos(f)) * 6}px)`;
-        A.gCabP.style.rotate = `${Math.sin(f * 2) * 1.2}deg`; if (A.gCabP2) A.gCabP2.style.rotate = A.gCabP.style.rotate;
+        A.gCabP.style.rotate = `${Math.sin(f * 2) * .5}deg`; if (A.gCabP2) A.gCabP2.style.rotate = A.gCabP.style.rotate;
       } else {
         if (A.FN) { A.FN.style.transformOrigin = `${cx}px ${E.yN}px`; A.FN.style.translate = `0 ${m === 'parado' ? Math.sin(f) * .8 : 0}px`; A.FN.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : '0deg'; A.FS.style.translate = `0 ${desceMM}px`; }
         gSent.style.display = sent ? '' : 'none'; gCorpo.style.display = sent ? 'none' : '';
@@ -337,7 +401,7 @@
       const s = (el.clientHeight || 100) / E.H; raiz.style.transform = `scale(${s})` + (st.dir < 0 ? ` translateX(${W}px) scaleX(-1)` : '');
     }
     quadro(performance.now(), 0);
-    return { st, quadro, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta: fracMM ?? fracSenta, proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
+    return { st, quadro, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta: fracMM ?? fracSenta, fracLado: A.fracLado ?? fracMM ?? fracSenta, cabeca: [topoY / E.H, queixo[1] / E.H], proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
   }
 
   // ---------- miniaturas para o criador ----------

@@ -28,27 +28,64 @@
   const BICHOS = ['cachorro1', 'cachorro2', 'gato1', 'gato2', 'coelho', 'papagaio'];
   const ALTBICHO = { cachorro1: 112, cachorro2: 86, gato1: 86, gato2: 86, coelho: 74, papagaio: 104 };
   const SOMBICHO = { cachorro1: 'Au au!', cachorro2: 'Au au!', gato1: 'Miau!', gato2: 'Miau!', coelho: 'Nhac nhac!', papagaio: 'Currupaco!' };
-  const P = (k, h, nome) => ({ k, h, nome });
-  const MOVEIS = [P('sofa', 140, 'Sofá'), P('poltrona', 128, 'Poltrona'), P('tv', 165, 'TV'), P('mesa', 104, 'Mesa'), P('cadeira', 126, 'Cadeira'), P('cama', 172, 'Cama'),
-    P('berco', 130, 'Berço'), P('geladeira', 228, 'Geladeira'), P('fogao', 136, 'Fogão'), P('bau', 100, 'Baú'), P('tapete', 50, 'Tapete'), P('planta', 160, 'Planta')];
-  const ASSENTO = { sofa: .5, poltrona: .52, cadeira: .52, cama: .45, tapete: .6, bau: .2 };
-  const LADO = {}; // móveis que têm desenho de lado (img/obj_mh_<k>_lado.webp) — preenchido ao carregar
+  // CATÁLOGO DE MÓVEIS (21/12/2026). Cada móvel tem POSIÇÕES de verdade (desenhos do Gemini): f = de frente (encosta na parede do fundo),
+  // l = de lado (olha para a direita; espelha para a esquerda), c = de costas, d = em diagonal (espelha).
+  // Cada posição: h = altura no mundo, p = profundidade que ocupa no chão (física: ninguém passa por dentro), s = lugares:
+  //   { x, y } sentar de frente • { x, y, lado:1 } sentar de perfil • tras:1 = o móvel fica na frente (braço do sofá, grade do berço) • { ang, x, y } deitar (x,y = beirada da coberta; ang = giro do corpo)
+  const F2 = (y, ...xs) => xs.map(x => ({ x, y }));
+  const MOVEIS = [
+    { k: 'cama', nome: 'Cama de solteiro', g: 'Quarto', v: { f: { h: 273, p: 94, s: [{ ang: 0, x: .5, y: .325 }] }, l: { h: 215, p: 60, s: [{ ang: -90, x: .32, y: .47 }] }, c: { h: 252, p: 94 }, d: { h: 215, p: 82, s: [{ ang: -59, x: .32, y: .42 }] } } },
+    { k: 'casal', nome: 'Cama de casal', g: 'Quarto', v: { f: { h: 258, p: 94, s: [{ ang: 0, x: .335, y: .38 }, { ang: 0, x: .665, y: .38 }] }, l: { h: 225, p: 74, s: [{ ang: -90, x: .31, y: .34 }, { ang: -90, x: .31, y: .56 }] }, d: { h: 262, p: 98, s: [{ ang: -54, x: .47, y: .32 }, { ang: -54, x: .25, y: .42 }] } } },
+    { k: 'beliche', nome: 'Beliche', g: 'Quarto', v: { d: { h: 306, p: 46, img: 'beliche', s: [{ ang: -90, x: .25, y: .655 }, { ang: -90, x: .25, y: .2 }] } } },
+    { k: 'berco', nome: 'Berço', g: 'Quarto', bebe: 1, v: { f: { h: 145, p: 40, s: [{ x: .5, y: .5, tras: 1 }] }, l: { h: 140, p: 74, s: [{ x: .5, y: .46, tras: 1 }] } } },
+    { k: 'guarda', nome: 'Guarda-roupa', g: 'Quarto', v: { f: { h: 290, p: 26 }, l: { h: 290, p: 34 } } },
+    { k: 'comoda', nome: 'Cômoda', g: 'Quarto', v: { f: { h: 142, p: 24 }, l: { h: 142, p: 34 } } },
+    { k: 'criado', nome: 'Criado-mudo', g: 'Quarto', v: { f: { h: 156, p: 22 } } },
+    { k: 'bau', nome: 'Baú de brinquedos', g: 'Quarto', v: { f: { h: 112, p: 28 }, l: { h: 118, p: 32 } } },
+    { k: 'escrivaninha', nome: 'Escrivaninha', g: 'Quarto', v: { f: { h: 168, p: 28 }, l: { h: 168, p: 36 } } },
+    { k: 'sofa', nome: 'Sofá', g: 'Sala', v: { f: { h: 158, p: 34, s: F2(.52, .33, .67) }, l: { h: 164, p: 50, s: [{ x: .46, y: .52, lado: 1, tras: 1 }] }, c: { h: 162, p: 34 } } },
+    { k: 'poltrona', nome: 'Poltrona', g: 'Sala', v: { f: { h: 146, p: 32, s: F2(.54, .5) }, l: { h: 144, p: 40, s: [{ x: .44, y: .53, lado: 1, tras: 1 }] }, c: { h: 144, p: 32 } } },
+    { k: 'tv', nome: 'TV', g: 'Sala', v: { f: { h: 178, p: 26 }, l: { h: 190, p: 34 }, c: { h: 190, p: 26 } } },
+    { k: 'estante', nome: 'Estante de livros', g: 'Sala', v: { f: { h: 270, p: 24 }, l: { h: 270, p: 32 } } },
+    { k: 'mesinha', nome: 'Mesinha de centro', g: 'Sala', v: { f: { h: 76, p: 30 } } },
+    { k: 'pufe', nome: 'Pufe', g: 'Sala', v: { f: { h: 66, p: 26, s: F2(.24, .5) } } },
+    { k: 'luminaria', nome: 'Luminária', g: 'Sala', v: { f: { h: 250, p: 14, lc: .5 } } },
+    { k: 'aquario', nome: 'Aquário', g: 'Sala', v: { f: { h: 158, p: 26 } } },
+    { k: 'geladeira', nome: 'Geladeira', g: 'Cozinha', v: { f: { h: 250, p: 26 }, l: { h: 250, p: 34 } } },
+    { k: 'fogao', nome: 'Fogão', g: 'Cozinha', v: { f: { h: 152, p: 26 }, l: { h: 152, p: 34 } } },
+    { k: 'mesa', nome: 'Mesa redonda', g: 'Cozinha', v: { f: { h: 110, p: 36 } } },
+    { k: 'mesaret', nome: 'Mesa comprida', g: 'Cozinha', v: { f: { h: 118, p: 36 }, l: { h: 128, p: 56 } } },
+    { k: 'cadeira', nome: 'Cadeira', g: 'Cozinha', v: { f: { h: 148, p: 22, s: F2(.5, .5) }, l: { h: 148, p: 22, s: [{ x: .36, y: .48, lado: 1 }] }, c: { h: 146, p: 22 } } },
+    { k: 'qbarco', nome: 'Barquinho', g: 'Parede', parede: 1, v: { f: { h: 92 } } }, { k: 'qarca', nome: 'Arca de Noé', g: 'Parede', parede: 1, v: { f: { h: 92 } } },
+    { k: 'qleao', nome: 'Leão', g: 'Parede', parede: 1, v: { f: { h: 108 } } }, { k: 'qmontanha', nome: 'Pôr do sol', g: 'Parede', parede: 1, v: { f: { h: 122 } } },
+    { k: 'qflores', nome: 'Flores', g: 'Parede', parede: 1, v: { f: { h: 106 } } }, { k: 'qfamilia', nome: 'Fotos da família', g: 'Parede', parede: 1, v: { f: { h: 72 } } },
+    { k: 'relogio', nome: 'Relógio', g: 'Parede', parede: 1, v: { f: { h: 78 } } }, { k: 'espelho', nome: 'Espelho', g: 'Parede', parede: 1, v: { f: { h: 122 } } },
+    { k: 'prateleira', nome: 'Prateleira', g: 'Parede', parede: 1, v: { f: { h: 76 } } },
+    { k: 'planta', nome: 'Planta', g: 'Enfeites', v: { f: { h: 165, p: 18, lc: .5 } } }, { k: 'girassol', nome: 'Girassóis', g: 'Enfeites', v: { f: { h: 150, p: 16, lc: .5 } } },
+    { k: 'cacto', nome: 'Cacto', g: 'Enfeites', v: { f: { h: 90, p: 14, lc: .7 } } }, { k: 'arvore', nome: 'Arvorezinha', g: 'Enfeites', v: { f: { h: 235, p: 18, lc: .45 } } },
+    { k: 'tapete', nome: 'Tapete redondo', g: 'Enfeites', chao: 1, v: { f: { h: 74, s: F2(.6, .32, .68) } } }, { k: 'tapetestar', nome: 'Tapete de estrelas', g: 'Enfeites', chao: 1, v: { f: { h: 78, s: F2(.6, .32, .68) } } },
+    { k: 'tapetefranja', nome: 'Tapete de franjas', g: 'Enfeites', chao: 1, v: { f: { h: 78, s: F2(.6, .32, .68) } } } ];
+  const CAT = {}; const SUF = { f: '', l: '_lado', c: '_costas', d: '_diag' };
+  for (const M of MOVEIS) { CAT[M.k] = M; M.pos = []; for (const k of ['f', 'l', 'c', 'd']) if (M.v[k]) { const v = M.v[k]; v.k = k; v.img = v.img || M.k + SUF[k]; M.pos.push({ v, flip: 0 }); if (k === 'l' || k === 'd') M.pos.push({ v, flip: 1 }); } }
   const BGH = 640;
   const LUGARES = {
-    casa: { nome: 'Minha Casa', bg: 'mh_bg_casa2.webp', w: 5663, chao: [520, 630], comodo: 944, inicio: 2.5, abas: ['familia', 'moveis'],
+    casa: { nome: 'Minha Casa', bg: 'mh_bg_casa3.webp', w: 5663, chao: [498, 630], comodo: 944, inicio: 2.5,
+      parede: x => { const q = ((x % 944) + 944) % 944, m = Math.min(q, 944 - q); return m >= 203 ? 486 : m <= 24 ? 600 : 486 + (203 - m) * .63; }, // pé da parede: reto no fundo, sobe pelas laterais; a passagem entre os cômodos é pela frente
+      fixos: [[1018, 1122, 534], [1120, 1170, 512], [4872, 5132, 514], [5362, 5444, 512]], // balcão da cozinha, banheira, vaso
+      abas: ['familia', 'moveis'],
       comodos: ['Quarto do papai e da mamãe', 'Cozinha', 'Sala', 'Meu quarto', 'Quarto dos irmãos', 'Banheiro'] },
-    escola: { nome: 'Minha Escola', bg: 'mh_bg_escola.webp', w: 1493, chao: [430, 628], vista: 1000, abas: ['familia', 'amigos'] },
+    escola: { nome: 'Minha Escola', bg: 'mh_bg_escola.webp', w: 1493, chao: [430, 628], vista: 1000, parede: x => x > 930 && x < 1046 ? 420 + (x - 930) * .7 : x > 1280 ? 440 + (x - 1280) * .21 : 420, fixos: [[232, 402, 446], [758, 950, 462], [1040, 1080, 524]], abas: ['familia', 'amigos'] },
     quadra: { nome: 'A Quadra', bg: 'mh_bg_quadra.webp', w: 1493, chao: [462, 632], vista: 1000,
       // traves desenhadas no fundo: boca do gol (x da linha do gol, x do fundo da rede, faixa de profundidade y)
       gols: [{ lado: -1, linha: 240, rede: 120, y0: 446, y1: 500 }, { lado: 1, linha: 1253, rede: 1373, y0: 446, y1: 500 }], abas: ['familia', 'amigos', 'bola'] },
     praca: { nome: 'A Praça', bg: 'mh_bg_praca.webp', w: 1493, chao: [492, 628], vista: 1000, abas: ['familia', 'amigos', 'bola'] },
     igreja: { nome: 'A Igreja', bg: 'mh_bg_igreja.webp', w: 1493, chao: [535, 630], vista: 1000, abas: ['familia', 'amigos'] },
-    sorveteria: { nome: 'A Sorveteria', bg: 'mh_bg_sorveteria.webp', w: 1493, chao: [520, 630], vista: 1000, abas: ['familia', 'amigos'] },
+    sorveteria: { nome: 'A Sorveteria', bg: 'mh_bg_sorveteria.webp', w: 1493, chao: [520, 630], vista: 1000, fixos: [[72, 300, 560]], abas: ['familia', 'amigos'] },
   };
   const SIZE = {};
-  const carregaImg = n => new Promise(res => { const im = new Image(); im.onload = () => { SIZE[n] = [im.naturalWidth, im.naturalHeight]; res(true); }; im.onerror = () => res(false); im.src = IMGM + 'obj_mh_' + n + '.webp'; });
+  const carregaImg = n => new Promise(res => { const im = new Image(); im.onload = () => { SIZE[n] = [im.naturalWidth, im.naturalHeight]; res(true); }; im.onerror = () => res(false); im.src = IMGM + 'obj_mh_' + n + '.webp?v=2'; });
   let prontos = null;
-  const carrega = () => prontos || (prontos = Promise.all([BONECO.pronto, ...BICHOS.map(carregaImg), ...MOVEIS.map(m => carregaImg(m.k))]));
+  const carrega = () => prontos || (prontos = Promise.all([BONECO.pronto, ...BICHOS.map(carregaImg), ...MOVEIS.flatMap(m => m.pos.filter(p => !p.flip).map(p => carregaImg(p.v.img).then(ok => { if (!ok) m.pos = m.pos.filter(q => q.v !== p.v); })))]).then(() => { for (let i = MOVEIS.length; i--;) if (!MOVEIS[i].pos.length) { delete CAT[MOVEIS[i].k]; MOVEIS.splice(i, 1); } }));
 
   // ---------- dados salvos ----------
   const CHAVE = 'mh_v2';
@@ -79,18 +116,23 @@
 @keyframes mhpulsa2 { 50% { transform: scale(1.06); } }
 .mh-tit { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 30; background: #fff; border-radius: 999px; padding: .3em 1em; font-weight: 800; color: #3b2616; font-size: clamp(14px, 2.4vw, 20px); box-shadow: 0 3px 0 #0003; white-space: nowrap; pointer-events: none; }
 /* lugar */
-.mh-cena { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: none; }
+.mh-cena { position: absolute; inset: 0; z-index: 0; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: none; }
 .mh-cena::-webkit-scrollbar { display: none; }
 .mh-mundo { position: absolute; left: 0; background-size: 100% 100%; }
 .mh-obj { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; touch-action: none; cursor: grab; transform-origin: 50% 100%; }
 .mh-obj[data-t=movel] { touch-action: pan-x; cursor: pointer; } .mh-edita .mh-obj[data-t=movel] { touch-action: none; cursor: grab; }
+.mh-obj[data-t=movel]:not(.mh-parede):not(.mh-tapete)::before { content: ''; position: absolute; left: 1%; right: 1%; bottom: -5px; height: 12px; background: radial-gradient(closest-side, #3b261655, #3b261600); pointer-events: none; }
+.mh-parede { filter: drop-shadow(2px 3px 2px #0004); }
+.mh-deita .mh-nome, .mh-deita.sel::after { display: none; }
+.mh-gr { grid-column: 1/-1; font-weight: 900; font-size: 13px; color: #8a5a24; margin-top: 4px; } .mh-it.larga { grid-column: 1/-1; aspect-ratio: auto; padding: .6em; font-weight: 900; font-size: 13px; color: #3b2616; background: #ffd35c; }
+.mov .mh-it { background-size: 82% 66%; background-position: 50% 28%; } .mov .mh-it.larga { background-image: none; }
 .mh-obj.pega { filter: drop-shadow(0 10px 8px #0005); cursor: grabbing; }
 .mh-obj.gira { animation: mhgira .35s; }
 .mh-obj.toc { animation: mhtoc .32s; transform-origin: 50% 100%; }
 @keyframes mhtoc { 30% { scale: 1.04 .95; } 65% { scale: .98 1.03; } }
 .mh-edita .mh-obj[data-t=movel] { outline: 3px dashed #fff9; outline-offset: -4px; border-radius: 14px; }
 .mh-editbar { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 40; display: none; gap: 10px; align-items: center; background: #fff; border-radius: 999px; padding: 6px 8px 6px 16px; font: 700 clamp(12px, 2.2vw, 16px) system-ui; color: #a0521c; box-shadow: 0 4px 14px #0003; white-space: nowrap; }
-.mh-edita .mh-editbar { display: flex; }
+.mh-edita .mh-editbar { display: flex; } .mh-edita .mh-dica { display: none; }
 .mh-editbar button { border: 0; border-radius: 999px; background: #3fbf6a; color: #fff; font: 800 1em system-ui; padding: .45em 1em; }
 @keyframes mhgira { 50% { scale: 1.08 .94; } }
 .mh-obj.sel::after { content: '⬇'; position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 26px; color: #ffd35c; text-shadow: 0 2px 0 #3b2616, 0 0 6px #fff; animation: mhsel 1s ease-in-out infinite; pointer-events: none; }
@@ -106,7 +148,7 @@
 .mh-painel { position: absolute; left: 76px; top: 60px; bottom: 10px; width: 168px; z-index: 31; background: #fffffff2; border-radius: 18px; box-shadow: 0 4px 12px #0003; display: flex; flex-direction: column; overflow: hidden; transform: translateX(calc(-100% - 90px)); transition: transform .25s ease; }
 .mh-painel.aberto { transform: none; }
 .mh-painel h3 { margin: 8px 10px 4px; font-size: 15px; color: #3b2616; }
-.mh-painel .lista { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px 10px; align-content: start; scrollbar-width: thin; }
+.mh-painel .lista { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px 10px; align-content: start; grid-auto-rows: max-content; scrollbar-width: thin; }
 .mh-it { border: 3px solid #ffd35c; border-radius: 14px; background: #fff8e6 center/contain no-repeat; cursor: pointer; position: relative; aspect-ratio: 1; padding: 0; overflow: hidden; }
 .mh-it small { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; text-align: center; font-weight: 800; color: #3b2616; background: #fffc; }
 .mh-it .mini { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); height: 84%; }
@@ -272,7 +314,7 @@
     function desenha() {
       bon.innerHTML = ''; ctrlPrev = null;
       const hMax = Math.max(120, bon.clientHeight);
-      if (atual.papel === 'bicho') { atual.look = atual.look || BICHOS[0]; const im = el('img', '', bon); im.src = IMGM + 'obj_mh_' + atual.look + '.webp'; im.style.height = Math.min(hMax, hMax * ALTBICHO[atual.look] / 150) + 'px'; return; }
+      if (atual.papel === 'bicho') { atual.look = atual.look || BICHOS[0]; const im = el('img', '', bon); im.src = IMGM + 'obj_mh_' + atual.look + '.webp?v=2'; im.style.height = Math.min(hMax, hMax * ALTBICHO[atual.look] / 150) + 'px'; return; }
       const h = Math.min(hMax, hMax * (BONECO.altura(atual.cfg) + 30) / 270); const b = boneco(bon, atual.cfg, h); ctrlPrev = b.ctrl;
       if (andando) ctrlPrev.modo('anda'); ctrlPrev.dir(virado);
     }
@@ -285,7 +327,7 @@
         b.onclick = () => { som('pop'); atual = { id: null, papel: k, nome: '', cfg: k === 'bicho' ? null : BONECO.aleatorio(k) }; if (k === 'bicho') atual.look = BICHOS[0]; editar = null; nome.value = ''; tudo(); fala(n + '!'); }; }
       if (D.familia.length) el('div', 'cr-sep', pap);
       for (const p of D.familia) { const b = el('button', 'cr-papel salvo' + (atual.id === p.id ? ' on' : ''), pap);
-        if (p.papel === 'bicho') { const im = el('img', '', b); im.src = IMGM + 'obj_mh_' + p.look + '.webp'; im.style.cssText = 'width:40px;height:40px;object-fit:contain'; }
+        if (p.papel === 'bicho') { const im = el('img', '', b); im.src = IMGM + 'obj_mh_' + p.look + '.webp?v=2'; im.style.cssText = 'width:40px;height:40px;object-fit:contain'; }
         else { const cv = BONECO.peca('rosto', null, cfgDe(p)); if (cv) b.appendChild(cv); }
         el('span', '', b).textContent = (p.nome || '').slice(0, 7);
         b.onclick = () => { som('pop'); atual = JSON.parse(JSON.stringify(p)); if (atual.cfg) atual.cfg = BONECO.normaliza(atual.cfg); editar = p; nome.value = atual.nome; tudo(); }; }
@@ -301,7 +343,7 @@
     function gaveta() {
       gav.innerHTML = '';
       if (atual.papel === 'bicho') { el('div', 'cr-titulo', gav).textContent = 'Escolha o bichinho'; const g = el('div', 'cr-grade', gav);
-        for (const b of BICHOS) { const o = el('button', 'cr-op' + (atual.look === b ? ' on' : ''), g); const im = el('img', '', o); im.src = IMGM + 'obj_mh_' + b + '.webp'; o.onclick = () => { som('pop'); atual.look = b; fala(SOMBICHO[b]); desenha(); gaveta(); }; }
+        for (const b of BICHOS) { const o = el('button', 'cr-op' + (atual.look === b ? ' on' : ''), g); const im = el('img', '', o); im.src = IMGM + 'obj_mh_' + b + '.webp?v=2'; o.onclick = () => { som('pop'); atual.look = b; fala(SOMBICHO[b]); desenha(); gaveta(); }; }
         return; }
       const c = atual.cfg, titulo = CATS.find(x => x[0] === cat)[1];
       el('div', 'cr-titulo', gav).textContent = titulo;
@@ -349,52 +391,135 @@
     function cria(d) {
       const o = { ...d }; o.el = el('div', 'mh-obj', mundo); o.el.dataset.t = o.tipo;
       if (o.tipo === 'gente') { o.h = BONECO.altura(o.cfg) * 1.04; o.ar = BONECO.proporcao(o.cfg); o.b = BONECO.monta(o.el, o.cfg); }
-      else if (o.tipo === 'bicho') { o.h = ALTBICHO[o.look] || 90; const z = SIZE[o.look] || [1, 1]; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${o.look}.webp)`; }
-      else if (o.tipo === 'movel') { mostraMovel(o); }
+      else if (o.tipo === 'bicho') { o.h = ALTBICHO[o.look] || 90; const z = SIZE[o.look] || [1, 1]; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${o.look}.webp?v=2)`; }
+      else if (o.tipo === 'movel') { o.mid = o.mid || 'm' + (uid++); o.cat = CAT[o.look]; mostraMovel(o); if (o.cat.parede) o.el.classList.add('mh-parede'); if (o.cat.chao) o.el.classList.add('mh-tapete'); }
       if (o.nome) { o.nomeEl = el('div', 'mh-nome', o.el); o.nomeEl.textContent = o.nome; }
       objs.push(o); poe(o); arrasta(o); return o;
     }
-    function mostraMovel(o) { const lado = o.giro % 2 === 1 && LADO[o.look]; const n = lado ? o.look + '_lado' : o.look; const z = SIZE[n] || [1, 1]; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${n}.webp)`; }
+    // ---- posição do móvel (giro = qual desenho) ----
+    const vis = o => o.cat.pos[(o.giro || 0) % o.cat.pos.length];
+    function mostraMovel(o) { const p = vis(o), z = SIZE[p.v.img] || [1, 1]; o.h = p.v.h; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${p.v.img}.webp?v=2)`; }
+    const larg = o => o.h * o.ar;
+    // ---- quadros: na parede do fundo ficam retos; na lateral entram na perspectiva da parede ----
+    const VP = 338, escP = q => (472 - Math.min(q, 944 - q)) / 269;
+    function poeParede(o) {
+      const sala = Math.floor(o.x / 944), q = o.x - sala * 944, w = larg(o), h = o.h; let p = null;
+      if (L.comodo && (q < 200 || q > 744)) { const e = q < 200 ? 1 : -1, c = e > 0 ? q : 944 - q, m = Math.min(24, w * .17), a = c - m, b = c + m, meio = (o.y - h / 2 - VP) / escP(c), Y = (d, k) => VP + (meio + k * h / 2) * escP(d);
+        const esq = e > 0 ? a : b, dir = e > 0 ? b : a, X = d => sala * 944 + (e > 0 ? d : 944 - d); p = [X(esq), Y(esq, -1), X(dir), Y(dir, -1), X(dir), Y(dir, 1), X(esq), Y(esq, 1)].map(n => n * s); }
+      const W = w * s, H = h * s; Object.assign(o.el.style, { width: W + 'px', height: H + 'px', zIndex: o.pega ? 9000 : 5, transformOrigin: p ? '0 0' : '' });
+      if (!p) { Object.assign(o.el.style, { left: (o.x * s - W / 2) + 'px', top: (o.y * s - H) + 'px', transform: '' }); return; }
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = p, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / D, k = (dx1 * dy3 - dx3 * dy1) / D;
+      o.el.style.left = o.el.style.top = '0'; o.el.style.transform = `matrix3d(${[(x1 - x0 + g * x1) / W, (y1 - y0 + g * y1) / W, 0, g / W, (x3 - x0 + k * x3) / H, (y3 - y0 + k * y3) / H, 0, k / H, 0, 0, 1, 0, x0, y0, 0, 1].map(n => +n.toFixed(8)).join(',')})`;
+    }
     function poe(o) {
-      const h = o.h * s, w = h * o.ar, flip = o.tipo === 'movel' ? (LADO[o.look] ? o.giro >= 2 : o.giro % 2 === 1) : o.flip;
-      Object.assign(o.el.style, { left: (o.x * s - w / 2) + 'px', top: (o.y * s - h) + 'px', width: w + 'px', height: h + 'px',
-        zIndex: o.pega ? 9000 : o.tipo === 'bola' ? 8000 : o.sobre ? Math.round(o.sobre) + 3 : Math.round(o.y) + (o.tipo === 'movel' ? (o.look === 'tapete' ? -400 : 0) : 2) });
-      if (o.tipo !== 'gente') o.el.style.transform = flip ? 'scaleX(-1)' : '';
+      if (o.cat && o.cat.parede) return poeParede(o);
+      const h = o.h * s, w = h * o.ar, flip = o.tipo === 'movel' ? vis(o).flip : o.flip, v = o.em && !o.tw ? lugar(o) : null;
+      let left = o.x * s - w / 2, top = o.y * s - h, z = Math.round(o.y) + (o.tipo === 'movel' ? 0 : 2), tr = '', org = '', cl = '';
+      if (o.tipo === 'movel' && o.cat.chao) z = 6;
+      if (o.em) z = Math.round(o.em.y) + (v && v.tras ? -1 : 1 + (o.vg || 0));
+      if (v && v.ang != null && o.b) { const hc = (o.b.cabeca[0] + o.b.cabeca[1]) / 2; left = v.hx * s - w / 2; top = v.hy * s - hc * h; tr = `rotate(${v.ang}deg)`; org = `50% ${hc * 100}%`; cl = `polygon(-60% -40%, 160% -40%, 160% ${v.corte * 100}%, -60% ${v.corte * 100}%)`; }
+      Object.assign(o.el.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px', zIndex: o.pega ? 9000 : o.tipo === 'bola' ? 8000 : z, transformOrigin: org });
+      if (o.b) { o.el.style.transform = tr; const bn = o.el.querySelector('.bn-raiz'); if (bn && bn.style.clipPath !== cl) bn.style.clipPath = cl; o.el.classList.toggle('mh-deita', !!cl); }
+      else o.el.style.transform = flip ? 'scaleX(-1)' : '';
       if (o.nomeEl) o.nomeEl.style.transform = flip && o.tipo !== 'gente' ? 'translateX(-50%) scaleX(-1)' : '';
     }
-    const guarda = () => { D.lugares[k] = objs.filter(o => o.tipo !== 'bola').map(o => ({ tipo: o.tipo, look: o.look, pid: o.pid, nome: o.nome, cfg: o.pid ? undefined : o.cfg, h: o.tipo === 'movel' ? o.h : undefined,
-      x: Math.round(o.x), y: Math.round(o.y), giro: o.giro || 0, flip: o.flip ? 1 : 0, sobre: o.sobre || 0 })); salva(); };
+    // ---- lugares de sentar/deitar ----
+    const vagas = m => (m.cat && vis(m).v.s) || [];
+    function lugar(o) { // onde o personagem fica no móvel o.em
+      const m = o.em, V = vagas(m)[o.vg || 0]; if (!V) return null; const fl = vis(m).flip ? -1 : 1, w = larg(m), X = m.x + fl * (V.x - .5) * w, Y = m.y - m.h * (1 - V.y);
+      if (V.ang == null) return { tras: V.tras, lado: V.lado, dir: fl, x: X, y: Y + (o.b ? o.h * (V.lado ? o.b.fracLado : o.b.fracSenta) : 8) };
+      if (!o.b) return { dir: fl, x: X - Math.sin(V.ang * fl * Math.PI / 180) * 46, y: Y + Math.cos(V.ang * Math.PI / 180) * 34 + 14 }; // bichinho deita em cima da coberta
+      const a = V.ang * fl * Math.PI / 180, meia = (o.b.cabeca[1] - o.b.cabeca[0]) / 2 * o.h, dist = meia + o.h * .02, hx = X + Math.sin(a) * dist, hy = Y - Math.cos(a) * dist, hc = (o.b.cabeca[0] + o.b.cabeca[1]) / 2;
+      return { ang: V.ang * fl, hx, hy, dir: 1, corte: hc + dist / o.h, x: hx, y: hy + (1 - hc) * o.h };
+    }
+    function acomoda(o) { const v = lugar(o); if (!v) return false; o.x = v.x; o.y = v.y; if (o.b) { o.b.dir(v.dir); o.b.modo(v.ang != null ? 'dorme' : v.lado ? 'sentalado' : 'senta'); } else o.flip = v.dir > 0; poe(o); return true; }
+    // ================= FÍSICA: parede, móveis e objetos do cenário são sólidos =================
+    const pePar = x => L.parede ? L.parede(x) : 0;
+    const solido = m => m.tipo === 'movel' && !m.pega && !m.cat.parede && !m.cat.chao;
+    const pegada = m => { const p = vis(m).v, w = larg(m) * (p.lc || .97) / 2; return [m.x - w, m.x + w, m.y - p.p, m.y]; }; // retângulo que o móvel ocupa no chão
+    let blocos = null; const muda = () => { blocos = null; };
+    const obst = () => blocos || (blocos = [...objs.filter(solido).map(pegada), ...(L.fixos || []).map(([a, b, y]) => [a, b, 0, y])]);
+    const raio = o => o.tipo === 'gente' ? Math.min(30, 12 + o.h * .07) : 24;
+    function livre(o, x, y) {
+      if (x < 34 || x > L.w - 34 || y < L.chao[0] || y > L.chao[1] || y < pePar(x) + 5) return false; const R = raio(o);
+      for (const [a, b, c, d] of obst()) if (x > a - R && x < b + R && y > c - 5 && y < d + 8) return false; return true;
+    }
+    const reta = (o, x0, y0, x1, y1) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0) / 4, Math.abs(y1 - y0) / 1.5)); for (let i = 1; i <= n; i++) if (!livre(o, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
+    const CX = 14, CY = 6;
+    function pertoLivre(o, x, y) { if (livre(o, x, y)) return [x, y]; let best = null, bd = 1e9;
+      for (let Y = L.chao[0]; Y <= L.chao[1]; Y += 4) for (let dx = 0; dx < 700 && dx < bd; dx += 7) for (const X of dx ? [x - dx, x + dx] : [x]) { const d = dx + Math.abs(Y - y) * 1.6; if (d < bd && livre(o, X, Y)) { bd = d; best = [X, Y]; } }
+      return best || [x, y]; }
+    // caminho que DÁ A VOLTA nos móveis (busca em grade); se não houver passagem, para no ponto mais perto
+    function rota(o, tx, ty) {
+      let [x0, y0] = pertoLivre(o, o.x, o.y); if (reta(o, x0, y0, tx, ty)) return x0 === o.x && y0 === o.y ? [[tx, ty]] : [[x0, y0], [tx, ty]];
+      const nx = Math.ceil(L.w / CX), ny = Math.floor((L.chao[1] - L.chao[0]) / CY) + 1, px = i => (i % nx + .5) * CX, py = i => L.chao[0] + Math.floor(i / nx) * CY, N = nx * ny;
+      const custo = new Float32Array(N).fill(1e9), pai = new Int32Array(N).fill(-1), ok = new Int8Array(N), heap = [];
+      const L1 = i => ok[i] || (ok[i] = livre(o, px(i), py(i)) ? 1 : -1), est = i => Math.hypot(px(i) - tx, (py(i) - ty) * 1.5);
+      const poeH = (c, i) => { heap.push([c, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+      const tira = () => { const t = heap[0], u = heap.pop(); if (heap.length) { heap[0] = u; let k = 0; for (;;) { let a = 2 * k + 1; if (a >= heap.length) break; if (a + 1 < heap.length && heap[a + 1][0] < heap[a][0]) a++; if (heap[k][0] <= heap[a][0]) break; [heap[a], heap[k]] = [heap[k], heap[a]]; k = a; } } return t; };
+      const ci = Math.max(0, Math.min(nx - 1, Math.floor(x0 / CX))), cj = Math.max(0, Math.min(ny - 1, Math.round((y0 - L.chao[0]) / CY)));
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = ci + i, b = cj + j; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const n = b * nx + a; if (L1(n) > 0) { custo[n] = Math.hypot(px(n) - x0, py(n) - y0); poeH(custo[n] + est(n), n); } }
+      let fim = -1, me = 1e9;
+      while (heap.length) { const [c, i] = tira(), e = est(i); if (c > custo[i] + e + .01) continue; if (e < me) { me = e; fim = i; } if (e < CX) break; const a = i % nx, b = (i / nx) | 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const A = a + di, B = b + dj; if (A < 0 || B < 0 || A >= nx || B >= ny) continue; const n = B * nx + A; if (L1(n) < 0) continue; const k = custo[i] + Math.hypot(di * CX, dj * CY * 1.5); if (k < custo[n] - .01) { custo[n] = k; pai[n] = i; poeH(k + est(n), n); } } }
+      if (fim < 0) return [[x0, y0]];
+      let p = []; for (let i = fim; i >= 0; i = pai[i]) p.push([px(i), py(i)]); p.reverse(); if (livre(o, tx, ty) && reta(o, ...p.at(-1), tx, ty)) p.push([tx, ty]);
+      const lim = [[x0, y0]]; for (let i = 0; i < p.length;) { let j = p.length - 1; while (j > i && !reta(o, ...lim.at(-1), ...p[j])) j--; lim.push(p[j]); i = j + 1; } // estica a corda: tira os zigue-zagues
+      if (x0 === o.x && y0 === o.y) lim.shift(); return lim;
+    }
+    // móvel: não entra na parede nem em outro móvel; solto perto da parede, encosta nela
+    function cabe(m, x, y) { const p = vis(m).v, w = larg(m) * (p.lc || .97) / 2, c = y - p.p; if (y > 636 || x - w < 20 || x + w > L.w - 20 || c < pePar(x - w) || c < pePar(x + w)) return false;
+      for (const [a, b, d, e] of obst()) if (x + w > a + 3 && x - w < b - 3 && y > d + 2 && c < e - 2) return false; return true; }
+    function ajeita(m) {
+      m.x = Math.max(30, Math.min(L.w - 30, m.x)); const C = m.cat;
+      if (C.parede) { const sl = Math.floor(m.x / 944), q = m.x - sl * 944, w2 = larg(m) / 2; let y = Math.max(172 + m.h, Math.min(452, m.y)); if (q >= 200 && q <= 744) m.x = sl * 944 + Math.max(208 + w2, Math.min(736 - w2, q)); else { const c = Math.min(q, 944 - q), n = Math.max(152, Math.min(182, c)); m.x = sl * 944 + (q < 472 ? n : 944 - n); y = Math.max(200 + m.h, Math.min(430, y)); } m.y = y; return; }
+      if (C.chao) { const w = larg(m) / 2; m.y = Math.max(486 + m.h, Math.min(638, m.y)); for (let i = 0; i < 40 && m.y - m.h * .7 < Math.max(pePar(m.x - w), pePar(m.x + w)); i++) m.x += (m.x % 944 < 472 ? 6 : -6); return; }
+      blocos = [...objs.filter(o => o !== m && solido(o) && o.posto).map(pegada), ...(L.fixos || []).map(([a, b, y]) => [a, b, 0, y])];
+      const p = vis(m).v.p, enc = pePar(m.x) + p + 1; let y = Math.min(636, m.y); if (y < enc + 26) y = enc;
+      let best = null, bd = 1e9; for (let Y = 486 + p; Y <= 636; Y += Y < 487 + p ? 1 : 5) for (let dx = 0; dx < 1500 && dx < bd; dx += 6) for (const X of dx ? [m.x - dx, m.x + dx] : [m.x]) { const d = dx + Math.abs(Y - y) * 1.4; if (d < bd && cabe(m, X, Y)) { bd = d; best = [X, Y]; } }
+      if (y === enc && cabe(m, m.x, enc)) best = [m.x, enc]; if (best) { m.x = best[0]; m.y = best[1]; } m.posto = 1; muda();
+    }
+    // depois de mexer num móvel: quem estava nele se acomoda (ou levanta) e quem ficou no caminho dá um passo para o lado
+    function arruma(m, anima) { ajeita(m); poe(m); muda();
+      for (const o of objs) if (o.tipo === 'gente' || o.tipo === 'bicho') { if (o.em === m) { if (!(o.vg < vagas(m).length && acomoda(o))) desce(o); } else if (!o.em && !o.tw && !livre(o, o.x, o.y)) { const [x, y] = pertoLivre(o, o.x, o.y); if (anima) pulinho(o, y, 260, 14, null, x); else { o.x = x; o.y = y; poe(o); } } } }
+    function saida(o, m) { const fl = vis(m).flip ? -1 : 1, V = vagas(m)[o.vg || 0] || {}, w = larg(m); return pertoLivre(o, V.lado ? m.x + fl * (w / 2 + raio(o) + 4) : Math.max(m.x - w / 2, Math.min(m.x + w / 2, o.x)), V.lado ? m.y - 4 : m.y + 10); }
+    function desce(o) { const m = o.em; o.em = null; const [x, y] = saida(o, m); if (o.b) o.b.modo('parado'); pulinho(o, y, 300, 16, () => guarda(), x); }
+    const guarda = () => { D.lugares[k] = objs.filter(o => o.tipo !== 'bola').map(o => ({ tipo: o.tipo, look: o.look, pid: o.pid, nome: o.nome, cfg: o.pid ? undefined : o.cfg, mid: o.mid, v: 3,
+      x: Math.round(o.x), y: Math.round(o.y), giro: o.giro || 0, flip: o.flip ? 1 : 0, em: o.em ? o.em.mid : undefined, vg: o.em ? o.vg || 0 : undefined })); salva(); };
     // ---- escolhido (anda quando toca no chão) ----
     let sel = null, edita = false;
     const escolhe = o => { if (sel) sel.el.classList.remove('sel'); sel = o; if (o) o.el.classList.add('sel'); };
     const fala2 = o => { if (!o.nomeEl) return; o.el.classList.add('fala'); clearTimeout(o.tf); o.tf = setTimeout(() => o.el.classList.remove('fala'), 1600); };
     const toque = o => {
       if (o.tipo === 'gente' || o.tipo === 'bicho') { escolhe(o); fala2(o); fala(o.tipo === 'bicho' ? SOMBICHO[o.look] : sorte(['Oi! Eu sou ' + o.nome + '!', o.nome + '!', 'Vamos brincar!', 'Eu te amo!', 'Para onde eu vou?'])); som('pop'); }
-      else if (o.tipo === 'movel' && !edita && ASSENTO[o.look] != null && sel && (sel.tipo === 'gente' || sel.tipo === 'bicho') && !sel.pega) {
-        if (sel.sobre === o.y && Math.abs(sel.x - o.x) < o.h * o.ar * .5) { vaiPara(sel, sel.x, o.y + 14); som('pop'); }
-        else { const w = o.h * o.ar, vagas = (o.look === 'sofa' || o.look === 'cama') ? [0, -.24, .24] : [0];
-          const dx = vagas.map(f => f * w).find(f => !objs.some(q => q !== sel && q.sobre === o.y && Math.abs(q.x - (o.x + f)) < w * .12)) ?? 0;
-          vaiPara(sel, o.x + dx, o.y + 14); sel.vaiSentar = { m: o, x: o.x + dx }; fala2(sel); som('pop'); } }
+      else if (o.tipo === 'movel' && !edita && vagas(o).length && sel && (sel.tipo === 'gente' || sel.tipo === 'bicho') && !sel.pega) {
+        if (sel.em === o) { const [x, y] = saida(sel, o); vaiPara(sel, x, y); som('pop'); }
+        else { const n = vagas(o).findIndex((_, i) => !objs.some(q => q !== sel && (q.em === o && q.vg === i || q.vaiSentar && q.vaiSentar.m === o && q.vaiSentar.vg === i)));
+          if (n < 0) { fala('Já está cheio!'); som('pop'); return; }
+          if (o.cat.bebe && sel.b && sel.cfg.idade !== 'bebe') { const [x, y] = saida(sel, o); vaiPara(sel, x, y); fala('O berço é do bebê!'); som('pop'); return; }
+          const g = { em: o, vg: n }, V = vagas(o)[n], fl = vis(o).flip ? -1 : 1, w = larg(o), X = V.lado ? o.x + fl * (w / 2 + raio(sel) + 4) : o.x + fl * (V.x - .5) * w * (V.ang ? .4 : 1);
+          const [x, y] = pertoLivre(sel, X, V.lado ? o.y - 4 : o.y + 10); vaiPara(sel, x, y); sel.vaiSentar = { m: g.em, vg: n }; fala2(sel); som('pop'); } }
       else if (o.tipo === 'movel' && !edita) { o.el.classList.remove('toc'); void o.el.offsetWidth; o.el.classList.add('toc'); som('pop'); }
-      else if (o.tipo === 'movel') { o.giro = ((o.giro || 0) + 1) % (LADO[o.look] ? 4 : 2); mostraMovel(o); o.el.classList.remove('gira'); void o.el.offsetWidth; o.el.classList.add('gira'); som('pop'); poe(o); guarda();
-        for (const q of objs) if (q.sobre && Math.abs(q.x - o.x) < o.h * o.ar * .5) { q.sobre = 0; q.y = Math.min(L.chao[1], o.y + 20); if (q.b) q.b.modo('parado'); poe(q); } }
+      else if (o.tipo === 'movel') { o.giro = ((o.giro || 0) + 1) % o.cat.pos.length; mostraMovel(o); o.el.classList.remove('gira'); void o.el.offsetWidth; o.el.classList.add('gira'); som('pop'); arruma(o, true); guarda(); }
       else som('pop');
     };
     const toqueSel = (p, m) => { const ant = sel; sel = p; toque(m); sel = ant === p ? p : ant; };
     // senta no móvel (mesma conta do soltar em cima)
     // sentar/levantar: pulinho suave (o.tw) em vez de teletransportar
-    const pulinho = (o, y1, d, alt, fim) => { o.tw = { y0: o.y, y1, t0: performance.now(), d, alt, fim }; };
-    function senta(o, m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]), y1 = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6);
-      o.sobre = m.y; if (o.b) { o.b.dir(1); o.b.modo('parado'); } poe(o);
-      pulinho(o, y1, 340, 22, () => { if (o.b) o.b.modo('senta'); som('pop'); guarda(); }); }
-    // ---- andar até um ponto ----
+    const pulinho = (o, y1, d, alt, fim, x1) => { o.tw = { y0: o.y, y1, x0: o.x, x1: x1 ?? o.x, t0: performance.now(), d, alt, fim }; };
+    function senta(o, m, vg) { if (!objs.includes(m) || objs.some(q => q !== o && q.em === m && q.vg === vg)) return; o.em = m; o.vg = vg; const v = lugar(o); if (!v) { o.em = null; return; } if (o.b) { o.b.dir(v.dir); o.b.modo('parado'); }
+      pulinho(o, v.y, 360, 24, () => { acomoda(o); som('pop'); if (v.ang != null) fala(sorte(['Boa noite!', 'Que soninho!', 'Bons sonhos!'])); guarda(); }, v.x); }
+    // ---- andar até um ponto (desviando do que é sólido) ----
     function vaiPara(o, x, y) {
       o.vaiSentar = null; o.paraEm = 0;
-      o.alvo = { x: Math.max(40, Math.min(L.w - 40, x)), y: Math.max(L.chao[0], Math.min(L.chao[1], y)) };
-      if (o.sobre && !o.tw) { const m = o.sobre; o.sobre = 0; if (o.b) o.b.modo('parado'); // levanta: desce do assento para o chão na frente do móvel e só então anda
-        pulinho(o, Math.max(L.chao[0], Math.min(L.chao[1], m + 14)), 300, 16, () => { if (o.alvo && o.b) { o.b.modo('anda'); o.b.dir(o.alvo.x >= o.x ? 1 : -1); } }); poe(o); return; }
+      x = Math.max(40, Math.min(L.w - 40, x)); y = Math.max(L.chao[0], Math.min(L.chao[1], y)); o.quer = { x, y };
+      if (o.em && !o.tw) { const [sx, sy] = saida(o, o.em); o.em = null; if (o.b) o.b.modo('parado'); // levanta: desce do assento para o chão ao lado do móvel e só então anda
+        o.alvo = null; pulinho(o, sy, 300, 16, () => { const q = o.quer, vs = o.vaiSentar; if (q) { vaiPara(o, q.x, q.y); o.vaiSentar = vs; } }, sx); poe(o); return; }
       if (o.tw) return; // ainda levantando: o fim do pulinho começa a andar
-      if (o.b) { o.b.modo('anda'); o.b.dir(o.alvo.x >= o.x ? 1 : -1); } else o.flip = o.alvo.x > o.x;
+      [x, y] = pertoLivre(o, x, y);
+      if (!o.guia) for (let i = 0; i < 6 && objs.some(q => q !== o && !q.em && (q.tipo === 'gente' || q.tipo === 'bicho') && Math.abs(q.x - x) < 44 && Math.abs(q.y - y) < 12); i++) [x, y] = pertoLivre(o, x + (x >= o.x ? -48 : 48), y); // não para dentro de outra pessoa
+      o.rota = rota(o, x, y); const [ax, ay] = o.rota.shift(); o.alvo = { x: ax, y: ay };
+      if (o.b) { o.b.modo('anda'); if (Math.abs(ax - o.x) > 2) o.b.dir(ax >= o.x ? 1 : -1); } else o.flip = ax > o.x;
     }
     mundo.addEventListener('click', e => {
       if (e.target !== mundo) return; const r = mundo.getBoundingClientRect(); const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
@@ -407,12 +532,13 @@
       const dt = Math.min(.05, (now - t0) / 1000); t0 = now;
       for (const o of objs) {
         if (o.paraEm && now > o.paraEm) { o.paraEm = 0; if (!o.alvo && o.b) o.b.modo('parado'); }
-        if (o.tw) { const k = Math.min(1, (now - o.tw.t0) / o.tw.d), e = k * k * (3 - 2 * k); o.y = o.tw.y0 + (o.tw.y1 - o.tw.y0) * e; o.el.style.translate = `0 ${-Math.sin(k * Math.PI) * o.tw.alt * s}px`;
+        if (o.tw) { const k = Math.min(1, (now - o.tw.t0) / o.tw.d), e = k * k * (3 - 2 * k); o.y = o.tw.y0 + (o.tw.y1 - o.tw.y0) * e; o.x = o.tw.x0 + (o.tw.x1 - o.tw.x0) * e; o.el.style.translate = `0 ${-Math.sin(k * Math.PI) * o.tw.alt * s}px`;
           if (k >= 1) { const f = o.tw.fim; o.tw = null; o.el.style.translate = ''; f && f(); } poe(o); }
-        else if (o.alvo && !o.pega) { const dx = o.alvo.x - o.x, dy = o.alvo.y - o.y, d = Math.hypot(dx, dy), v = (o.tipo === 'bicho' ? 190 : 150) * (o.guia ? Math.min(2.6, Math.max(1, d / 90)) : 1) * dt;
+        else if (o.alvo && !o.pega) { const dx = o.alvo.x - o.x, dy = o.alvo.y - o.y, d = Math.hypot(dx, dy), v = (o.tipo === 'bicho' ? 190 : 150) * (o.guia ? Math.min(2.6, Math.max(1, Math.hypot(o.quer.x - o.x, o.quer.y - o.y) / 90)) : 1) * dt;
           if (Math.abs(dx) > 3) { if (o.b) o.b.dir(dx > 0 ? 1 : -1); else o.flip = dx > 0; }
           if (o.b && o.b.st.modo !== 'anda' && d > v) o.b.modo('anda');
-          if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) { if (o.guia) o.paraEm = now + 220; else o.b.modo('parado'); } o.el.style.translate = ''; if (o.vaiSentar) { senta(o, o.vaiSentar.m); o.vaiSentar = null; } else if (!o.guia) guarda(); }
+          if (d <= v && o.rota && o.rota.length) { o.x = o.alvo.x; o.y = o.alvo.y; const [ax, ay] = o.rota.shift(); o.alvo = { x: ax, y: ay }; }
+          else if (d <= v) { o.x = o.alvo.x; o.y = o.alvo.y; o.alvo = null; if (o.b) { if (o.guia) o.paraEm = now + 220; else o.b.modo('parado'); } o.el.style.translate = ''; if (o.vaiSentar) { const q = o.vaiSentar; o.vaiSentar = null; senta(o, q.m, q.vg); } else if (!o.guia) guarda(); }
           else { o.x += dx / d * v; o.y += dy / d * v; if (o.tipo === 'bicho') o.el.style.translate = `0 ${-Math.abs(Math.sin(now / 90)) * 10 * s}px`; if ((passoT += dt) > .28) { passoT = 0; som('step'); } }
           poe(o); if (o.tipo === 'gente') segueCamera(o); }
         if (o.b) o.b.quadro(now, dt);
@@ -437,15 +563,15 @@
         const dx = (e.clientX - ini.cx + cena.scrollLeft - ini.sl) / s, dy = (e.clientY - ini.cy) / s;
         if (!mexeu && Math.hypot(dx, dy) < 6) return;
         if (vivo) { // segurar e arrastar o personagem = ele ANDA atrás do dedo (como tocar no chão), não sai voando
-          if (!mexeu) { mexeu = true; o.guia = true; o.caindo = false; lixo.classList.add('vis'); escolhe(o); const [fx, fy] = pontoMundo(e); ini.ox = o.x - fx; ini.oy = (o.sobre ? o.sobre + 14 : o.y) - fy; }
+          if (!mexeu) { mexeu = true; o.guia = true; o.quer = null; o.caindo = false; lixo.classList.add('vis'); escolhe(o); const [fx, fy] = pontoMundo(e); ini.ox = o.x - fx; ini.oy = (o.em ? o.em.y + 10 : o.y) - fy; }
           const [fx, fy] = pontoMundo(e); const tx = fx + ini.ox, ty = fy + ini.oy;
-          if (!o.alvo || Math.hypot(o.alvo.x - tx, o.alvo.y - ty) > 2) { vaiPara(o, tx, ty); }
+          if (!o.quer || Math.hypot(o.quer.x - tx, o.quer.y - ty) > 2) { vaiPara(o, tx, ty); }
           const lr = lixo.getBoundingClientRect(); lixo.classList.toggle('em', e.clientX > lr.left - 10 && e.clientX < lr.right + 10 && e.clientY > lr.top - 10 && e.clientY < lr.bottom + 10);
           if (e.clientX > innerWidth - 50) cena.scrollLeft += 12; else if (e.clientX < 50) cena.scrollLeft -= 12;
           return; }
-        if (!mexeu) { mexeu = true; o.pega = true; o.alvo = null; o.sobre = 0; o.el.classList.add('pega'); if (o.tipo !== 'bola') lixo.classList.add('vis'); if (o.b) { o.b.modo('pega'); escolhe(o); } som('pop'); }
+        if (!mexeu) { mexeu = true; o.pega = true; o.alvo = null; muda(); o.el.classList.add('pega'); if (o.tipo !== 'bola') lixo.classList.add('vis'); if (o.b) { o.b.modo('pega'); escolhe(o); } som('pop'); }
         if (o.tipo === 'bicho' && Math.abs(e.clientX - ult.at(-1).x) > 2) o.flip = e.clientX > ult.at(-1).x;
-        o.x = Math.max(30, Math.min(L.w - 30, ini.x + dx)); o.y = Math.max(o.h * .6, Math.min(BGH - 8, ini.y + dy)); poe(o);
+        o.x = Math.max(30, Math.min(L.w - 30, ini.x + dx)); o.y = Math.max(o.h * .6, Math.min(BGH - 4, ini.y + dy)); poe(o); if (o.tipo === 'movel') for (const q of objs) if (q.em === o) acomoda(q); // quem está no sofá vai junto
         ult.push({ t: performance.now(), x: e.clientX, y: e.clientY }); if (ult.length > 6) ult.shift();
         const lr = lixo.getBoundingClientRect(); lixo.classList.toggle('em', o.tipo !== 'bola' && e.clientX > lr.left - 10 && e.clientX < lr.right + 10 && e.clientY > lr.top - 10 && e.clientY < lr.bottom + 10);
         if (e.clientX > innerWidth - 50) cena.scrollLeft += 12; else if (e.clientX < 50) cena.scrollLeft -= 12;
@@ -457,37 +583,46 @@
         if (vivo) { o.guia = false;
           if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); o.el.remove(); objs.splice(objs.indexOf(o), 1); if (sel === o) sel = null; guarda(); return; }
           // soltou em cima de um sofá/cadeira: vai até lá e senta
-          const [fx, fy] = pontoMundo(e), m = objs.find(q => q.tipo === 'movel' && ASSENTO[q.look] != null && Math.abs(q.x - fx) < q.h * q.ar * .45 && fy > q.y - q.h && fy < q.y + 10);
-          if (m) { o.alvo = null; toqueSel(o, m); } else if (!o.alvo) guarda();
+          const [fx, fy] = pontoMundo(e), m = objs.filter(q => q.tipo === 'movel' && vagas(q).length && Math.abs(q.x - fx) < larg(q) * .45 && fy > q.y - q.h && fy < q.y + 10).sort((a, b) => (b.cat.chao ? 0 : b.y) - (a.cat.chao ? 0 : a.y))[0];
+          if (m && !(m.cat.chao && !o.alvo)) { o.alvo = null; o.rota = null; if (o.em !== m) toqueSel(o, m); } else if (!o.alvo) guarda();
           return; }
-        if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); o.el.remove(); objs.splice(objs.indexOf(o), 1); if (sel === o) sel = null; guarda(); return; }
+        if (lixo.classList.contains('em')) { lixo.classList.remove('em'); som('pop'); for (const q of objs) if (q.em === o) desce(q); o.el.remove(); objs.splice(objs.indexOf(o), 1); muda(); if (sel === o) sel = null; guarda(); return; }
+        if (o.tipo === 'movel') { cai(o); return; }
         if (o.tipo === 'bola') { const a = ult[0], b = ult.at(-1), dt = Math.max(16, b.t - a.t); o.vx = (b.x - a.x) / s / dt * 16; o.vy = (b.y - a.y) / s / dt * 16; o.mira = null; const v = Math.hypot(o.vx, o.vy); if (v > 34) { o.vx *= 34 / v; o.vy *= 34 / v; } }
         if (o.b) o.b.modo('parado');
         cai(o);
       };
       o.el.addEventListener('pointerup', solta); o.el.addEventListener('pointercancel', solta);
     }
-    // física: cai até o chão; personagem solto em cima de móvel de sentar, senta
+    // gravidade: solto no ar, cai até o chão livre mais perto (quadro fica pendurado na parede; móvel acha um lugar onde cabe)
     function cai(o) {
-      const [c0, c1] = L.chao; let alvo = Math.max(c0 + 4, Math.min(c1, o.y));
-      if (o.tipo === 'gente' || o.tipo === 'bicho') {
-        const m = objs.find(q => q.tipo === 'movel' && ASSENTO[q.look] != null && Math.abs(q.x - o.x) < q.h * q.ar * .42 && o.y > q.y - q.h - 10 && o.y < q.y + 6);
-        if (m) { const assento = m.y - m.h * (1 - ASSENTO[m.look]); alvo = assento + (o.tipo === 'gente' ? o.h * (o.b ? o.b.fracSenta : .2) : 6); o.sobre = m.y; } else o.sobre = 0;
-        if (o.y > alvo && !o.sobre) { o.y = alvo; poe(o); guarda(); return; }
-      } else if (o.y > alvo) { o.y = alvo; poe(o); guarda(); return; }
-      if (o.tipo === 'bola') { guarda(); return; }
-      o.caindo = true; let v = 0, t = performance.now();
-      const passo = now => { if (!o.caindo) return; const dt = Math.min(40, now - t) / 16; t = now; v += 1.6 * dt; o.y += v * dt;
-        if (o.y >= alvo) { o.y = alvo; o.caindo = false; poe(o); if (o.b && o.sobre) o.b.modo('senta'); som('pop'); guarda(); return; }
-        poe(o); requestAnimationFrame(passo); };
+      if (o.tipo === 'bola') { const [c0, c1] = L.chao; o.y = Math.max(c0 + 4, Math.min(c1, o.y)); poe(o); guarda(); return; }
+      let ax, ay; const x0 = o.x, y0 = o.y;
+      if (o.tipo === 'movel') { o.posto = 0; ajeita(o); ax = o.x; ay = o.y; o.x = x0; o.y = y0; } else { o.em = null; [ax, ay] = pertoLivre(o, o.x, Math.max(L.chao[0] + 4, Math.min(L.chao[1], o.y))); }
+      const fim = () => { som('pop'); if (o.tipo === 'movel') arruma(o, true); guarda(); }, d = Math.hypot(ax - x0, ay - y0);
+      if (d < 3) { o.x = ax; o.y = ay; poe(o); fim(); return; }
+      o.caindo = true; const t0 = performance.now(), T = Math.min(520, 120 + d * 1.6);
+      const passo = now => { if (!o.caindo || !o.el.isConnected) return; const k = Math.min(1, (now - t0) / T); o.x = x0 + (ax - x0) * k; o.y = y0 + (ay - y0) * k * k; poe(o); if (k < 1) { requestAnimationFrame(passo); return; } o.caindo = false; fim(); };
       requestAnimationFrame(passo);
     }
+    // casa decorada: [móvel, cômodo, x no cômodo, y, posição]
+    function casaPronta() { for (const [look, c, x, y, giro] of [
+      ['casal', 0, 500, 0, 0], ['criado', 0, 300, 0, 0], ['criado', 0, 700, 0, 0], ['guarda', 0, 170, 560, 1],
+      ['geladeira', 1, 812, 560, 2], ['fogao', 1, 360, 0, 0], ['mesaret', 1, 480, 612, 0], ['cadeira', 1, 312, 606, 1], ['cadeira', 1, 648, 606, 2], ['relogio', 1, 775, 300, 0],
+      ['tapetefranja', 2, 472, 636, 0], ['sofa', 2, 472, 0, 0], ['estante', 2, 810, 590, 2], ['planta', 2, 268, 0, 0], ['mesinha', 2, 472, 606, 0], ['tv', 2, 182, 590, 1], ['poltrona', 2, 690, 0, 0], ['qarca', 2, 260, 300, 0], ['qmontanha', 2, 660, 250, 0], ['qfamilia', 2, 174, 330, 0],
+      ['tapetestar', 3, 520, 636, 0], ['cama', 3, 330, 0, 0], ['escrivaninha', 3, 560, 0, 0], ['bau', 3, 800, 592, 2], ['luminaria', 3, 712, 0, 0],
+      ['beliche', 4, 380, 0, 0], ['berco', 4, 650, 0, 0], ['comoda', 4, 170, 590, 1], ['pufe', 4, 640, 610, 0], ['tapete', 4, 470, 632, 0], ['cacto', 4, 800, 590, 0],
+      ['qflores', 5, 300, 390, 0], ['girassol', 5, 800, 590, 0]]) { if (!CAT[look]) continue; const o = cria({ tipo: 'movel', look, x: c * 944 + x, y: y || 490, giro }); ajeita(o); poe(o); } }
     // ---- montar o que estava salvo ----
     const pessoa = p => p.papel === 'bicho' ? { tipo: 'bicho', look: p.look, pid: p.id, nome: p.nome } : { tipo: 'gente', cfg: cfgDe(p), pid: p.id, nome: p.nome };
     const salvo = D.lugares[k];
-    if (salvo) for (const d of salvo) { if (d.pid) { const p = D.familia.find(q => q.id === d.pid); if (!p) continue; const o = cria({ ...d, ...pessoa(p) }); if (o.sobre && o.b) o.b.modo('senta'); } else if (d.tipo === 'gente' && !d.cfg) continue; else { const o = cria(d); if (o.sobre && o.b) o.b.modo('senta'); } }
+    if (salvo) { const velho = {}; // primeiro os móveis (acham lugar), depois as pessoas
+      for (const d of salvo) if (d.tipo === 'movel' && CAT[d.look]) { const o = cria({ ...d, h: undefined, giro: d.v ? d.giro : 0 }); ajeita(o); poe(o); if (o.mid) velho[o.mid] = o; }
+      for (const d of salvo) { if (d.tipo === 'movel') continue; let o; const e = d.em && velho[d.em], b = { ...d, em: null, sobre: 0 }; if (!d.v && d.sobre) b.y = 600;
+        if (d.pid) { const p = D.familia.find(q => q.id === d.pid); if (!p) continue; o = cria({ ...b, ...pessoa(p) }); } else if (d.tipo === 'gente' && !d.cfg) continue; else o = cria(b);
+        if (e && vagas(e)[d.vg || 0]) { o.em = e; o.vg = d.vg || 0; acomoda(o); } } }
     else {
-      if (k === 'casa') for (const [look, x, y] of [['cama', 470, 610], ['geladeira', 1150, 560], ['fogao', 1290, 575], ['sofa', 2250, 600], ['tv', 2480, 556], ['tapete', 2360, 624], ['planta', 2080, 556], ['cama', 3290, 610], ['bau', 3080, 600], ['cama', 4200, 610], ['berco', 4420, 600]]) { const M = MOVEIS.find(m => m.k === look); cria({ tipo: 'movel', look, h: M.h, x, y, giro: 0 }); }
+      if (k === 'casa') casaPronta();
       if (k !== 'casa') ['amigo', 'amiga', 'amigo', 'amiga'].forEach((pp, i) => cria({ tipo: 'gente', cfg: BONECO.aleatorio(pp), nome: pp === 'amigo' ? 'Amigo' : 'Amiga', x: [520, 640, 900, 1020][i], y: L.chao[0] + 50 + (i % 2) * 40 }));
       const meio = L.comodo ? L.comodo * L.inicio : L.w / 2;
       D.familia.forEach((p, i) => cria({ ...pessoa(p), x: meio - 260 + (i % 6) * 110 + (i >= 6 ? 50 : 0), y: L.chao[0] + 50 + (i % 2) * 40 }));
@@ -495,6 +630,7 @@
     }
     for (const p of D.familia) if (!objs.find(o => o.pid === p.id)) cria({ ...pessoa(p), x: (L.comodo ? L.comodo * L.inicio : L.w / 2) + Math.random() * 300 - 150, y: L.chao[0] + 60 });
     if (L.abas.includes('bola')) criaBola();
+    muda(); for (const o of objs) if ((o.tipo === 'gente' || o.tipo === 'bicho') && !o.em) [o.x, o.y] = pertoLivre(o, o.x, o.y);
     ajusta(); addEventListener('resize', ajusta);
     cena.scrollLeft = (L.comodo ? L.comodo * L.inicio : L.w / 2) * s - innerWidth / 2;
     raf = requestAnimationFrame(loop);
@@ -504,7 +640,7 @@
       cena.addEventListener('scroll', mostra); mostra(); }
     fimLugar = () => { cancelAnimationFrame(raf); removeEventListener('resize', ajusta); };
 
-    if (/[?&]debug/.test(location.search)) window.__mh = { objs, L, vaiPara, get s() { return s; }, cena };
+    if (/[?&]debug/.test(location.search)) window.__mh = { objs, L, vaiPara, toque, livre, pegada, escolhe, cria, cai, arruma, modoMoveis: v => modoMoveis(v), get s() { return s; }, cena };
     // ---- bola (quadra) ----
     function criaBola() {
       const b = cria({ tipo: 'bola', look: 'bola', h: 46, x: L.w / 2, y: L.chao[0] + 40 }); b.ar = 1; b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
@@ -543,19 +679,20 @@
     const topo = el('div', 'mh-topo', tela);
     const volta = el('button', 'mh-bt', topo); volta.textContent = '⬅ Meu Mundo'; volta.onclick = () => { som('pop'); mostraMeuMundo(false); };
     el('div', 'mh-tit', tela).textContent = L.nome;
-    const dica = el('div', 'mh-dica', tela); dica.textContent = L.comodos ? '👆 Toque no chão para andar • toque no sofá para sentar' : '👆 Toque no chão para andar'; setTimeout(() => dica.style.opacity = 0, 4500);
+    const dica = el('div', 'mh-dica', tela); dica.textContent = L.comodos ? '👆 Toque no chão para andar • toque no sofá para sentar e na cama para dormir' : '👆 Toque no chão para andar'; setTimeout(() => dica.style.opacity = 0, 4500);
     const ladoBar = el('div', 'mh-lado', tela), painel = el('div', 'mh-painel', tela);
     const NOMEABA = { familia: ['👨‍👩‍👧', 'Família'], moveis: ['🛋️', 'Móveis'], amigos: ['🧒', 'Amigos'], bola: ['⚽', 'Bola'] };
     let abaOn = null;
     // MODO MÓVEIS (como o modo de decorar do Avatar World): só nele os móveis se mexem, giram ou vão para o lixo
-    const editBar = el('div', 'mh-editbar', tela); editBar.innerHTML = '<span>🛋️ Modo móveis</span>'; const okB = el('button', '', editBar); okB.textContent = '✔ Pronto';
+    const editBar = el('div', 'mh-editbar', tela); editBar.innerHTML = '<span>🛋️ Arraste para mudar de lugar • toque para virar</span>'; const okB = el('button', '', editBar); okB.textContent = '✔ Pronto';
     const modoMoveis = on => { edita = on; tela.classList.toggle('mh-edita', on); const bt = ladoBar.querySelector('[data-a=moveis]'); if (bt) bt.classList.toggle('on', on); if (!on) guarda(); };
     okB.onclick = e => { e.stopPropagation(); som('pop'); modoMoveis(false); fechaPainel(); fala('Pronto! Os móveis ficaram no lugar.'); };
+    let desfaz = null;
     const centro = () => (cena.scrollLeft + innerWidth / 2) / s;
     const fechaPainel = () => { abaOn = null; painel.classList.remove('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === 'moveis' && edita)); };
     function abreAba(a) {
       if (a === 'bola') { const b = objs.find(o => o.tipo === 'bola'); if (b) { b.x = centro(); b.y = L.chao[0] + 40; b.vx = b.vy = 0; poe(b); } fechaPainel(); return; }
-      if (a === 'moveis' && !edita) { modoMoveis(true); fala('Modo móveis: arraste e arrume a casa do seu jeito!'); }
+      if (a === 'moveis' && !edita) { modoMoveis(true); fala('Arraste os móveis para arrumar a casa. Toque para virar!'); }
       if (abaOn === a) { fechaPainel(); return; }
       abaOn = a; painel.innerHTML = ''; painel.classList.add('aberto'); [...ladoBar.children].forEach(c => c.classList.toggle('on', c.dataset.a === a));
       el('h3', '', painel).textContent = NOMEABA[a][1];
@@ -563,12 +700,18 @@
       const lista = el('div', 'lista', painel);
       const item = (rot, fn) => { const it = el('button', 'mh-it', lista); el('small', '', it).textContent = rot; it.onclick = () => { som('pop'); fn(); }; return it; };
       if (a === 'familia') {
-        for (const p of D.familia) { const it = item(p.nome, () => { let o = objs.find(q => q.pid === p.id); if (o) { o.x = centro(); o.y = L.chao[0] - 140; o.sobre = 0; if (o.b) o.b.modo('parado'); poe(o); cai(o); } else { o = cria({ ...pessoa(p), x: centro(), y: L.chao[0] - 140 }); cai(o); } escolhe(o); fala2(o); });
-          if (p.papel === 'bicho') it.style.backgroundImage = `url(${IMGM}obj_mh_${p.look}.webp)`; else { const m = el('div', 'mini', it); boneco(m, cfgDe(p), 62 * BONECO.altura(p.cfg) / 250, false); m.style.height = 'auto'; }
+        for (const p of D.familia) { const it = item(p.nome, () => { let o = objs.find(q => q.pid === p.id); if (o) { o.x = centro(); o.y = L.chao[0] - 140; o.em = null; o.alvo = null; o.tw = null; if (o.b) o.b.modo('parado'); poe(o); cai(o); } else { o = cria({ ...pessoa(p), x: centro(), y: L.chao[0] - 140 }); cai(o); } escolhe(o); fala2(o); });
+          if (p.papel === 'bicho') it.style.backgroundImage = `url(${IMGM}obj_mh_${p.look}.webp?v=2)`; else { const m = el('div', 'mini', it); boneco(m, cfgDe(p), 62 * BONECO.altura(p.cfg) / 250, false); m.style.height = 'auto'; }
           it.ondblclick = () => criador(p, () => abreLugar(k)); }
         if (!D.familia.length) fala('Toque em criar personagem para fazer a sua família!');
       }
-      if (a === 'moveis') for (const M of MOVEIS) { const it = item(M.nome, () => { const n = cria({ tipo: 'movel', look: M.k, h: M.h, x: centro() + Math.random() * 80 - 40, y: L.chao[0] - 160, giro: 0 }); cai(n); }); it.style.backgroundImage = `url(${IMGM}obj_mh_${M.k}.webp)`; }
+      if (a === 'moveis') { lista.classList.add('mov');
+        const cp = el('button', 'mh-it larga', lista), rot = () => { cp.textContent = desfaz ? '↩ Desfazer' : '✨ Casa decorada'; }; rot();
+        cp.onclick = () => { som('win'); const era = objs.filter(o => o.tipo === 'movel'), volta = desfaz; const novo = era.map(o => ({ tipo: 'movel', look: o.look, x: o.x, y: o.y, giro: o.giro })); for (const q of objs) if (q.em) { q.em = null; if (q.b) q.b.modo('parado'); }
+          for (const o of era) { o.el.remove(); objs.splice(objs.indexOf(o), 1); } muda(); if (volta) { for (const d of volta) { const o = cria(d); ajeita(o); poe(o); } desfaz = null; } else { casaPronta(); desfaz = novo; }
+          muda(); for (const q of objs) if (q.tipo === 'gente' || q.tipo === 'bicho') { [q.x, q.y] = pertoLivre(q, q.x, Math.max(L.chao[0], Math.min(L.chao[1], q.y))); poe(q); } guarda(); rot(); };
+        let gr = ''; for (const M of MOVEIS) { if (M.g !== gr) { gr = M.g; el('div', 'mh-gr', lista).textContent = gr; }
+          const it = item(M.nome, () => { const h = M.pos[0].v.h, n = cria({ tipo: 'movel', look: M.k, x: centro() + Math.random() * 40 - 20, y: M.parede ? 300 : 470, giro: 0 }); cai(n); }); it.style.backgroundImage = `url(${IMGM}obj_mh_${M.pos[0].v.img}.webp?v=2)`; } }
       if (a === 'amigos') for (const pp of ['amigo', 'amiga', 'amigo', 'amiga', 'amigo', 'amiga']) { const cfg = BONECO.aleatorio(pp); const it = item(pp === 'amigo' ? 'Amigo' : 'Amiga', () => { const n = cria({ tipo: 'gente', cfg, nome: pp === 'amigo' ? 'Amigo' : 'Amiga', x: centro(), y: L.chao[0] - 140 }); cai(n); escolhe(n); abreAba('amigos'); abreAba('amigos'); });
         const m = el('div', 'mini', it); boneco(m, cfg, 62 * BONECO.altura(cfg) / 250, false); }
     }
