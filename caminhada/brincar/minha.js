@@ -196,6 +196,11 @@
 #mh-cr .cr-palco input { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 60%; border: 0; border-radius: 999px; background: #fff8e6; text-align: center; font: inherit; font-weight: 900; font-size: 15px; color: #4a2a12; padding: 2px 6px; box-shadow: inset 0 2px 0 #0001; }
 #mh-cr .cr-acoes { flex: none; display: flex; gap: 12px; padding: 7px 0 8px; }
 #mh-cr .cr-redondo { width: 50px; height: 50px; border-radius: 50%; font-size: 24px; padding: 0; line-height: 1; background: radial-gradient(circle at 40% 35%, #fff8e6, #f0d3a6); border: 3px solid #b9773f; box-shadow: 0 4px 0 #7a4a2266; }
+#mh-cr .cr-exc { background: radial-gradient(circle at 40% 35%, #fff, #ffc9c2); border-color: #d9574a; }
+#mh-cr .cr-certeza { position: absolute; inset: 0; z-index: 20; background: #2b1206a6; display: flex; align-items: center; justify-content: center; }
+#mh-cr .cr-caixa { width: min(420px, 88vw); max-height: 94vh; box-sizing: border-box; background: #fff6e2; border: 5px solid #b9773f; border-radius: 26px; padding: 14px 18px 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #4a2a12; font-weight: 900; font-size: 20px; box-shadow: 0 10px 0 #0003; }
+#mh-cr .cr-caixa .fig { height: 132px; display: flex; align-items: flex-end; justify-content: center; } #mh-cr .cr-caixa .fig > div { position: relative; } #mh-cr .cr-caixa .fig img { max-height: 110px; } #mh-cr .cr-caixa small { font-size: 14px; opacity: .75; }
+#mh-cr .cr-sn { display: flex; gap: 14px; margin-top: 8px; } #mh-cr .cr-sn button { border: 3px solid #fff; border-radius: 999px; color: #fff; font-weight: 900; font-size: 17px; padding: .55em 1.1em; box-shadow: 0 4px 0 #0003; } #mh-cr .cr-sn .nao { background: #3fae52; } #mh-cr .cr-sn .sim { background: #dd4b3e; }
 #mh-cr .cr-redondo.on { background: radial-gradient(circle at 40% 35%, #fffbe0, #ffd35c); }
 /* guarda-roupa */
 #mh-cr .cr-guarda { position: absolute; left: 45.5%; right: 10px; top: 58px; bottom: 10px; border-radius: 26px 26px 16px 16px; padding: 30px 10px 10px; display: flex; gap: 8px; text-shadow: none; }
@@ -204,6 +209,8 @@
 #mh-cr .cr-cat { flex: none; width: 58px; height: 58px; border-radius: 14px; border: 3px solid #e8c89a; background: #fff3dc; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4a2a12; font-weight: 900; font-size: 9.5px; line-height: 1; }
 #mh-cr .cr-cat canvas { width: 36px; height: 36px; object-fit: contain; }
 #mh-cr .cr-cat .em { font-size: 24px; line-height: 36px; }
+#mh-cr .cr-cat.vazio canvas { opacity: .38; filter: grayscale(1); }
+#mh-cr .cr-grade.olhinhos { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } #mh-cr .cr-op.cr-olho { height: 60px; padding: 0; } #mh-cr .cr-op.cr-olho > canvas { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 #mh-cr .cr-cat.on { background: #ffd35c; border-color: #fff; box-shadow: 0 0 0 3px #ffb300; }
 #mh-cr .cr-gaveta { flex: 1; min-width: 0; background: #fff8ea; border-radius: 14px; box-shadow: inset 0 0 0 3px #e8c89a; display: flex; flex-direction: column; overflow: hidden; color: #4a2a12; }
 #mh-cr .cr-titulo { flex: none; font-weight: 900; font-size: 16px; padding: 7px 12px 0; }
@@ -298,8 +305,8 @@
   }
 
   // ---------- 2. CRIADOR DE PERSONAGEM — tela própria (v4: espelho + guarda-roupa, só o personagem) ----------
-  const CATS = [['corpo', 'Corpo'], ['pele', 'Pele'], ['rosto', 'Rosto'],
-    ['cabelo', 'Cabelo'], ['barba', 'Barba'], ['blusa', 'Blusa'], ['baixo', 'Calça/Saia'], ['sapato', 'Sapatos']];
+  const CATS = [['corpo', 'Corpo'], ['pele', 'Pele'], ['rosto', 'Rosto'], ['olhos', 'Olhos'],
+    ['cabelo', 'Cabelo'], ['barba', 'Barba'], ['blusa', 'Blusa'], ['baixo', 'Calça/Saia'], ['inteira', 'Vestido'], ['sapato', 'Sapatos']];
   const ICONE_EM = { corpo: '🧍', pele: '🎨' };
   // Quem a criança quer arrumar? Mostra a família que já existe (mudar) e o "Novo personagem". Sem família, vai direto criar.
   function escolheQuem(fim, papel) { // papel = só os que já existem com esse papel (tocou em "Papai" e já tem papai)
@@ -314,14 +321,16 @@
       el('b', '', b).textContent = p.nome || 'Amigo'; el('span', 'lapis', b).textContent = p.papel === 'bicho' ? '✏️' : '👕'; b.onclick = () => abre(() => criador(p, fim)); }
     fala(papel ? 'Já tem um! Quer mudar ou fazer outro?' : 'Quem você quer mudar?');
   }
+  function excluiPessoa(id) { D.familia = D.familia.filter(p => p.id !== id); for (const k in D.lugares) if (Array.isArray(D.lugares[k])) D.lugares[k] = D.lugares[k].filter(o => o.pid !== id); salva(); }
   // editar = personagem que já existe (muda ele mesmo, não cria outro); aoSalvar(p) = quem não é da família (amigo do lugar)
-  function criador(editar, fim, papelIni, aoSalvar) {
+  function criador(editar, fim, papelIni, aoSalvar, aoExcluir) {
     document.getElementById('mh-cr')?.remove();
     const O = BONECO.OPC;
     const ov = el('div', '', document.body); ov.id = 'mh-cr';
     let atual = editar ? JSON.parse(JSON.stringify(editar)) : { id: null, papel: papelIni || 'eu', nome: '', cfg: BONECO.aleatorio(papelIni || 'eu') };
     if (atual.papel !== 'bicho') atual.cfg = BONECO.normaliza(atual.cfg || BONECO.aleatorio(atual.papel));
-    let cat = editar ? 'blusa' : 'corpo', ctrlPrev = null, andando = false, virado = 1;
+    const catRoupa = () => atual.cfg && BONECO.inteira(atual.cfg.blusa) ? 'inteira' : 'blusa';
+    let cat = editar ? catRoupa() : 'corpo', ctrlPrev = null, andando = false, virado = 1;
     const sai = () => { som('pop'); ov.remove(); fim && fim(); };
     const volta = el('button', 'madeira cr-volta', ov); volta.textContent = '⬅'; volta.onclick = sai;
     const placa = el('div', 'madeira cr-placa', ov);
@@ -337,7 +346,18 @@
     const gira = el('button', 'cr-redondo', acoes); gira.textContent = '🔄'; gira.title = 'Virar';
     anda.onclick = () => { som('pop'); andando = !andando; anda.classList.toggle('on', andando); if (ctrlPrev) ctrlPrev.modo(andando ? 'anda' : 'parado'); };
     gira.onclick = () => { som('pop'); virado = -virado; if (ctrlPrev) ctrlPrev.dir(virado); };
-    sort.onclick = () => { som('pop'); if (atual.papel === 'bicho') atual.look = sorte(BICHOS); else atual.cfg = BONECO.aleatorio(atual.papel); desenha(); gaveta(); };
+    sort.onclick = () => { som('pop'); if (atual.papel === 'bicho') atual.look = sorte(BICHOS); else atual.cfg = BONECO.aleatorio(atual.papel); desenha(); categorias(); gaveta(); };
+    // excluir de vez: some da família e de todos os lugares (sempre pergunta antes)
+    const exc = el('button', 'cr-redondo cr-exc', acoes); exc.textContent = '🗑️'; exc.title = 'Excluir'; exc.onclick = () => { som('pop'); confirmaExcluir(); };
+    function confirmaExcluir() {
+      if (!editar || pronto.disabled || ov.querySelector('.cr-certeza')) return; const quem = editar.nome || 'este personagem', cz = el('div', 'cr-certeza', ov), cx = el('div', 'cr-caixa', cz), m = el('div', 'fig', cx);
+      if (editar.papel === 'bicho') { const im = el('img', '', m); im.src = IMGM + 'obj_mh_' + editar.look + '.webp?v=2'; } else boneco(m, editar.cfg, 130 * Math.min(1, (BONECO.altura(editar.cfg) + 30) / 270), false);
+      el('b', '', cx).textContent = 'Tem certeza que quer excluir ' + quem + '?'; el('small', '', cx).textContent = 'Não dá para trazer de volta.';
+      const li = el('div', 'cr-sn', cx), nao = el('button', 'nao', li), sim = el('button', 'sim', li); nao.textContent = 'Não, deixar'; sim.textContent = '🗑️ Excluir';
+      nao.onclick = () => { som('pop'); cz.remove(); };
+      sim.onclick = () => { sim.disabled = nao.disabled = true; som('pop'); if (aoExcluir) aoExcluir(); else excluiPessoa(editar.id); sai(); };
+      fala('Tem certeza que quer excluir?');
+    }
     // ---- guarda-roupa ----
     const gu = el('div', 'madeira cr-guarda', ov), cats = el('div', 'cr-cats', gu), gav = el('div', 'cr-gaveta', gu);
     const pronto = el('button', 'cr-pronto', ov); 
@@ -358,6 +378,7 @@
     }
     // ---- quem é (papéis) + família salva para editar ----
     function papeis() {
+      exc.style.display = editar ? '' : 'none';
       pap.innerHTML = ''; placa.textContent = editar ? 'MUDAR ' + (atual.nome || 'PERSONAGEM').toUpperCase() : 'CRIAR PERSONAGEM'; pronto.textContent = editar ? '✔ Salvar' : '✔ Pronto!';
       if (aoSalvar) { pap.style.display = 'none'; return; }
       if (D.familia.length) salvos();
@@ -371,7 +392,7 @@
         if (p.papel === 'bicho') { const im = el('img', '', b); im.src = IMGM + 'obj_mh_' + p.look + '.webp?v=2'; im.style.cssText = 'width:40px;height:40px;object-fit:contain'; }
         else { const cv = BONECO.peca('rosto', null, cfgDe(p)); if (cv) b.appendChild(cv); }
         el('span', '', b).textContent = (p.nome || '').slice(0, 7); el('i', '', b).textContent = '✏️';
-        b.onclick = () => { som('pop'); atual = JSON.parse(JSON.stringify(p)); if (atual.cfg) atual.cfg = BONECO.normaliza(atual.cfg); editar = p; cat = 'blusa'; nome.value = atual.nome; tudo(); }; }
+        b.onclick = () => { som('pop'); atual = JSON.parse(JSON.stringify(p)); if (atual.cfg) atual.cfg = BONECO.normaliza(atual.cfg); editar = p; cat = catRoupa(); nome.value = atual.nome; tudo(); }; }
       el('div', 'cr-sep', pap);
     }
     // ---- categorias (ícones desenhados com as próprias peças) ----
@@ -379,7 +400,8 @@
       cats.innerHTML = ''; cats.style.display = atual.papel === 'bicho' ? 'none' : '';
       if (atual.papel === 'bicho') return;
       for (const [k, n] of CATS) { const b = el('button', 'cr-cat' + (cat === k ? ' on' : ''), cats);
-        const cv = !ICONE_EM[k] && BONECO.icone(k, atual.cfg); if (cv) b.appendChild(cv); else el('span', 'em', b).textContent = ICONE_EM[k] || '•';
+        const vest = BONECO.inteira(atual.cfg.blusa); if (k === 'inteira' && !vest || vest && (k === 'blusa' || k === 'baixo') || k === 'baixo' && atual.cfg.baixo === 'nenhum') b.classList.add('vazio'); // lugar do corpo sem peça agora
+        const cv = !ICONE_EM[k] && (k === 'olhos' ? BONECO.peca('corOlho', atual.cfg.corOlho || 0, atual.cfg) : BONECO.icone(k, atual.cfg)); if (cv) b.appendChild(cv); else el('span', 'em', b).textContent = ICONE_EM[k] || '•';
         el('span', '', b).textContent = n; b.onclick = () => { som('pop'); cat = k; categorias(); gaveta(); }; }
     }
     function gaveta() {
@@ -389,13 +411,15 @@
         return; }
       const c = atual.cfg, titulo = CATS.find(x => x[0] === cat)[1];
       el('div', 'cr-titulo', gav).textContent = titulo;
-      const muda = (campo, v) => { c[campo] = v; som('pop'); desenha(); gaveta(); if (['olhos', 'boca', 'nariz', 'sobr', 'rosto', 'cabelo', 'barba', 'blusa', 'baixo', 'sapato', 'pele', 'corCabelo'].includes(campo)) categorias(); };
+      const muda = (campo, v) => { BONECO.veste(c, campo, v); som('pop'); // veste = regras de roupa (vestido tira a calça etc.)
+        desenha(); gaveta(); if (!['idade', 'altura', 'corpo'].includes(campo)) categorias(); };
       const cores = (campo, lista) => { const g = el('div', 'cr-cores', gav); lista.forEach((cor, i) => { const o = el('button', 'cr-cor' + (c[campo] === i ? ' on' : ''), g); o.style.background = cor; o.onclick = () => muda(campo, i); }); };
-      const CORCAMPO = { sobr: ['corCabelo', O.CABELO], cabelo: ['corCabelo', O.CABELO], barba: ['corCabelo', O.CABELO], blusa: ['corBlusa', O.ROUPA], baixo: ['corBaixo', O.ROUPA], sapato: ['corSapato', O.ROUPA] }[cat];
+      const vest = BONECO.inteira(c.blusa);
+      const CORCAMPO = { sobr: ['corCabelo', O.CABELO], cabelo: ['corCabelo', O.CABELO], barba: ['corCabelo', O.CABELO], blusa: !vest && ['corBlusa', O.ROUPA], inteira: vest && ['corBlusa', O.ROUPA], baixo: !vest && c.baixo !== 'nenhum' && ['corBaixo', O.ROUPA], sapato: ['corSapato', O.ROUPA] }[cat];
       if (CORCAMPO) cores(...CORCAMPO);
       const grade = el('div', 'cr-grade', gav);
       const sub = t => { el('div', 'cr-sub', grade).textContent = t; };
-      const pecas = (tipo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op' + (c[tipo] === v ? ' on' : ''), grade);
+      const pecas = (tipo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op' + ((tipo === 'inteira' ? c.blusa : c[tipo]) === v ? ' on' : ''), grade);
         const cv = BONECO.peca(tipo, v, c); if (cv) o.appendChild(cv); else o.append(v === 'descalco' ? '🦶' : '🚫');
         el('small', '', o).textContent = n; o.onclick = () => muda(tipo, v); } };
       const corpos = (campo, lista) => { for (const [v, n] of lista) { const o = el('button', 'cr-op cr-corpo' + (c[campo] === v ? ' on' : ''), grade);
@@ -404,13 +428,15 @@
       if (cat === 'corpo') { sub('Idade'); corpos('idade', O.idade); if (c.idade !== 'bebe') { sub('Altura'); corpos('altura', O.altura); } sub('Corpo'); corpos('corpo', O.corpo); }
       if (cat === 'pele') { O.PELE.forEach((cor, i) => { const o = el('button', 'cr-op' + (c.pele === i ? ' on' : ''), grade); o.style.background = `radial-gradient(circle at 40% 35%, #ffffff80, ${cor} 55%)`; o.onclick = () => muda('pele', i); }); }
       if (cat === 'rosto') pecas('rosto', O.rosto);
-      if (cat === 'olhos') pecas('olhos', O.olhos);
+      const olhinhos = (campo, lista) => lista.forEach((_, i) => { const o = el('button', 'cr-op cr-olho' + ((c[campo] ?? (campo === 'corOlho' ? 0 : -1)) === i ? ' on' : ''), grade), cv = BONECO.peca(campo, i, c); if (cv) o.appendChild(cv); o.onclick = () => muda(campo, i); });
+      if (cat === 'olhos') { grade.classList.add('olhinhos'); sub('Cor dos olhos'); olhinhos('corOlho', O.OLHO); sub('Cor da sobrancelha'); olhinhos('corSobr', O.CABELO); }
       if (cat === 'sobr') pecas('sobr', O.sobr);
       if (cat === 'nariz') pecas('nariz', O.nariz);
       if (cat === 'boca') pecas('boca', O.boca);
       if (cat === 'cabelo') pecas('cabelo', O.cabelo);
       if (cat === 'barba') pecas('barba', O.barba);
-      if (cat === 'blusa') pecas('blusa', O.blusa);
+      if (cat === 'blusa') pecas('blusa', O.blusa.filter(x => !BONECO.inteira(x[0])));
+      if (cat === 'inteira') pecas('inteira', O.inteira);
       if (cat === 'baixo') pecas('baixo', O.baixo);
       if (cat === 'sapato') pecas('sapato', O.sapato);
     }
@@ -441,13 +467,15 @@
     // ---- mudar a roupa/altura/rosto de quem já está aqui, sem sair do lugar ----
     function refaz(o, d) { Object.assign(o, d); o.el.innerHTML = ''; if (o.tipo === 'gente') { o.h = BONECO.altura(o.cfg) * 1.04; o.ar = BONECO.proporcao(o.cfg); o.b = BONECO.monta(o.el, o.cfg); } else { const z = SIZE[o.look] || [1, 1]; o.h = ALTBICHO[o.look] || 90; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${o.look}.webp?v=2)`; }
       o.nomeEl = el('div', 'mh-nome', o.el); o.nomeEl.textContent = o.nome || ''; if (o.em && !(o.vg < vagas(o.em).length && acomoda(o))) desce(o); if (!o.em && !o.tw) [o.x, o.y] = pertoLivre(o, o.x, o.y); poe(o); }
-    function atualiza() { // volta do criador: quem mudou aparece mudado, quem é novo entra na cena
+    function tiraPessoa(o) { const i = objs.indexOf(o); if (i < 0) return; o.el.remove(); objs.splice(i, 1); if (sel === o) sel = null; }
+    function atualiza() { // volta do criador: quem mudou aparece mudado, quem é novo entra na cena, quem foi excluído sai
+      for (const o of [...objs]) if (o.pid && !D.familia.some(p => p.id === o.pid)) tiraPessoa(o);
       for (const p of D.familia) { const o = objs.find(q => q.pid === p.id); if (o) { if (JSON.stringify([p.cfg, p.nome, p.look]) !== o.era) refaz(o, pessoa(p)); } else { const n = cria({ ...pessoa(p), x: centro(), y: L.chao[0] + 50 }); [n.x, n.y] = pertoLivre(n, n.x, n.y); poe(n); escolhe(n); } }
       guarda(); fechaPainel(); if (sel) fala2(sel); }
     function para(o) { o.alvo = null; o.rota = null; o.quer = null; o.vaiSentar = null; if (o.b && !o.em) o.b.modo('parado'); }
     function abreCriador(p) { modoMoveis(false); guarda(); for (const o of objs) if (o.pid) { const f = D.familia.find(q => q.id === o.pid); o.era = f && JSON.stringify([f.cfg, f.nome, f.look]); } p ? criador(p, atualiza) : escolheQuem(atualiza); }
     function mudaSel() { const o = sel; if (!o || o.tipo !== 'gente' && o.tipo !== 'bicho') return; para(o); const p = D.familia.find(q => q.id === o.pid); if (p) return abreCriador(p);
-      modoMoveis(false); criador({ id: null, papel: o.tipo === 'bicho' ? 'bicho' : 'amigo', nome: o.nome, cfg: o.cfg, look: o.look }, () => { guarda(); fala2(o); }, null, a => refaz(o, { cfg: a.cfg, look: a.look, nome: a.nome })); }
+      modoMoveis(false); criador({ id: null, papel: o.tipo === 'bicho' ? 'bicho' : 'amigo', nome: o.nome, cfg: o.cfg, look: o.look }, () => { guarda(); if (objs.includes(o)) fala2(o); }, null, a => refaz(o, { cfg: a.cfg, look: a.look, nome: a.nome }), () => tiraPessoa(o)); }
     // ---- posição do móvel (giro = qual desenho) ----
     const vis = o => o.cat.pos[(o.giro || 0) % o.cat.pos.length];
     function mostraMovel(o) { const p = vis(o), z = SIZE[p.v.img] || [1, 1]; o.h = p.v.h; o.ar = z[0] / z[1]; o.el.style.backgroundImage = `url(${IMGM}obj_mh_${p.v.img}.webp?v=2)`; }
@@ -713,7 +741,7 @@
       cena.addEventListener('scroll', mostra); mostra(); }
     fimLugar = () => { cancelAnimationFrame(raf); removeEventListener('resize', ajusta); };
 
-    if (/[?&]debug/.test(location.search)) window.__mh = { objs, L, vaiPara, toque, livre, pegada, escolhe, cria, cai, arruma, modoMoveis: v => modoMoveis(v), get s() { return s; }, cena };
+    if (/[?&]debug/.test(location.search)) window.__mh = { objs, L, acomoda, vagas, ajusta, vaiPara, toque, livre, pegada, escolhe, cria, cai, arruma, modoMoveis: v => modoMoveis(v), get s() { return s; }, cena };
     // ---- bola (quadra) ----
     function criaBola() {
       const b = cria({ tipo: 'bola', look: 'bola', h: 46, x: L.w / 2, y: L.chao[0] + 40 }); b.ar = 1; b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;

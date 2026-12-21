@@ -13,10 +13,11 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 15);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 16);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
+  const OLHO = [null, '#a8682a', '#3f86d0', '#58b9e6', '#3f9f58', '#8c9a34', '#8b97a3', '#8a5fcf']; // 0 = castanho do próprio desenho
   const OPC = {
     idade: [['bebe', 'Bebê'], ['crianca', 'Criança'], ['jovem', 'Jovem'], ['adulto', 'Adulto'], ['idoso', 'Vovô/Vovó']],
     altura: [['baixo', 'Baixinho'], ['medio', 'Médio'], ['alto', 'Alto']],
@@ -31,17 +32,18 @@
       ['vovoca', 'Vovó'], ['vovo', 'Vovô'], ['careca', 'Careca']],
     barba: [['nenhuma', 'Sem'], ['bigode', 'Bigode'], ['cavanhaque', 'Cavanhaque'], ['redonda', 'Redonda'], ['cheia', 'Cheia'], ['moises', 'Longa']],
     blusa: [['camiseta', 'Camiseta'], ['regata', 'Regata'], ['manga', 'Manga longa'], ['camisa', 'Camisa'], ['moletom', 'Moletom'], ['colete', 'Colete'], ['vestido', 'Vestido'], ['tunica', 'Túnica']],
-    baixo: [['shorts', 'Shorts'], ['bermuda', 'Bermuda'], ['calca', 'Calça'], ['legging', 'Legging'], ['saia', 'Saia'], ['saialonga', 'Saia longa']],
+    inteira: [['vestido', 'Vestido'], ['tunica', 'Túnica']], // ocupa o lugar da blusa E o da calça
+    baixo: [['shorts', 'Shorts'], ['bermuda', 'Bermuda'], ['calca', 'Calça'], ['legging', 'Legging'], ['saia', 'Saia'], ['saialonga', 'Saia longa'], ['nenhum', 'Sem']],
     sapato: [['tenis', 'Tênis'], ['sandalia', 'Sandália'], ['bota', 'Bota'], ['sapatilha', 'Sapatilha'], ['chinelo', 'Chinelo'], ['social', 'Sapato'], ['descalco', 'Descalço']],
-    PELE, CABELO, ROUPA,
+    PELE, CABELO, ROUPA, OLHO,
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const PAPEL = {
     eu: { idade: 'crianca' }, papai: { idade: 'adulto', cabelo: 'papai', sobr: 'grossa', barba: 'nenhuma', rosto: 'pai', blusa: 'camisa', corBlusa: 0, baixo: 'calca', corBaixo: 6 },
-    mamae: { idade: 'adulto', cabelo: 'ondulado', olhos: 'cilios', sobr: 'arco', rosto: 'mae', blusa: 'vestido', corBlusa: 8, baixo: 'legging', corBaixo: 11 },
-    irmao: { idade: 'crianca', cabelo: 'espetado', corBlusa: 4 }, irma: { idade: 'crianca', rosto: 'menina', cabelo: 'chiquinha', olhos: 'cilios', blusa: 'vestido', corBlusa: 7, baixo: 'legging', corBaixo: 9 },
+    mamae: { idade: 'adulto', cabelo: 'ondulado', olhos: 'cilios', sobr: 'arco', rosto: 'mae', blusa: 'vestido', corBlusa: 8, baixo: 'nenhum' },
+    irmao: { idade: 'crianca', cabelo: 'espetado', corBlusa: 4 }, irma: { idade: 'crianca', rosto: 'menina', cabelo: 'chiquinha', olhos: 'cilios', blusa: 'vestido', corBlusa: 7, baixo: 'nenhum' },
     bebe: { idade: 'bebe', cabelo: 'careca', rosto: 'bebe', blusa: 'camiseta', baixo: 'shorts', sapato: 'descalco', olhos: 'grande', boca: 'sorriso', corBlusa: 3, corBaixo: 9 },
-    vovo: { idade: 'idoso', rosto: 'vova', cabelo: 'vovoca', corCabelo: 6, olhos: 'idoso', sobr: 'fina', nariz: 'botao', blusa: 'vestido', corBlusa: 5, baixo: 'legging', corBaixo: 11, sapato: 'sapatilha' },
+    vovo: { idade: 'idoso', rosto: 'vova', cabelo: 'vovoca', corCabelo: 6, olhos: 'idoso', sobr: 'fina', nariz: 'botao', blusa: 'vestido', corBlusa: 5, baixo: 'nenhum', sapato: 'sapatilha' },
     vovô: { idade: 'idoso', rosto: 'vovo', cabelo: 'vovo', corCabelo: 7, olhos: 'idoso', sobr: 'cheia', nariz: 'vovo', barba: 'moises', blusa: 'camisa', corBlusa: 12, baixo: 'calca', corBaixo: 13, sapato: 'social' },
     amigo: { idade: 'crianca', rosto: 'sorriso', cabelo: 'lado' }, amiga: { idade: 'crianca', rosto: 'sardas', cabelo: 'rabo', olhos: 'cilios', baixo: 'saia', corBaixo: 8 },
   };
@@ -56,11 +58,24 @@
     c.sobr = pick(menina ? ['fina', 'arco', 'curta'] : ['grossa', 'reta', 'cheia', 'grossa']); c.nariz = pick(['linha', 'linha', 'botao', 'bolinha']); c.boca = pick(['sorriso', 'sorriso', 'suave', 'dentes', 'lado']);
     c.rosto = ROSTO_IDADE(c.idade, menina);
     if (c.idade !== 'bebe' && c.idade !== 'idoso') { c.cabelo = pick(menina ? ['liso', 'rabo', 'chiquinha', 'chanel', 'ondulado', 'coque', 'cacheado', 'trancas', 'puffs'] : ['baguncado', 'lado', 'espetado', 'cacho', 'black', 'raspado']); c.corCabelo = Math.floor(Math.random() * 6); }
+    c.corOlho = pick([0, 0, 0, 1, 1, 2, 3, 4, 5, 6]); if (c.idade !== 'bebe' && c.idade !== 'idoso') c.corSobr = c.corCabelo;
     if (papel === 'papai') c.barba = pick(['nenhuma', 'nenhuma', 'cheia', 'cavanhaque', 'bigode', 'redonda']);
     c.blusa = pick(menina ? ['camiseta', 'vestido', 'regata', 'moletom', 'manga', 'colete'] : ['camiseta', 'camisa', 'moletom', 'regata', 'manga', 'colete']);
-    c.corBlusa = Math.floor(Math.random() * 10); c.baixo = pick(menina ? ['calca', 'saia', 'shorts', 'legging', 'saialonga'] : ['calca', 'bermuda', 'shorts']);
+    c.corBlusa = Math.floor(Math.random() * 10); c.baixo = pick(menina ? ['calca', 'saia', 'shorts', 'legging', 'saialonga'] : ['calca', 'bermuda', 'shorts']); if (INTEIRA(c.blusa)) c.baixo = 'nenhum';
     c.corBaixo = Math.floor(Math.random() * ROUPA.length); if (c.idade !== 'bebe') c.sapato = pick(['tenis', 'tenis', 'social', 'sandalia', 'bota', 'sapatilha']); c.corSapato = Math.floor(Math.random() * ROUPA.length);
     return c;
+  }
+  // ---------- REGRAS DE ROUPA (21/12/2026) — como nos jogos de vestir: cada peça ocupa um LUGAR do corpo ----------
+  // cima = blusa · baixo = calça/short/saia · INTEIRA (vestido, túnica) = cima + baixo ao mesmo tempo · sapato = sempre livre.
+  // Pôs vestido -> blusa e calça saem (ficam guardadas em c.conj). Pôs calça, saia ou blusa -> o vestido sai e a outra metade do conjunto volta.
+  // Ninguém fica sem roupa: sem calça e sem vestido aparece o shortinho branco de baixo.
+  const INTEIRA = n => n === 'vestido' || n === 'tunica';
+  function veste(c, tipo, v) {
+    const era = INTEIRA(c.blusa), j = c.conj || {}, volta = () => { c.corVest = c.corBlusa; c.corBlusa = j.corBlusa ?? c.corBlusa; c.blusa = j.blusa || 'camiseta'; c.baixo = j.baixo && j.baixo !== 'nenhum' ? j.baixo : 'shorts'; c.corBaixo = j.corBaixo ?? c.corBaixo; };
+    if (tipo === 'inteira') { if (!era) { c.conj = { blusa: c.blusa, corBlusa: c.corBlusa, baixo: c.baixo, corBaixo: c.corBaixo }; if (c.corVest != null) c.corBlusa = c.corVest; } c.blusa = v; c.baixo = 'nenhum'; return c; }
+    if (tipo === 'blusa') { if (era) volta(); c.blusa = v; return c; }
+    if (tipo === 'baixo') { if (era) { if (v === 'nenhum') return c; volta(); } c.baixo = v; return c; }
+    c[tipo] = v; return c;
   }
   function ROSTO_IDADE(idade, menina) { return pick({ bebe: ['bebe'], crianca: menina ? ['menina', 'sardas'] : ['davi', 'sorriso'], jovem: menina ? ['moca', 'menina'] : ['jovem', 'davi'], adulto: menina ? ['mae', 'moca'] : ['pai', 'alegre'], idoso: menina ? ['vova'] : ['vovo'] }[idade] || ['davi']); }
   // personagens salvos nas versões antigas -> nomes novos
@@ -78,18 +93,20 @@
     if (!OPC.rosto.some(o => o[0] === c.rosto)) { const mn = c.olhos === 'cilios' || ['liso', 'rabo', 'chiquinha', 'chanel', 'ondulado', 'coque', 'cacheado', 'trancas', 'puffs', 'vovoca'].includes(c.cabelo);
       c.rosto = { bebe: 'bebe', crianca: mn ? 'menina' : 'davi', jovem: mn ? 'moca' : 'jovem', adulto: mn ? 'mae' : 'pai', idoso: mn ? 'vova' : 'vovo' }[c.idade] || 'davi'; }
     for (const k of ['rosto', 'olhos', 'sobr', 'nariz', 'boca', 'cabelo', 'barba', 'blusa', 'baixo', 'sapato']) if (!OPC[k].some(o => o[0] === c[k])) c[k] = d[k];
+    if (INTEIRA(c.blusa) && c.baixo !== 'nenhum') { c.conj = { blusa: 'camiseta', corBlusa: c.corBlusa, baixo: c.baixo, corBaixo: c.corBaixo }; c.baixo = 'nenhum'; } // salvo antes das regras: calça por baixo do vestido
     return c;
   }
 
   // ---------- carregar ----------
-  let J = null; const IMG = {};
+  let J = null; const IMG = {}, MASC = {}; // MASC = onde fica a íris (R) e a sobrancelha (G) de cada rosto: brincar_imgtool/olhos_mascara.js
   const imagem = n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'img/mhr/' + n + '.webp' + V; });
   // MANEQUIM (13/12/2026): corpo e TODAS as roupas desenhados pelo Gemini sobre UM manequim (frente, perfil, sentado na mesma escala)
   // — brincar_imgtool/mhm2.js gera img/mhm/. Idades = o mesmo desenho com tronco/pernas/largura proporcionais (IDADE).
   let MM = null;
   const imgMM = n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'img/mhm/' + n + '.webp' + V; });
   const pronto = Promise.all([fetch('img/mhr/mhr.json' + V).then(r => r.json()).then(async j => { J = j.P; if (J.fp_alegre) { J.fp_alegre.nariz = [196, 144]; J.fp_alegre.narizP = [196, 146]; }
-    const nomes = Object.keys(J).filter(k => k[0] !== '_'); const ims = await Promise.all(nomes.map(imagem)); nomes.forEach((n, i) => IMG[n] = ims[i]); }),
+    const nomes = Object.keys(J).filter(k => k[0] !== '_'); const ims = await Promise.all(nomes.map(imagem)); nomes.forEach((n, i) => IMG[n] = ims[i]);
+    await Promise.all(nomes.filter(n => /^fp?_/.test(n)).map(async n => { MASC[n] = await imagem('mc_' + n); })); }),
     fetch('img/mhm/mhm.json' + V).then(r => r.json()).then(async j => { const roupa = [...j.blusas, ...j.baixos, ...j.sapatos];
       const nomes = ['f_base', 'fs_base', 's_base', 'b_base', 'f_ureg', 'f_usho', 'fs_ureg', 's_usho', ...roupa.map(n => 'f_' + n), ...j.blusas.map(n => 'fs_' + n), ...[...j.baixos, ...j.sapatos, 'vestido', 'tunica'].map(n => 's_' + n), ...Object.keys(j.pecas)];
       const ims = await Promise.all(nomes.map(imgMM)); nomes.forEach((n, i) => IMG['mm_' + n] = ims[i]); MM = j; }).catch(() => {})]).then(() => true);
@@ -111,9 +128,18 @@
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d');
     if (cache.has(chave)) { x.drawImage(cache.get(chave), 0, 0); return c; }
     x.drawImage(im, 0, 0);
+    let mk = null, mI = 1, mS = 1; // cor dos olhos e da sobrancelha
+    if (regras && (regras.iris || regras.sobr) && MASC[nome]) { const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; const t = q.getContext('2d'); t.drawImage(MASC[nome], 0, 0); mk = t.getImageData(0, 0, c.width, c.height).data;
+      const o = x.getImageData(0, 0, c.width, c.height).data; let a = 0, b = 0, e = 0, f = 0; for (let i = 0; i < o.length; i += 4) { const L = lum([o[i], o[i + 1], o[i + 2]]); a += mk[i] * L; b += mk[i]; if (mk[i + 1] > 200) { e += L; f++; } } mI = a / (b || 1) || 1; mS = e / (f || 1) || 1; }
+    const escura = regras && regras.pele && lum(hex(regras.pele)) < .62 && /^fp?_/.test(nome), olhoB = escura && MASC[nome] ? (() => { if (mk) return mk; const q = document.createElement('canvas'); q.width = c.width; q.height = c.height; const t = q.getContext('2d'); t.drawImage(MASC[nome], 0, 0); return t.getImageData(0, 0, c.width, c.height).data; })() : null;
     if (regras) {
       const id = x.getImageData(0, 0, c.width, c.height), d = id.data, T = {}; for (const k in regras) if (regras[k]) T[k] = hex(regras[k]);
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const r = d[i], g = d[i + 1], b = d[i + 2], [h, s, l] = hsl(r, g, b); let alvo = null, ref = 1; const L = lum([r, g, b]);
+        if (mk && (T.iris && mk[i] > 0 || T.sobr && mk[i + 1] > 0)) { const ol = T.iris && mk[i] > 0, a = (ol ? mk[i] : mk[i + 1]) / 255, k = ol ? Math.min(1.75, L / mI) : Math.max(.6, Math.min(1.2, L / mS)), A = ol ? T.iris : T.sobr, f = ol ? [r, g, b] : T.pele || [r, g, b];
+          for (let n = 0; n < 3; n++) d[i + n] = Math.min(255, f[n] * (1 - a) + A[n] * k * a); continue; }
+        if (escura) { // passagem suave entre contorno e pele; dentro do olho (B da máscara) nada muda
+          const w = (h >= 340 || h <= 50 ? 1 : 0) * Math.max(0, Math.min(1, (L - .3) / .16)) * Math.max(0, Math.min(1, ((Math.max(r, g, b) - Math.min(r, g, b)) / 255 - .05) / .1)) * (olhoB ? 1 - olhoB[i + 2] / 255 : 1), k = Math.min(1.3, L / REF.pele);
+          if (w > 0) for (let n = 0; n < 3; n++) d[i + n] = Math.min(255, d[i + n] * (1 - w) + T.pele[n] * k * w); continue; }
         if (T.cabelo) { if (ehCabelo(h, s, l)) { alvo = T.cabelo; ref = REF.cabelo; } }
         else if (T.azul && ehAzul(h, s, l)) { alvo = T.azul; ref = REF.azul; }
         else if (T.pele && ehPele(h, s, l)) { alvo = T.pele; ref = REF.pele; }
@@ -197,6 +223,7 @@
     for (let s = 0; s < w * h; s++) { let m = T[v[s]]; if (!v[s]) { m = false; for (const k of [s - 1, s + 1, s - w, s + w]) if (T[v[k]]) m = true; } if (nome === 'liso') { const Y = s / w | 0; m = Y >= 172 && s % w > 104.5 + (Y - 172) * .22; } /* no liso ela vem grudada: corta na linha da mecha */ if (!!m !== atras) p[s * 4 + 3] = 0; }
     x.putImageData(id, 0, 0); return cv;
   }
+  const regraCara = c => ({ pele: PELE[c.pele] ?? PELE[1], iris: OLHO[c.corOlho] || null, sobr: c.corSobr == null ? null : escurece(CABELO[c.corSobr] || CABELO[1], .85) });
   const escurece = (h, f = .55) => { const [r, g, b] = hex(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); };
 
   // ---------- proporções (unidade = px do molde da criança do Gemini) ----------
@@ -224,7 +251,7 @@
   function monta(el, c) {
     c = normaliza(c);
     const E = esq(c), K = J._crianca, cx = W / 2;
-    const pele = PELE[c.pele] ?? PELE[1], corB = ROUPA[c.corBlusa] ?? ROUPA[0], corP = ROUPA[c.corBaixo] ?? ROUPA[6], corS = ROUPA[c.corSapato] ?? ROUPA[1], corC = CABELO[c.corCabelo] ?? CABELO[1];
+    const pele = PELE[c.pele] ?? PELE[1], corB = ROUPA[c.corBlusa] ?? ROUPA[0], corP = ROUPA[c.corBaixo] ?? ROUPA[6], corS = ROUPA[c.corSapato] ?? ROUPA[1], corC = CABELO[c.corCabelo] ?? CABELO[1], CARA = regraCara(c);
     el.innerHTML = '';
     const div = (pai, origem) => { const g = document.createElement('div'); Object.assign(g.style, { position: 'absolute', left: 0, top: 0, width: '1px', height: '1px', transformOrigin: origem || '0 0' }); pai.appendChild(g); return g; };
     // peça com a âncora 'a' (px da peça) no ponto (x, y) do grupo, escala kx/ky
@@ -267,7 +294,7 @@
     // blusa (com braços) por cima das pernas
     poe(gTop, tn, cx, E.yN, E.lx * E.tr ** .35, E.tr, { azul: corB, pele }, T.pesc);
     // cabeça + rosto + barba + cabelo da frente
-    poe(gCab, rn, queixo[0], queixo[1], kH, kH, { pele }, R.queixo);
+    poe(gCab, rn, queixo[0], queixo[1], kH, kH, CARA, R.queixo);
     const fech = [palpebra(gCab, R.oe0 && PR(R.oe0), R.oe1 && PR(R.oe1)), palpebra(gCab, R.od0 && PR(R.od0), R.od1 && PR(R.od1))];
     if (c.barba && c.barba !== 'nenhuma') cabelo(gCab, 'bb_', c.barba);
     if (c.cabelo !== 'careca') cabelo(gCab, 'h_', c.cabelo);
@@ -310,7 +337,7 @@
     poe(gTrP, ptn, cx, E.yN, kxT, kT, { azul: corB, pele }, PT.pesc);
     // cabeça de perfil: mesmo tamanho da de frente
     const gCabP = div(cor); gCabP.style.transformOrigin = `${cx}px ${E.yN}px`;
-    poe(gCabP, rpn, px0, py0, kHP, kHP, { pele }, RP.pesc);
+    poe(gCabP, rpn, px0, py0, kHP, kHP, CARA, RP.pesc);
     // touca da cor do cabelo atrás do crânio: vários penteados de perfil deixavam a nuca careca com um risco solto
     if (!['careca', 'vovo'].includes(c.cabelo) && IMG[rpn]) { const im = IMG[rpn], cv = document.createElement('canvas'); cv.width = RP.w; cv.height = RP.h; const t = cv.getContext('2d');
       t.drawImage(im, 0, 0, RP.w, RP.h); t.globalCompositeOperation = 'source-in'; t.fillStyle = corC; t.fillRect(0, 0, RP.w, RP.h);
@@ -328,8 +355,8 @@
     if (usaMM(c)) {
       const mf = MM.frente, mp = MM.perfil, q1 = MM.fig[0], q3 = MM.fig[2], g = E.g;
       const gx = g * E.lx, gT = g * E.tr, gP = g * E.pe, qY = queixo[1], yW = E.yW;
-      const sap = c.sapato && c.sapato !== 'descalco' ? c.sapato : null, bl = c.blusa, bx = c.baixo;
-      const RG = n => n === 'base' ? { pele } : MM.blusas.includes(n) ? { azul: corB, pele } : MM.baixos.includes(n) ? { azul: corP, pele } : { azul: corS, pele };
+      const sap = c.sapato && c.sapato !== 'descalco' ? c.sapato : null, bl = c.blusa, semB = c.baixo === 'nenhum', bx = semB ? (INTEIRA(bl) ? null : 'shorts') : c.baixo;
+      const RG = n => n === 'base' ? { pele } : MM.blusas.includes(n) ? { azul: corB, pele } : MM.baixos.includes(n) ? { azul: semB ? '#f4f4f4' : corP, pele } : { azul: corS, pele };
       // fatia horizontal de uma peça (linhas y0..y1 do quadro) em (left, top) com escala kx/ky
       const fatia = (pai, nome, regras, y0, y1, left, top, kx, ky) => { const src = pinta(nome, regras); if (!src) return null; const h = Math.min(y1, src.height) - y0; if (h <= 0) return null;
         const cv = document.createElement('canvas'); cv.width = src.width; cv.height = h; cv.getContext('2d').drawImage(src, 0, -y0);
@@ -337,9 +364,9 @@
       // peça do quadro da FRENTE: acima da cintura escala do tronco, abaixo escala das pernas
       const frente = (pai, n, pref, rx) => { const nome = 'mm_' + pref + n, xL = cx - mf.cx * gx; rx = rx || RG(n);
         fatia(pai, nome, rx, 0, mf.cintura, xL, qY - mf.queixo[1] * gT, gx, gT); fatia(pai, nome, rx, mf.cintura, 9999, xL, yW, gx, gP); };
-      const iReg = bl !== 'colete' && RG(bl), iSho = RG(bx); // regata/short do manequim pintados com a cor da roupa de cima / de baixo
+      const iReg = bl !== 'colete' && RG(bl), iSho = bx ? RG(bx) : { azul: corB }; // regata/short do manequim pintados com a cor da roupa de cima / de baixo
       const cabeca = pai => { if (c.cabelo !== 'careca') cabelo(pai, 'ht_', c.cabelo); return pai; };
-      const rosto = pai => { poe(pai, rn, queixo[0], queixo[1], kH, kH, { pele }, R.queixo);
+      const rosto = pai => { poe(pai, rn, queixo[0], queixo[1], kH, kH, CARA, R.queixo);
         fech.push(palpebra(pai, R.oe0 && PR(R.oe0), R.oe1 && PR(R.oe1)), palpebra(pai, R.od0 && PR(R.od0), R.od1 && PR(R.od1)));
         if (c.barba && c.barba !== 'nenhuma') cabelo(pai, 'bb_', c.barba); if (c.cabelo !== 'careca') cabelo(pai, 'h_', c.cabelo); };
       // ---- FRENTE em pé
@@ -380,7 +407,7 @@
       tronco(corN, 'base' + qq, RG('base')); if (iReg) tronco(corN, 'ureg', iReg); tronco(corN, 'usho' + qq, iSho);
       const gH = div(corN); gH.style.transformOrigin = `${cx}px ${yNeck}px`; A.gCabP = gH; // cabeça antes da roupa: a gola cobre a base do pescoço
       const [tx, ty] = PQ(0, 0), fy = v => (yNeck + (v - mp.corteCab) * gT - ty) / kc; // pontos da gola no manequim: atrás (75.5, 253) e na frente (141)
-      { const cv = pescocoP(rpn, { pele }, (X(75.5) - tx) / kc, fy(253), (X(141) - tx) / kc);
+      { const cv = pescocoP(rpn, CARA, (X(75.5) - tx) / kc, fy(253), (X(141) - tx) / kc);
         if (AJ.cortes) { const t = cv.getContext('2d'); for (const [y, x] of AJ.cortes.lin) if (x > 0) t.clearRect(0, y, x, 1); for (const [x, y] of AJ.cortes.col) if (y > 0) t.clearRect(x, 0, 1, y); }
         Object.assign(cv.style, { position: 'absolute', left: tx + 'px', top: ty + 'px', width: cv.width * kc + 'px', height: cv.height * kc + 'px', pointerEvents: 'none' }); gH.appendChild(cv); }
       A.fechP = RP.o0 ? palpebra(gH, PQ(...RP.o0), PQ(...RP.o1)) : null;
@@ -441,6 +468,10 @@
         x.drawImage(p, (parseFloat(p.style.left) - x0) * k, (parseFloat(p.style.top) - y0) * k, parseFloat(p.style.width) * k, parseFloat(p.style.height) * k); }
       el.remove(); if (nome === 'careca' || nome === 'nenhuma') { x.font = '40px sans-serif'; x.textAlign = 'center'; x.fillText('🚫', 190, 46); } return cv;
     }
+    if (tipo === 'corOlho' || tipo === 'corSobr') { const n = 'f_' + c.rosto, R = J[n], p = pinta(n, regraCara(Object.assign({}, c, { [tipo]: nome }))); if (!p) return null; // só o olho com a sobrancelha, bem grande
+      const L = 82; cv.width = 220; cv.height = 190; x.drawImage(p, (R.oe0[0] + R.oe1[0]) / 2 - 41, 72, L, L * 190 / 220, 0, 0, 220, 190); return cv; }
+    if (tipo === 'inteira') return fit('t_' + nome, { azul: ROUPA[INTEIRA(c.blusa) ? c.corBlusa : c.corVest ?? c.corBlusa], pele });
+    if (tipo === 'baixo' && nome === 'nenhum') return null;
     if (tipo === 'blusa') return fit('t_' + nome, { azul: ROUPA[c.corBlusa], pele });
     if (tipo === 'baixo') return fit('l_' + nome, { azul: ROUPA[c.corBaixo], pele });
     if (tipo === 'sapato') { if (nome === 'descalco') return null; const e = IMG[`sf_${nome}_e`]; if (!e) return null; const k = 90 / e.naturalWidth;
@@ -448,10 +479,10 @@
     return null;
   }
   // ícone de categoria: a própria peça (com as cores do personagem)
-  const ICONE = { rosto: 'f_davi', cabelo: 'h_baguncado', barba: 'bb_cheia', blusa: 't_camiseta', baixo: 'l_calca', sapato: 'sf_tenis_e' };
+  const ICONE = { rosto: 'f_davi', cabelo: 'h_baguncado', barba: 'bb_cheia', blusa: 't_camiseta', inteira: 't_vestido', baixo: 'l_calca', sapato: 'sf_tenis_e' };
   function icone(cat, c) { c = c || padrao(); const nm = ICONE[cat]; const im = IMG[nm]; if (!im) return null; const pele = PELE[c.pele] ?? PELE[1], corC = CABELO[c.corCabelo] ?? CABELO[1];
-    const regras = { rosto: { pele }, nariz: { pele }, boca: { pele }, sobr: { cabelo: escurece(corC) }, cabelo: { cabelo: corC }, barba: { cabelo: corC }, blusa: { azul: ROUPA[c.corBlusa], pele }, baixo: { azul: ROUPA[c.corBaixo], pele }, sapato: { azul: ROUPA[c.corSapato], pele } }[cat] || null;
+    const regras = { rosto: { pele }, nariz: { pele }, boca: { pele }, sobr: { cabelo: escurece(corC) }, cabelo: { cabelo: corC }, barba: { cabelo: corC }, blusa: { azul: ROUPA[c.corBlusa], pele }, inteira: { azul: ROUPA[c.corBlusa], pele }, baixo: { azul: ROUPA[c.corBaixo], pele }, sapato: { azul: ROUPA[c.corSapato], pele } }[cat] || null;
     const p = pinta(nm, regras); const cv = document.createElement('canvas'); cv.width = cv.height = 96; const k = Math.min(90 / p.width, 90 / p.height); cv.getContext('2d').drawImage(p, (96 - p.width * k) / 2, (96 - p.height * k) / 2, p.width * k, p.height * k); return cv; }
-  window.BONECO = { pronto, OPC, padrao, aleatorio, monta, peca, normaliza, icone,
+  window.BONECO = { pronto, OPC, padrao, aleatorio, monta, peca, normaliza, icone, veste, inteira: INTEIRA,
     altura: c => (IDADE[c.idade] || IDADE.crianca).alt * (c.idade === 'bebe' ? 1 : (FALT[c.altura] || 1)), proporcao: c => J ? W / esq(normaliza(Object.assign({}, c))).H : .5 };
 })();
