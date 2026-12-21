@@ -1,3 +1,0 @@
-// monta(look, giro, pessoas[]) -> 1 cama no meio da sala vazia com quem estiver deitado
-window.camas = async (look, giro, cfgs, sono) => { const M = __mh; for (const o of [...M.objs]) { o.el.remove(); } M.objs.length = 0; const x = M.L.comodo * 3.5; M.cena.scrollLeft = x * M.s - innerWidth / 2; const m = M.cria({ tipo: 'movel', look, giro, x, y: 600 });
-  cfgs.forEach((c, i) => { const p = M.cria({ tipo: 'gente', cfg: BONECO.normaliza(Object.assign(BONECO.padrao(c.papel || 'eu'), c)), nome: 'x', x, y: 600 }); p.em = m; p.vg = i % M.vagas(m).length; if (sono != null) p.sono = sono + i; M.acomoda(p); }); await new Promise(r => setTimeout(r, 120)); return M.vagas(m).length; };

@@ -13,7 +13,7 @@
         .altura(cfg), .proporcao(cfg), .peca(tipo, nome, cfg), .normaliza(cfg)
    ========================================================================== */
 (() => {
-  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 16);
+  const V = '?v=' + (/[?&]nocache/.test(location.search) ? Date.now() : 17);
   const PELE = ['#ffe3cc', '#f6caa4', '#e3a87c', '#c68654', '#9a5f37', '#6b3f24'];
   const CABELO = ['#2b1d14', '#5a3820', '#8a5a2b', '#c58a45', '#e8c26a', '#c8582a', '#b9b4ad', '#f2f0ec', '#4a7bd6', '#ff8fb1'];
   const ROUPA = ['#3f7fe0', '#e8473f', '#ff8a3d', '#ffd35c', '#5cc96b', '#2fb4b0', '#2b4a8a', '#9a5fd6', '#ff8fb1', '#ffffff', '#9a9a9a', '#3a3a3a', '#a0703f', '#d9c39a'];
@@ -223,6 +223,10 @@
     for (let s = 0; s < w * h; s++) { let m = T[v[s]]; if (!v[s]) { m = false; for (const k of [s - 1, s + 1, s - w, s + w]) if (T[v[k]]) m = true; } if (nome === 'liso') { const Y = s / w | 0; m = Y >= 172 && s % w > 104.5 + (Y - 172) * .22; } /* no liso ela vem grudada: corta na linha da mecha */ if (!!m !== atras) p[s * 4 + 3] = 0; }
     x.putImageData(id, 0, 0); return cv;
   }
+  // caixa do olho inteiro (branco + íris) de um rosto, medida na máscara (para a pálpebra fechar o olho todo de perfil)
+  const cacheOlho = {};
+  function olhoCaixa(n, lado = 0) { const ch = n + lado; if (ch in cacheOlho) return cacheOlho[ch]; const m = MASC[n]; if (!m) return null; const c = document.createElement('canvas'), w = c.width = m.naturalWidth, h = c.height = m.naturalHeight, x = c.getContext('2d'); x.drawImage(m, 0, 0); const d = x.getImageData(0, 0, w, h).data; let a = w, b = 0, e = h, f = 0;
+    for (let i = 0; i < w * h; i++) if (d[i * 4 + 2] > 128 && (!lado || (i % w < w / 2) === lado < 0)) { a = Math.min(a, i % w); b = Math.max(b, i % w); e = Math.min(e, i / w | 0); f = Math.max(f, i / w | 0); } const mx = (a + b) / 2, my = (e + f) / 2, rx = (b - a) / 2 * .84, ry = (f - e) / 2 * .8; return cacheOlho[ch] = b ? [[mx - rx, my - ry], [mx + rx, my + ry]] : null; }
   const regraCara = c => ({ pele: PELE[c.pele] ?? PELE[1], iris: OLHO[c.corOlho] || null, sobr: c.corSobr == null ? null : escurece(CABELO[c.corSobr] || CABELO[1], .85) });
   const escurece = (h, f = .55) => { const [r, g, b] = hex(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); };
 
@@ -367,7 +371,7 @@
       const iReg = bl !== 'colete' && RG(bl), iSho = bx ? RG(bx) : { azul: corB }; // regata/short do manequim pintados com a cor da roupa de cima / de baixo
       const cabeca = pai => { if (c.cabelo !== 'careca') cabelo(pai, 'ht_', c.cabelo); return pai; };
       const rosto = pai => { poe(pai, rn, queixo[0], queixo[1], kH, kH, CARA, R.queixo);
-        fech.push(palpebra(pai, R.oe0 && PR(R.oe0), R.oe1 && PR(R.oe1)), palpebra(pai, R.od0 && PR(R.od0), R.od1 && PR(R.od1)));
+        for (const l of [-1, 1]) { const q = olhoCaixa(rn, l) || (l < 0 ? [R.oe0, R.oe1] : [R.od0, R.od1]); fech.push(palpebra(pai, q[0] && PR(q[0]), q[1] && PR(q[1]))); }
         if (c.barba && c.barba !== 'nenhuma') cabelo(pai, 'bb_', c.barba); if (c.cabelo !== 'careca') cabelo(pai, 'h_', c.cabelo); };
       // ---- FRENTE em pé
       const FN = cabeca(div(raiz)); A.FN = FN; FN.style.display = 'none';
@@ -410,7 +414,8 @@
       { const cv = pescocoP(rpn, CARA, (X(75.5) - tx) / kc, fy(253), (X(141) - tx) / kc);
         if (AJ.cortes) { const t = cv.getContext('2d'); for (const [y, x] of AJ.cortes.lin) if (x > 0) t.clearRect(0, y, x, 1); for (const [x, y] of AJ.cortes.col) if (y > 0) t.clearRect(x, 0, 1, y); }
         Object.assign(cv.style, { position: 'absolute', left: tx + 'px', top: ty + 'px', width: cv.width * kc + 'px', height: cv.height * kc + 'px', pointerEvents: 'none' }); gH.appendChild(cv); }
-      A.fechP = RP.o0 ? palpebra(gH, PQ(...RP.o0), PQ(...RP.o1)) : null;
+      { const q = olhoCaixa(rpn) || (RP.o0 && [RP.o0, RP.o1]); A.fechP = q ? palpebra(gH, PQ(...q[0]), PQ(...q[1])) : null; }
+      { const q = PQ((RP.topo[0] + 12), (RP.topo[1] + (RP.narizP || RP.nariz)[1] + 62) / 2); A.cabP = [q[0], q[1] + dyP]; } // centro da cabeça de perfil (deitar)
       if (c.barba && c.barba !== 'nenhuma') cabN(gH, 'bp_', c.barba);
       const gR = div(corN); for (const n of [bx, bl]) if (n) tronco(gR, n);
       const gHc = div(corN); gHc.style.transformOrigin = gH.style.transformOrigin; A.gCabP2 = gHc; { const cv = cabN(gHc, 'hp_'); if (cv && MECHA[c.cabelo]) separaMecha(cv, false, c.cabelo); } // cabelo por cima da roupa (cabelo comprido cai nas costas)
@@ -419,15 +424,30 @@
 
 
     // ======================= ANIMAÇÃO =======================
+    // FOTO (21/12/2026): o corpo inteiro parado num canvas só, de olhos fechados — usado para DEITAR na cama.
+    // enc = quanto o corpo encolhe do queixo para baixo (cama vista de frente); ate = onde some embaixo da coberta (unidades a partir do centro da cabeça)
+    function foto(vistaF, enc = 1, ate = 1e9, acordado = false) {
+      const perfil = vistaF === 'perfil', g = perfil ? A.PF : A.FN; if (!g) return null; const M = 60, cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = W + 2 * M; cv.height = Math.ceil(E.H + 40);
+      if (perfil) for (const m of [A.peC, A.peL, A.brC, A.brL]) m.style.transform = 'rotate(0deg)';
+      const olhos = perfil ? [A.fechP] : fech, anda = (n, ox, oy) => { if (n.style.display === 'none' && n !== g) return; const X = ox + (parseFloat(n.style.left) || 0), Y = oy + (parseFloat(n.style.top) || 0);
+        if (n.tagName === 'CANVAS') { if (olhos.includes(n) ? acordado : n.style.visibility === 'hidden') return; x.filter = n.style.filter || 'none'; x.drawImage(n, X, Y, parseFloat(n.style.width), parseFloat(n.style.height)); x.filter = 'none'; return; } for (const k of n.children) anda(k, X, Y); };
+      anda(g, M, 20);
+      const cab = perfil ? [A.cabP[0] + M, A.cabP[1] + 20] : [cx + M, (topoY + queixo[1]) / 2 + 20], meia = (queixo[1] - topoY) / 2, qy = Math.round(cab[1] + meia + 4);
+      const out = document.createElement('canvas'), fim = Math.min(qy + (cv.height - qy) * enc, cab[1] + ate); out.width = cv.width; out.height = Math.ceil(fim); const o = out.getContext('2d');
+      if (enc < 1) o.drawImage(cv, 0, qy - 1, cv.width, cv.height - qy, 0, qy - 1, cv.width, (cv.height - qy) * enc); else o.drawImage(cv, 0, 0); if (enc < 1) o.drawImage(cv, 0, 0, cv.width, qy, 0, 0, cv.width, qy);
+      return { cv: out, cab, meia, corpo: (cv.height - 26 - qy) * enc, un: E.H };
+    }
+    const medida = { meia: (queixo[1] - topoY) / 2 / E.H, corpo: (E.H - queixo[1] - 6) / E.H }; // meia cabeça e queixo->pé, em fração da altura
+
     const st = { modo: 'parado', fase: Math.random() * 6, dir: 1, prox: performance.now() + 1500 + Math.random() * 2000, pisca: 0 };
     let vista = '';
     function quadro(now, dt) {
-      const m = st.modo; st.fase += dt * (m === 'anda' ? 7.5 : m === 'pega' ? 5 : 1.6); const f = st.fase;
+      const m = st.modo; st.fase += dt * (m === 'anda' ? 7.5 : m === 'pega' || m === 'lava' ? 5 : 1.6); const f = st.fase;
       const v = m === 'anda' || m === 'sentalado' ? 'perfil' : 'frente';
       const sent = m === 'senta', vN = A.FN && v === 'frente' ? (sent ? 'sentaN' : 'frenteN') : v;
       if (vN !== vista) { vista = vN; F.style.display = vN === 'frente' ? '' : 'none'; if (A.FN) { A.FN.style.display = vN === 'frenteN' ? '' : 'none'; A.FS.style.display = vN === 'sentaN' ? '' : 'none'; } PF.style.display = A.PF.style.display = 'none'; if (v === 'perfil') A.PF.style.display = ''; }
       if (now > st.prox) { st.pisca = now; st.prox = now + 2200 + Math.random() * 3200; }
-      const fechado = m === 'dorme' || st.pisca && now - st.pisca < 140;
+      const fechado = m === 'dorme' || m === 'lava' || st.pisca && now - st.pisca < 140;
       fech.forEach(o => o && (o.style.visibility = fechado ? '' : 'hidden')); if (A.fechP) A.fechP.style.visibility = fechado ? '' : 'hidden';
       if (v === 'perfil' && A.dobC) { const sl = m === 'sentalado'; for (const [e, on] of [[A.dobC, sl], [A.dobL, sl], [A.peC, !sl], [A.peL, !sl]]) { const d = on ? '' : 'none'; if (e.style.display !== d) e.style.display = d; } }
       if (v === 'perfil' && m === 'sentalado') { A.brC.style.transform = 'rotate(-34deg)'; A.brL.style.transform = 'rotate(-42deg)'; A.cor.style.transform = `translateY(${Math.sin(f) * .8}px)`; A.gCabP.style.rotate = '0deg'; if (A.gCabP2) A.gCabP2.style.rotate = '0deg'; }
@@ -438,18 +458,18 @@
         A.cor.style.transform = `translateY(${-Math.abs(Math.cos(f)) * 6}px)`;
         A.gCabP.style.rotate = `${Math.sin(f * 2) * .5}deg`; if (A.gCabP2) A.gCabP2.style.rotate = A.gCabP.style.rotate;
       } else {
-        if (A.FN) { A.FN.style.transformOrigin = `${cx}px ${E.yN}px`; A.FN.style.translate = `0 ${m === 'parado' ? Math.sin(f) * .8 : 0}px`; A.FN.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : '0deg'; A.FS.style.translate = `0 ${desceMM}px`; }
+        if (A.FN) { A.FN.style.transformOrigin = `${cx}px ${E.yN}px`; A.FN.style.translate = `0 ${m === 'parado' ? Math.sin(f) * .8 : 0}px`; A.FN.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : m === 'lava' ? `${Math.sin(f * 1.3) * 1.6}deg` : '0deg'; A.FS.style.translate = `0 ${desceMM}px`; }
         gSent.style.display = sent ? '' : 'none'; gCorpo.style.display = sent ? 'none' : '';
         const bob = m === 'parado' ? Math.sin(f) * .8 : 0, d = sent ? desceSenta : 0;
         for (const g of [gTras, gTop, gCab]) g.style.translate = `0 ${bob + d}px`;
         gSent.style.translate = `0 ${d}px`;
         F.style.transformOrigin = `${cx}px ${E.yN}px`;
-        F.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : '0deg';
+        F.style.rotate = m === 'pega' ? `${Math.sin(f * 1.3) * 6}deg` : m === 'lava' ? `${Math.sin(f * 1.3) * 1.6}deg` : '0deg';
       }
       const s = (el.clientHeight || 100) / E.H; raiz.style.transform = `scale(${s})` + (st.dir < 0 ? ` translateX(${W}px) scaleX(-1)` : '');
     }
     quadro(performance.now(), 0);
-    return { st, quadro, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta: fracMM ?? fracSenta, fracLado: A.fracLado ?? fracMM ?? fracSenta, cabeca: [topoY / E.H, queixo[1] / E.H], proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
+    return { st, quadro, foto, medida, modo: m => { st.modo = m; }, dir: d => { st.dir = d; }, fracSenta: fracMM ?? fracSenta, fracLado: A.fracLado ?? fracMM ?? fracSenta, cabeca: [topoY / E.H, queixo[1] / E.H], proporcao: W / E.H, altura: E.alt, _F: F, _yQ: queixo[1], _topo: topoY };
   }
 
   // ---------- miniaturas para o criador ----------
