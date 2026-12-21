@@ -179,7 +179,7 @@ const SFX = (() => {
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
 const VOICE = (() => {
   let v = null, falas = {}; const falasL = {}; // falasL[idioma] = { frase em português: arquivo em audio/<idioma>/ }
-  fetch('audio/falas.json?v=21', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
+  fetch('audio/falas.json?v=22', { cache: 'no-store' }).then(r => r.json()).then(j => falas = j).catch(() => { });
   const carregaL = l => { if (l === 'pt' || falasL[l]) return; falasL[l] = {}; fetch(`audio/${l}/falas.json?v=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(j => falasL[l] = j).catch(() => { }); };
   carregaL(LANG);
   // gravação da frase NO IDIOMA ESCOLHIDO (nunca toca português no modo inglês/espanhol; sem gravação = voz do aparelho no idioma)
