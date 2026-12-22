@@ -187,56 +187,61 @@ const VOICE = (() => {
   const key = t => String(t).replace(/♪/g, '').trim();
   const pick = () => { const vs = speechSynthesis.getVoices(), L = LANGS[LANG], re = new RegExp(L, 'i'), base = new RegExp('^' + L.slice(0, 2), 'i'); v = vs.find(x => re.test(x.lang) && /Google|Francisca|Luciana|Natural|Aria|Jenny|Elvira|Helena/i.test(x.name)) || vs.find(x => re.test(x.lang)) || vs.find(x => base.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
-  const nar = new Audio(), fala = new Audio(); let narOn = false;
-  const calaRobo = () => { try { speechSynthesis.cancel(); } catch { } }; // voz gravada começou: a do navegador (robô) nunca fica por baixo
-  function tts(text, res) {
-    if (!('speechSynthesis' in window)) return setTimeout(res, 1200 + text.length * 55);
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(T(text)); u.lang = LANGS[LANG]; if (v) u.voice = v;
-    let done = false; const fin = () => { if (!done) { done = true; res(); } };
-    u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 90);
-    speechSynthesis.speak(u);
+  /* FILA ÚNICA DE VOZ (22/12/2026, usuário: "nenhuma fala corta a outra, é uma regra de todo o jogo"): narrador, personagens e a voz do
+     aparelho passam todos por aqui, um de cada vez. NUNCA tocar voz fora da fila nem dar pause()/cancel() para começar outra; só stop()
+     (sair da cena) e o mudo param uma fala no meio.
+     - say: narrador. Sempre entra na fila e toca inteiro.
+     - line: personagem (balão). Com o narrador falando ou esperando a vez, fica só o balão. Se outro personagem está falando, espera; só UMA
+       fala de toque espera por vez (a mais nova), senão tocar 10 vezes no herói deixava 10 falas atrasadas.
+     - lineWait: fala que a cena espera. Se já está tocando/na fila, espera essa mesma; senão entra na fila.
+     - papo: Minha História (toques, com voz do aparelho), mesma regra do line. */
+  const nar = new Audio(), fala = new Audio(), fila = []; let atual = null, fimUltima = -1e9, timer = 0, emissoes = [];
+  const estima = t => 900 + String(t).length * 55;
+  function tts(text, fin) {
+    if (!('speechSynthesis' in window)) { setTimeout(fin, 1200 + text.length * 55); return; }
+    // em frases: a voz online do Chrome para sozinha perto dos 15 s num texto comprido
+    const partes = (T(text).match(/[^.!?]+[.!?]*["”]?\s*/g) || [T(text)]).filter(p => p.trim());
+    speechSynthesis.cancel(); // a fila garante que nada nosso está falando; isto só destrava a voz do navegador
+    emissoes = partes.map(p => { const u = new SpeechSynthesisUtterance(p.trim()); u.lang = LANGS[LANG]; if (v) u.voice = v; return u; });
+    const ult = emissoes[emissoes.length - 1]; ult.onend = fin; ult.onerror = fin;
+    for (const u of emissoes) speechSynthesis.speak(u);
+    const t0 = performance.now(); let quieto = t0;
+    const vigia = () => { const n = performance.now(); if (speechSynthesis.speaking) quieto = n; if (n - quieto > 3000 || n - t0 > 10000 + text.length * 200) return fin(); if (atual && !atual.acabou) setTimeout(vigia, 400); };
+    setTimeout(vigia, 400);
   }
-  // narrador: espera terminar (a história anda no ritmo da voz)
+  function toca(it) {
+    atual = it; const meu = () => atual === it && !it.acabou;
+    const fin = it.fin = () => { if (it.acabou) return; it.acabou = true; if (atual === it) { atual = null; fimUltima = performance.now(); } it.res(); anda(); };
+    if (mudo) { setTimeout(fin, it.nar ? 1400 + it.text.length * 60 : estima(it.text)); return; }
+    const f = arq(it.text), robo = () => { if (!meu()) return; it.nar || it.papo ? tts(it.text, fin) : setTimeout(fin, estima(it.text)); };
+    if (!f) return robo();
+    const a = it.nar ? nar : fala; a.onended = () => { if (meu()) fin(); }; a.onerror = robo; a.src = f; a.play().catch(robo);
+    // sem limite de tempo fixo (cortava narração comprida): só desiste se o áudio ficar parado (internet caiu, ligação no celular)
+    let pos = -1, desde = performance.now();
+    const vigia = () => { if (!meu() || a.error) return; const n = performance.now(); if (a.currentTime !== pos) { pos = a.currentTime; desde = n; } if (n - desde > (pos > 0 ? 5000 : 10000)) { a.pause(); return fin(); } setTimeout(vigia, 400); };
+    setTimeout(vigia, 400);
+  }
+  function anda() { // próxima da fila, com um respiro curto entre uma voz e outra
+    if (atual || !fila.length) return; clearTimeout(timer);
+    const falta = 220 - (performance.now() - fimUltima); if (falta > 0) { timer = setTimeout(anda, falta); return; }
+    toca(fila.shift());
+  }
+  const poe = (text, o = {}) => { const it = { text: String(text), ...o }; it.p = new Promise(r => { it.res = r; }); fila.push(it); anda(); return it; };
+  const naFila = t => [atual, ...fila].find(i => i && !i.nar && i.text === String(t));
+  const narrando = () => !!(atual && atual.nar) || fila.some(i => i.nar);
   // MUDO (botão 🔊 do topo): sem som; a história espera o tempo de leitura e o texto aparece na tela
   let mudo = localStorage.getItem('brincar.mudo') === '1';
-  // fala de personagem tocando agora: o narrador espera ela terminar (no máx. 4 s) em vez de cortar no meio
-  const falaTocando = () => !fala.paused && !fala.ended && fala.currentTime > 0;
-  const esperaFala = () => new Promise(res => { if (!falaTocando()) return res(); const t0 = performance.now(); const chk = () => (!falaTocando() || performance.now() - t0 > 4000) ? res() : setTimeout(chk, 80); chk(); });
-  async function say(text) {
-    await esperaFala();
-    return new Promise(res => {
-      if (mudo) return setTimeout(res, 1400 + String(text).length * 60);
-      const f = arq(text);
-      if (!f) return tts(text, res);
-      fala.pause(); nar.pause();
-      let done = false; const fin = () => { if (!done) { done = true; narOn = false; res(); } };
-      nar.onended = fin; nar.onerror = () => { narOn = false; done || tts(text, fin); };
-      calaRobo(); nar.src = f; narOn = true;
-      nar.play().catch(() => { narOn = false; done || tts(text, fin); });
-      setTimeout(fin, 20000);
-    });
-  }
-  // personagens: só o balão se o narrador estiver falando (não atropela a história)
-  function line(text) {
-    const f = arq(text); if (mudo || !f || narOn) return;
-    calaRobo(); fala.pause(); fala.src = f; fala.play().catch(() => { });
-  }
-  // fala de personagem que a cena ESPERA terminar (diálogo em ordem: um fala, o outro responde)
-  // 14/12/2026 ("cada personagem precisa esperar o outro terminar de falar"): se OUTRA fala estiver tocando, espera ela acabar
-  // antes de começar; se for a MESMA fala (acabou de sair pelo say()), só espera ela terminar, sem recomeçar.
-  async function lineWait(text) {
-    const est = () => new Promise(r => setTimeout(r, 900 + String(text).length * 55));
-    const f = arq(text); if (mudo || !f || narOn) return est();
-    if (fala.src.endsWith(f) && !fala.ended) return new Promise(res => { const t0 = performance.now(); const chk = () => (fala.ended || !fala.src.endsWith(f) || (fala.paused && fala.currentTime > 0) || performance.now() - t0 > 8000) ? res() : setTimeout(chk, 80); chk(); });
-    await esperaFala();
-    return new Promise(res => {
-      let done = false; const fin = () => { if (!done) { done = true; res(); } };
-      calaRobo(); fala.pause(); fala.onended = fin; fala.onerror = fin; fala.src = f;
-      fala.play().catch(() => est().then(fin)); setTimeout(fin, 8000);
-    });
-  }
-  return { setLang(l) { carregaL(l); try { pick(); } catch { } }, tem: t => mudo || !!arq(t), say, line, lineWait, espera: esperaFala, get mudo() { return mudo; }, setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } }, stop: () => { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); narOn = false; } };
+  function say(text) { return mudo ? new Promise(r => setTimeout(r, 1400 + String(text).length * 60)) : poe(text, { nar: true }).p; }
+  function toque(text, o) { if (mudo || narrando() || naFila(text)) return; const i = fila.findIndex(x => x.solta); if (i >= 0) fila.splice(i, 1)[0].res(); poe(text, { solta: true, ...o }); }
+  function line(text) { if (arq(text)) toque(text); }
+  const papo = text => toque(text, { papo: true });
+  function lineWait(text) { if (mudo) return new Promise(r => setTimeout(r, estima(text))); const it = naFila(text); if (it) { it.solta = false; return it.p; } return poe(text).p; }
+  // espera o silêncio (ninguém falando nem na fila): o Seguir só troca de cena depois disso
+  const espera = () => new Promise(res => { const chk = () => atual || fila.length ? setTimeout(chk, 80) : res(); chk(); });
+  function cala() { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); }
+  function stop() { const l = fila.splice(0); if (atual) { l.push(atual); atual = null; } clearTimeout(timer); fimUltima = -1e9; for (const i of l) { i.acabou = true; setTimeout(i.res, 0); } cala(); }
+  function setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { const it = atual; cala(); if (it) setTimeout(() => it.fin(), 600); } }
+  return { setLang(l) { carregaL(l); try { pick(); } catch { } }, tem: t => mudo || !!arq(t), say, line, lineWait, papo, espera, get mudo() { return mudo; }, setMudo, stop, get agora() { return atual && atual.text; } };
 })();
 
 /* =========================================================
@@ -651,7 +656,11 @@ function count(t) { $('#count').textContent = t || ''; }
 function mudoUI() { document.body.classList.toggle('mudo', VOICE.mudo); $('#say').textContent = VOICE.mudo ? '🔇' : '🔊'; $('#say').setAttribute('aria-label', VOICE.mudo ? 'Ligar o som' : 'Deixar mudo'); }
 $('#say').addEventListener('click', e => { e.stopPropagation(); VOICE.setMudo(!VOICE.mudo); mudoUI(); SFX.play('pop'); });
 mudoUI();
-function showNext(fn) { const b = $('#next'); b.hidden = false; b.onclick = e => { e.stopPropagation(); b.hidden = true; fn(); }; }
+// o Seguir aparece quando a voz termina, e se um personagem estiver falando na hora do toque, a cena só troca depois que ele acabar
+function showNext(fn) {
+  const b = $('#next'), tk = token;
+  VOICE.espera().then(() => { if (!alive(tk)) return; b.hidden = false; b.onclick = e => { e.stopPropagation(); b.hidden = true; VOICE.espera().then(() => { if (alive(tk)) fn(); }); }; });
+}
 
 /* =========================================================
    CENAS (cada uma com sua largura de mundo WW)

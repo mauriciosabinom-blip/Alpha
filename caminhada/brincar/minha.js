@@ -18,7 +18,7 @@
   const el = (tag, cls, pai) => { const e = document.createElement(tag); if (cls) e.className = cls; if (pai) pai.appendChild(e); return e; };
   const som = n => { try { SFX.play(n); } catch { } };
   let emLugar = false; // dentro de casa/escola/quadra...: brincadeira sem voz (pedido 12/12/2026)
-  const fala = t => { if (emLugar) return; try { VOICE.say(t); } catch { } };
+  const fala = t => { if (emLugar) return; try { VOICE.papo(t); } catch { } };
   const sorte = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- catálogo ----------
