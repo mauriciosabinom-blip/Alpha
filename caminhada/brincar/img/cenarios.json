@@ -166,5 +166,26 @@
    "w": 1800,
    "h": 716
   }
+ ],
+ "casamaria": [
+  {
+   "src": "bg_casamaria.webp?v=553038",
+   "w": 1600,
+   "h": 716
+  }
+ ],
+ "oficina": [
+  {
+   "src": "bg_oficina.webp?v=553190",
+   "w": 1600,
+   "h": 716
+  }
+ ],
+ "nazare": [
+  {
+   "src": "bg_nazare.webp?v=553373",
+   "w": 1900,
+   "h": 716
+  }
  ]
 }

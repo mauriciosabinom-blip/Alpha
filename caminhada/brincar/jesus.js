@@ -1,5 +1,5 @@
 /* =========================================================
-   WORLD BIBLE — O NASCIMENTO DE JESUS (5 cenas)
+   WORLD BIBLE — O NASCIMENTO DE JESUS (9 cenas)
    Carregado depois do moises.js e ANTES do brincar.js (só registra a história e as
    imagens; as cenas usam o que o brincar.js define). O jogador é a variável davi
    (aqui, o José, feito por makeJose). Usa ajudantes do daniel.js (svgUrl, gente, fala,
@@ -8,18 +8,21 @@
    Magos acham "o menino com Maria, sua mãe" (Mt 2:11): Maria com o bebê no colo.
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'mariacolo', 'portaestabulo', 'boi_andar', 'ovelha_andar', 'burro_andar', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2']);
+window.ARCA_OBJS = (window.ARCA_OBJS || []).concat(['mariaburro', 'mariabebe', 'mariacolo', 'portaestabulo', 'boi_andar', 'ovelha_andar', 'burro_andar', 'hospedeiro', 'pastor1j', 'pastor2', 'pastor1olha', 'pastor2olha', 'mago1', 'mago2b', 'mago3', 'manjedoura', 'manjedourajesus', 'palha', 'lamparina', 'lamparinaacesa', 'estrela', 'boi', 'ouro', 'incenso', 'mirra', 'estabulofora', 'portaobelem', 'morador1', 'morador2', 'morador3', 'manjedourapalha', 'mariaburrog', 'burro', 'mariadesce', 'mariagravida', 'mariadeitada', 'mariasentada', 'mariasentada2', 'marianaz', 'marianazjarro', 'marianazsusto', 'marianazpensa', 'marianazora', 'josedorme', 'joseacorda', 'josetriste', 'mensageiro', 'mensageiroaponta', 'cestopao', 'odre', 'cobertor', 'trouxabebe', 'janeladia', 'lampapagada']);
 
 window.EXTRA_STORIES = Object.assign(window.EXTRA_STORIES || {}, {
   jesus: {
     titulo: 'O Nascimento de Jesus', scenes: [
+      { bg: 'casamaria', ww: 1600, name: 'O anjo e a Maria', run: sceneAnuncio },
+      { bg: 'oficina', ww: 1600, name: 'O sonho do José', run: sceneSonho },
+      { bg: 'nazare', ww: 1900, name: 'A ordem do imperador', run: sceneCenso },
       { bg: 'caminhobelem', ww: 3600, name: 'A caminho de Belém', run: sceneBelem },
       { bg: 'belem', ww: 2400, name: 'Não tem lugar', run: scenePortas },
       { bg: 'estabulo', ww: 1900, name: 'O estábulo', run: sceneEstabulo },
       { bg: 'campo', ww: 2400, name: 'Os pastores', run: scenePastores },
       { bg: 'estabulo', ww: 1900, name: 'O presépio', run: scenePresepio },
       { bg: 'estabulo', ww: 1900, name: 'Os magos', run: sceneMagos },
-    ], fim: { h1: 'Jesus é o maior presente de Deus para nós.', verso: '"Hoje nasceu para vocês o Salvador, que é Cristo, o Senhor."', ref: 'Lucas 2:11', perguntas: ['Onde o bebê Jesus foi deitado?', 'Quem foi visitar o bebê Jesus?'] },
+    ], fim: { h1: 'Jesus é o maior presente de Deus para nós.', verso: '"Hoje nasceu para vocês o Salvador, que é Cristo, o Senhor."', ref: 'Lucas 2:11', perguntas: ['O que o anjo contou para a Maria?', 'Por que José e Maria foram para Belém?', 'Onde o bebê Jesus foi deitado?', 'Quem foi visitar o bebê Jesus?'] },
   },
 });
 
@@ -140,7 +143,7 @@ async function scenePresepio(tk) {
     await narrate('Os pastores acharam Maria, José e o bebê deitado na manjedoura, do jeitinho que o anjo falou! E voltaram louvando a Deus por tudo o que viram.');
     if (!alive(tk)) return;
     await mission('Os pastores contaram para todo mundo a boa notícia!');
-    if (alive(tk)) showNext(() => goScene(5));
+    if (alive(tk)) showNext(() => goScene(8));
   };
   const pastores = [];
   await wait(400); if (!alive(tk)) return;
@@ -192,7 +195,186 @@ const PORTA_ALVO = svgUrl(`viewBox="0 0 110 190"><rect x="5" y="5" width="100" h
 const PORTA_LUZ = svgUrl(`viewBox="0 0 110 190"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="110" height="190" fill="url(#g)"/><path fill="#8a5a32" stroke="#3b2616" stroke-width="5" d="M2,2 L24,14 L24,182 L2,188Z"/>`);
 const NOITE = '#14205a';
 
-/* ---------- 1. A CAMINHO DE BELÉM (o burrinho com a Maria segue o José; tirar as pedras) ---------- */
+/* =========================================================
+   NAZARÉ (22/12/2026, usuário: "a história do nascimento precisa ser mais extensa... o anjo aparece a Maria, os porquês de José ir para Belém"):
+   3 cenas ANTES da viagem. 1 = Lucas 1:26-38 (Gabriel e Maria), 2 = Mateus 1:18-25 (o sonho do José), 3 = Lucas 2:1-5 (o censo) + Miqueias 5:2.
+   Imagens do Gemini: raw/maria_naz, jose_sonho, mensageiro, objetos_viagem, bg_casamaria_1, bg_oficina_1, bg_nazare_1.
+   ========================================================= */
+// brilho redondo no palco (luz do anjo, sonho); devolve o div para ligar/desligar pela opacidade
+function clarao(x, y, w, h, cor, z = 4700, pai = fxl) {
+  const e = div('', pai); Object.assign(e.style, { position: 'absolute', left: (x - w / 2) + 'px', top: (y - h / 2) + 'px', width: w + 'px', height: h + 'px', background: `radial-gradient(closest-side, ${cor})`, opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none', zIndex: z });
+  CLEANUP.push(() => e.remove()); return e;
+}
+const flutua = it => { const f = Math.random() * 6; TICKERS.push(now => { if (it.el.isConnected) it.el.style.translate = `0 ${(Math.sin(now / 700 + f) * 7).toFixed(1)}px`; }); return it; };
+const toque = it => new Promise(res => { brilha(it); it.onTap = () => { apaga(it); it.onTap = null; res(); }; });
+const prontas = nomes => Promise.all(nomes.map(n => { const im = new Image(); im.src = `${IMG}obj_${n}.webp`; return im.decode().catch(() => { }); }));
+
+/* ---------- 1. O ANJO E A MARIA (Lucas 1:26-38) ---------- */
+async function sceneAnuncio(tk) {
+  sfxJesus(); ground = { top: 600, bottom: 695 }; davi = null;
+  const HM = 285, MX = 610, AX = 940; TICKERS.push(() => { camMode = clamp(790 - W / 2, 0, WW - W); });
+  prontas(['marianaz', 'marianazsusto', 'marianazpensa', 'marianazora', 'anjo']);
+  const maria = gente('marianazjarro', HM, MX, 655); maria.onTap = mariaNaz;
+  function mariaNaz(it) { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou a Maria!', 'Deus é bom!'])); }
+  let fase = 'intro', n = 0;
+  const luz = clarao(AX, 400, 900, 820, '#fff6c8ee, #fff1b088 45%, #fff6c800', 100, layer);
+  // arrumar a casa: arrastar 3 coisas até a Maria
+  const COISAS = [['cestopao', 88, 1010, 672], ['cobertor', 74, 850, 690], ['odre', 86, 1140, 640]].map(([img, h, x, y]) => {
+    const c = gente(img, h, x, y, { drag: true });
+    c.onTap = it => { SFX.play('pop'); hop(it); if (fase === 'casa') bubbleAt(maria, 'Traga aqui para mim!'); };
+    c.onDrop = async it => {
+      if (fase !== 'casa' || it.foi) return;
+      if (Math.abs(it.x - maria.x) < 170 && it.y > 380) {
+        it.foi = true; it.drag = false; apaga(it); n++; count(`${n}/3`); SFX.play('c' + (n + 1)); sparkle(maria.x, maria.y - 150, 6);
+        await it.flyTo(maria.x, maria.y - 90, 280, 30); it.remove(); hop(maria); fala(maria, ['Obrigada!', 'Que cheirinho bom!', 'Tudo arrumado!'][n - 1]);
+        if (n === 3) { await wait(1300); if (alive(tk)) vemLuz(); }
+      } else { it.y = clamp(it.y, 610, 695); it.place(); }
+    };
+    return c;
+  });
+  async function vemLuz() {
+    fase = 'luz'; count(''); luz.style.opacity = .55; SFX.play('brilho'); sparkle(AX, 330, 8);
+    onSky = () => { if (fase !== 'luz') return false; fase = 'anjo'; anjoVem(); };
+    await mission('De repente, uma luz brilhante encheu a casa! Toque na luz.');
+  }
+  async function anjoVem() {
+    onSky = null; SFX.play('anjo'); luz.style.opacity = .95;
+    const anjo = flutua(gente('anjo', 300, AX, 560, { z: 4750 })); await aparece(anjo, 900); if (!alive(tk)) return;
+    troca(maria, 'marianazsusto', HM); hop(maria);
+    await narrate('Era o anjo Gabriel, enviado por Deus! Ele disse: Alegre-se, Maria! O Senhor está com você!'); if (!alive(tk)) return;
+    await narrate('Maria levou um susto. Mas o anjo falou com carinho: Não tenha medo, Maria! Deus se agradou de você.'); if (!alive(tk)) return;
+    troca(maria, 'marianaz', HM); sparkle(AX, 420, 8);
+    await narrate('Você vai ficar grávida e vai ter um menino, e vai dar a ele o nome de Jesus. Ele será chamado Filho de Deus, e o seu reino nunca vai acabar!'); if (!alive(tk)) return;
+    troca(maria, 'marianazpensa', HM); fala(maria, 'Mas como isso vai acontecer?'); await VOICE.lineWait('Mas como isso vai acontecer?'); if (!alive(tk)) return;
+    const t1 = toque(anjo); mission('Maria perguntou como isso ia acontecer. Toque no anjo para ouvir a resposta!'); await t1; if (!alive(tk)) return;
+    SFX.play('brilho'); luz.style.opacity = 1;
+    await narrate('O anjo respondeu: O Espírito Santo virá sobre você, e o poder de Deus vai cobrir você. Por isso o bebê será chamado Filho de Deus.'); if (!alive(tk)) return;
+    await narrate('Até a sua parente Isabel, que já é velhinha, está esperando um bebê! Porque para Deus nada é impossível.'); if (!alive(tk)) return;
+    troca(maria, 'marianaz', HM);
+    const t2 = toque(maria); mission('Toque na Maria para ela responder ao anjo.'); await t2; if (!alive(tk)) return;
+    troca(maria, 'marianazora', Math.round(HM * 499 / 672)); dust(maria.x, maria.y, 3); SFX.play('coro');
+    fala(maria, 'Eu sou serva do Senhor!');
+    await narrate('Maria confiou em Deus e disse: Eu sou serva do Senhor. Que aconteça comigo como você falou!'); if (!alive(tk)) return;
+    sparkle(AX, 400, 12); await some(anjo, 1100); if (!alive(tk)) return; luz.style.opacity = 0;
+    SFX.play('win'); await mission('E o anjo foi embora. Maria ia ser a mãe de Jesus!');
+    if (alive(tk)) showNext(() => goScene(1));
+  }
+  await wait(400); if (!alive(tk)) return;
+  await narrate('Tudo começou numa cidadezinha chamada Nazaré. Lá morava a Maria, uma moça que amava a Deus. Ela ia se casar com o José, um carpinteiro da família do rei Davi.');
+  if (!alive(tk)) return; fase = 'casa'; count('0/3'); COISAS.forEach(brilha);
+  await mission('Ajude a Maria a arrumar a casa! Arraste o cesto de pão, o cobertor e a água até ela.');
+}
+
+/* ---------- 2. O SONHO DO JOSÉ (Mateus 1:18-25) ---------- */
+const LAMP_ALVO = svgUrl(`viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#ffd35c" fill-opacity=".18" stroke="#ffd35c" stroke-width="6" stroke-dasharray="15 9"/>`);
+async function sceneSonho(tk) {
+  sfxJesus(); ground = { top: 600, bottom: 695 }; davi = null;
+  let comLamp = true; const CX = 940; TICKERS.push(() => { if (camMode !== 'davi') camMode = clamp(comLamp ? Math.min(CX - W / 2, 440) : CX - W / 2, 0, WW - W); }); camMode = 0; // comLamp: tela quadrada também mostra a lamparina
+  prontas(['josedorme', 'joseacorda', 'anjo', 'estrela', 'mariagravida']);
+  const noite = tinta('#0b1240'); void noite.offsetWidth; noite.style.opacity = .1;
+  const CAMA = { x: 1000, y: 680 }, HJ = 290;
+  const jose = gente('josetriste', HJ, 800, 650); jose.onTap = it => { SFX.play('pop'); hop(it); };
+  await wait(400); if (!alive(tk)) return;
+  await narrate('José era carpinteiro e ia se casar com a Maria. Um dia, ele soube que ela ia ter um bebê. José não entendeu como isso tinha acontecido, e ficou muito triste.'); if (!alive(tk)) return;
+  await narrate('Mas José era um homem bom, e não queria que ninguém falasse mal da Maria. Ele pensou em desistir do casamento em segredo.'); if (!alive(tk)) return;
+  // apagar a lamparina (pintada na prateleira do cenário)
+  const lamp = new Item(LAMP_ALVO, { x: 536, y: 325, w: 120, h: 120, drag: false, z: 100 });
+  const t0 = toque(lamp); mission('Já ficou tarde. Toque na lamparina para o José ir dormir.'); await t0; if (!alive(tk)) return;
+  lamp.remove(); comLamp = false; SFX.play('pop'); new Item(IMG + 'obj_lampapagada.webp', { x: 503, y: 264, w: 36, h: 48, drag: false, z: -200 }).el.style.pointerEvents = 'none'; /* apaga a chama pintada */ noite.style.opacity = .5;
+  await trota(jose, CAMA.x - 40, 660, 900, tk); if (!alive(tk)) return;
+  troca(jose, 'josedorme', 175); jose.x = CAMA.x; jose.y = CAMA.y; jose.place(); dust(jose.x, jose.y, 3); bubbleAt(jose, 'Zzz... Zzz...');
+  await wait(1500); if (!alive(tk)) return;
+  const t1 = toque(jose); mission('José dormiu. Toque nele para ver o que ele está sonhando!'); await t1; if (!alive(tk)) return;
+  // O SONHO: nuvem de luz em cima dele, com o anjo dentro; 3 estrelas contam o recado
+  const sonho = clarao(CAMA.x + 10, 330, 820, 620, '#f4f0fff5, #cfd8ffd0 55%, #cfd8ff00', 4805); sonho.style.opacity = 1; SFX.play('anjo');
+  const bolhas = [[CAMA.x - 62, 486, 26], [CAMA.x - 40, 452, 38]].map(([x, y, d]) => { const b = clarao(x, y, d, d, '#ffffff, #dfe5ff 80%, #dfe5ff00', 4805); b.style.opacity = 1; return b; });
+  // o palco (layer) fica por baixo dos efeitos: o anjo e as estrelas do sonho vão para a camada de cima
+  const sobe = it => { fxl.appendChild(it.el); it.z = 4900; it.place(); it.el.style.pointerEvents = 'auto'; return it; };
+  const anjo = flutua(sobe(gente('anjo', 270, CAMA.x + 10, 450))); anjo.el.style.pointerEvents = 'none'; await aparece(anjo, 900); if (!alive(tk)) return;
+  const RECADO = ['Um anjo do Senhor disse: José, filho de Davi, não tenha medo de receber a Maria como sua esposa! O bebê que ela espera vem do Espírito Santo.',
+    'Ela vai ter um menino, e você vai dar a ele o nome de Jesus, porque ele vai salvar o seu povo dos pecados.',
+    'Deus já tinha prometido isso muito tempo antes, pelo profeta: o menino será chamado Emanuel, que quer dizer Deus conosco!'];
+  const EST = [[CAMA.x - 215, 300], [CAMA.x + 235, 300], [CAMA.x + 215, 480]].map(([x, y]) => { const e = sobe(gente('estrela', 92, x, y)); flutua(e); return e; });
+  count('0/3'); let lidas = 0;
+  const estrelas = new Promise(res => {
+    let falando = false;
+    EST.forEach(e => { brilha(e); e.onTap = async it => {
+      if (falando || it.lida) { SFX.play('pop'); return; } falando = true; it.lida = true; apaga(it); it.onTap = null;
+      SFX.play('brilho'); sparkle(it.x, it.y - 45, 7); it.el.style.transition = 'opacity .5s'; it.el.style.opacity = .35; const t = RECADO[lidas++]; count(`${lidas}/3`);
+      await narrate(t); falando = false; if (lidas === 3 || !alive(tk)) res();
+    }; });
+  });
+  mission('Um anjo apareceu no sonho do José! Toque nas estrelas para ouvir o recado de Deus.'); await estrelas; if (!alive(tk)) return;
+  count(''); SFX.play('coro'); for (const e of [...EST, anjo]) some(e, 900); sonho.style.opacity = 0; for (const b of bolhas) b.style.opacity = 0; await wait(1000); if (!alive(tk)) return;
+  // amanhece: o céu da janela clareia
+  const dia = new Item(IMG + 'obj_janeladia.webp', { x: 731 + SIZES.janeladia[0] / 2, y: 172 + SIZES.janeladia[1], w: SIZES.janeladia[0], h: SIZES.janeladia[1], drag: false, z: -380 }); dia.el.style.pointerEvents = 'none'; aparece(dia, 1600);
+  noite.style.background = '#ffd27a'; noite.style.opacity = .12; SFX.play('brilho');
+  const t2 = toque(jose); mission('Já amanheceu! Toque no José para ele acordar.'); await t2; if (!alive(tk)) return;
+  troca(jose, 'joseacorda', 268); jose.y = CAMA.y + 6; jose.place(); hop(jose); SFX.play('win'); fala(jose, 'Agora eu entendi!'); await VOICE.lineWait('Agora eu entendi!'); if (!alive(tk)) return;
+  await wait(500); if (!alive(tk)) return;
+  const maria = gente('mariagravida', 285, 640, 650); maria.el.style.opacity = 0; await aparece(maria, 500); if (!alive(tk)) return; maria.onTap = mariaDiz;
+  await some(jose, 250); if (!alive(tk)) return; makeJose(CAMA.x, 655); camMode = 0; davi.flip = -1; davi.onTap = () => { SFX.play('pop'); davi.say('Eu sou o José!'); };
+  let chegou = false; walkMin = () => maria.x + 130; arrowTo = () => chegou ? null : maria.x;
+  const perto = new Promise(res => TICKERS.push(() => { if (!chegou && davi && davi.x < maria.x + 190) { chegou = true; res(); } })); maria.onTap = () => davi.walkTo(maria.x + 140, 655); brilha(maria);
+  mission('Leve o José até a Maria!'); await perto; if (!alive(tk)) return; apaga(maria); maria.onTap = mariaDiz; await davi.walkTo(maria.x + 170, 655); if (!alive(tk)) return; davi.flip = -1;
+  davi.say('Maria, Deus falou comigo! Vou cuidar de vocês.', 2200); await VOICE.lineWait('Maria, Deus falou comigo! Vou cuidar de vocês.'); if (!alive(tk)) return;
+  hop(maria); sparkle((maria.x + davi.x) / 2, 380, 10); notes(maria.x + 60, 360, 5);
+  await narrate('José fez tudo como o anjo mandou: recebeu a Maria como sua esposa. E os dois ficaram esperando o bebê Jesus.'); if (!alive(tk)) return;
+  await mission('José obedeceu a Deus!'); if (alive(tk)) showNext(() => goScene(2));
+}
+
+/* ---------- 3. A ORDEM DO IMPERADOR (Lucas 2:1-5): o censo, por que Belém, e arrumar o burrinho ---------- */
+async function sceneCenso(tk) {
+  sfxJesus(); ground = { top: 610, bottom: 695 };
+  prontas(['mensageiro', 'mensageiroaponta', 'mariaburrog', 'burro']); { const F = FOLHAS_ANDAR.mariaburrog, im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; im.decode().catch(() => { }); }
+  makeJose(620, 655); davi.onTap = joseDiz; davi.flip = 1;
+  const maria = gente('mariagravida', 285, 490, 645); maria.onTap = mariaDiz;
+  const burro = solido(gente('burro', 290, 230, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  let fase = 'intro', n = 0; walkMax = () => fase === 'partir' || fase === 'fim' ? WW - 120 : 800;
+  const msg = gente('mensageiroaponta', 300, WW - 60, 640); vira(msg, true);
+  camMode = 0; TICKERS.push(() => { if (fase !== 'partir' && fase !== 'fim') camMode = clamp((fase === 'arruma' ? 520 : 800) - W / 2, 0, WW - W); });
+  await wait(400); if (!alive(tk)) return;
+  const vem = trota(msg, 990, 650, 3200, tk);
+  await narrate('O tempo passou. Um dia, chegou em Nazaré um mensageiro com uma ordem de César Augusto, o imperador de Roma.'); await vem; if (!alive(tk)) return;
+  troca(msg, 'mensageiro', 300); vira(msg, false);
+  const t1 = toque(msg); mission('Toque no mensageiro para ouvir a notícia!'); await t1; if (!alive(tk)) return;
+  hop(msg); fala(msg, 'Atenção, povo de Nazaré!'); await VOICE.lineWait('Atenção, povo de Nazaré!'); if (!alive(tk)) return;
+  await narrate('O imperador queria contar todas as pessoas do seu reino. Era o censo! Cada um tinha que ir até a cidade da sua família para escrever o nome numa lista.'); if (!alive(tk)) return;
+  davi.say('Então temos que ir para Belém!', 2000); await VOICE.lineWait('Então temos que ir para Belém!'); if (!alive(tk)) return;
+  await narrate('José era da família do rei Davi, e a cidade de Davi era Belém. Por isso ele precisava ir até lá com a Maria, que estava quase ganhando o bebê.'); if (!alive(tk)) return;
+  await narrate('E Deus cuidava de tudo! Muitos anos antes, o profeta Miqueias já tinha escrito que o Salvador ia nascer em Belém.'); if (!alive(tk)) return;
+  troca(msg, 'mensageiroaponta', 300); vira(msg, false); trota(msg, WW + 160, 640, 3600, tk).then(() => { if (alive(tk)) msg.remove(); });
+  // arrumar a bagagem: 4 coisas até o burrinho
+  fase = 'arruma'; davi.walkTo(700, 640);
+  const QT = [['cestopao', 84, 580, 692], ['odre', 84, 780, 690], ['cobertor', 74, 860, 672], ['trouxabebe', 84, 400, 692]];
+  const FALAS = ['Pão para a viagem!', 'Água para o caminho!', 'Um cobertor quentinho!', 'As roupinhas do bebê!'];
+  const pronto = new Promise(res => {
+    QT.forEach(([img, h, x, y], i) => {
+      const c = gente(img, h, x, y, { drag: true, z: 20 }); brilha(c);
+      c.onTap = it => { SFX.play('pop'); hop(it); davi && davi.say('Arraste até o burrinho!', 1300); };
+      c.onDrop = async it => {
+        if (it.foi) return;
+        if (Math.abs(it.x - burro.x) < 200 && it.y > 330) {
+          it.foi = true; it.drag = false; apaga(it); n++; count(`${n}/4`); SFX.play('c' + Math.min(5, n + 1)); davi.say(FALAS[i], 1400);
+          await it.flyTo(burro.x - 10, burro.y - 150, 320, 50); sparkle(burro.x, burro.y - 190, 5); it.remove(); hop(burro); if (n === 4) { await wait(1300); res(); }
+        } else { it.y = clamp(it.y, 620, 695); it.place(); }
+      };
+    });
+  });
+  count('0/4'); mission('Vamos arrumar a viagem! Arraste o pão, a água, o cobertor e as roupinhas do bebê até o burrinho.'); await pronto; if (!alive(tk)) return; count('');
+  // Maria monta no burrinho: chega perto, e a troca de desenho acontece com um brilho (as duas imagens já estão prontas)
+  maria.h = Math.round(285 * .986 / .968); usaFolha(maria, 'maria'); await trota(maria, burro.x + 120, 648, 1100, tk); if (!alive(tk)) return;
+  sparkle(burro.x + 30, 420, 12); SFX.play('brilho'); maria.remove(); burro.solido = false; burro.h = 340; vira(burro, false); usaFolha(burro, 'mariaburrog'); burro.x += 20; burro.y = 650; burro.place(); burro.onTap = mariaDiz; hop(burro);
+  const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
+  fase = 'partir'; camFollow(); arrowTo = () => fase === 'partir' ? 1640 : null;
+  const saiu = new Promise(res => TICKERS.push(() => { if (fase === 'partir' && davi && davi.x > 1560) { fase = 'fim'; res(); } }));
+  mission('Leve o José e a Maria pela estrada, até a saída de Nazaré!'); await saiu; if (!alive(tk)) return;
+  arrowTo = null; SFX.play('win'); sparkle(davi.x, 380, 8); davi.tchau(1600);
+  await narrate('E assim José e Maria saíram de Nazaré e começaram a longa viagem até Belém.'); if (!alive(tk)) return;
+  await mission('Vamos para Belém!'); if (alive(tk)) showNext(() => goScene(3));
+}
+
+/* ---------- 4. A CAMINHO DE BELÉM (o burrinho com a Maria segue o José; tirar as pedras) ---------- */
 async function sceneBelem(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const tarde = tinta('#ff8a3d'); requestAnimationFrame(() => tarde.style.opacity = .22);
@@ -224,7 +406,7 @@ async function sceneBelem(tk) {
     await narrate('Depois de muitos dias de viagem, José e Maria chegaram em Belém. Já estava ficando de noite, e eles precisavam de uma hospedaria para dormir.');
     if (!alive(tk)) return;
     await mission('Vamos procurar uma hospedaria!');
-    if (alive(tk)) showNext(() => goScene(1));
+    if (alive(tk)) showNext(() => goScene(4));
   }
   await wait(400); if (!alive(tk)) return;
   davi.tchau(1600);
@@ -294,7 +476,7 @@ async function scenePortas(tk) {
     await narrate('Não tinha lugar para eles na hospedaria. Mas um homem bondoso ofereceu o seu estábulo, o lugar onde ficavam os animais.');
     if (!alive(tk)) return;
     await mission('Vamos para o estábulo!');
-    if (alive(tk)) showNext(() => goScene(2));
+    if (alive(tk)) showNext(() => goScene(5));
   }
   await wait(400); if (!alive(tk)) return;
   await narrate('Belém estava cheia de gente! José foi de hospedaria em hospedaria procurando um quarto para a Maria descansar.');
@@ -431,7 +613,7 @@ async function sceneEstabulo(tk) {
     if (!alive(tk)) return;
     davi.agradece(1600); davi.say('Obrigado, meu Deus!', 1600);
     await mission('Jesus nasceu! O filho de Deus veio morar com a gente.');
-    if (alive(tk)) showNext(() => goScene(3));
+    if (alive(tk)) showNext(() => goScene(6));
   }
 
   await wait(400); if (!alive(tk)) return;
@@ -499,7 +681,7 @@ async function scenePastores(tk) {
     await narrate('A estrela parou bem em cima de um estábulo, em Belém. Os pastores foram depressa até lá!');
     if (!alive(tk)) return;
     await mission('Vamos entrar no estábulo!');
-    if (alive(tk)) showNext(() => goScene(4));
+    if (alive(tk)) showNext(() => goScene(7));
   }
   await wait(400); if (!alive(tk)) return;
   await narrate('Naquela mesma noite, perto de Belém, uns pastores estavam no campo, cuidando das suas ovelhas.');
