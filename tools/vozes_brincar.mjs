@@ -147,6 +147,11 @@ Object.assign(ELENCO, {
   jose3: { voz: 'Charon', estilo: ELENCO.jose.estilo, falas: ["Agora eu entendi!","Maria, Deus falou comigo! Vou cuidar de vocês.","Então temos que ir para Belém!","Pão para a viagem!","Água para o caminho!","Um cobertor quentinho!","As roupinhas do bebê!","Arraste até o burrinho!"] },
   maria3: { voz: 'Kore', estilo: ELENCO.maria.estilo, falas: ["Obrigada!","Que cheirinho bom!","Tudo arrumado!","Mas como isso vai acontecer?","Eu sou serva do Senhor!","Traga aqui para mim!"] },
   povojesus3: { voz: 'Iapetus', estilo: ELENCO.povojesus.estilo, falas: ["Atenção, povo de Nazaré!"] },
+  // Jonas dentro do barco (22/12/2026): cenas novas do porão e do arremesso
+  jonasnarra2: { voz: 'Sulafat', estilo: ELENCO.jonasnarra.estilo, falas: ["O barco ficou mais leve, mas a tempestade não parava!","Lá embaixo, dentro do barco, Jonas dormia um sono pesado. Ele nem ouvia a tempestade!","Toque no Jonas para acordar ele!","Jonas contou a verdade. Ele queria salvar todos no barco.","Jonas subiu com o capitão. Os marinheiros pediram perdão a Deus e jogaram Jonas no mar."] },
+  jonas2: { voz: 'Achird', estilo: ELENCO.jonas.estilo, falas: ["Eu fugi de Deus.","Joguem-me no mar, e vocês ficarão a salvo!"] },
+  capitao: { voz: 'Gacrux', estilo: 'Você é o capitão de um navio antigo num desenho animado infantil, em português do Brasil. Senhor de bigode grisalho, voz grave, bondosa e aflita no meio da tempestade, sem gritar. Falando com crianças pequenas.', falas: ["Vou falar com o Jonas, que está dormindo!","Jonas, acorda! Como você consegue dormir?","Levante e clame ao seu Deus! O barco está afundando!"] },
+  marujo: { voz: 'Orus', estilo: 'Você é um marinheiro ruivo e alegre num desenho animado infantil, em português do Brasil. Voz grave, animada e simpática. Falando com crianças pequenas.', falas: ["Vamos zarpar!"] },
 });
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));

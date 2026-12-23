@@ -43,6 +43,7 @@ function sfxJesus() {
 
 /* ---------- ajudantes ---------- */
 const joseDiz = () => { SFX.play('pop'); davi.say(sorteia(['Eu sou o José!', 'Vamos para Belém!', 'Deus cuida de nós!'])); };
+const joseEmBelem = () => { SFX.play('pop'); davi.say(sorteia(['Eu sou o José!', 'Glória a Deus!', 'Deus cuida de nós!'])); }; // já chegou: não diz mais 'Vamos para Belém!' (22/12/2026)
 const mariaDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou a Maria!', 'Deus é bom!', 'Obrigada, José!'])); };
 const brilha = it => { it.el.classList.add('glow'); };
 const apaga = it => { it.el.classList.remove('glow'); };
@@ -61,6 +62,62 @@ const FOLHA_DESCE = {"src":"obj_mariadesce_folha.webp","n":6,"fw":750,"fh":891,"
 /* pastores olhando para o anjo (obj_pastor1olha/obj_pastor2olha) e andando com folha de passos (FOLHAS_ANDAR pastor1/pastor2 no brincar.js): liga quando as imagens existirem */
 const PASTORES_NOVOS = true;
 const PASTORES_FOLHA = true; // folhas de caminhada no estilo dos heróis (11/12/2026)
+/* TAMANHOS ÚNICOS DO NASCIMENTO (22/12/2026, analista B11/B12: o burrinho e a Maria mudavam de tamanho entre as cenas). O burro sozinho (obj_burro) fica com
+   a ponta da orelha na MESMA altura do burro da folha com a Maria em cima (h 340): 322. Antes: 290 em Nazaré, 368 no nascimento (crescia na hora em que ela
+   descia) e 250 no presépio. Maria sentada: 288, a altura que ela já tinha no nascimento (no presépio e nos magos era 250, menor que o José). */
+const BURRO_H = 322, BURRO_MONTADO_H = 340, MARIA_SENTADA_H = 288;
+// pastores: a altura que o dono aprovou ao lado do José (15/12/2026, "todos do mesmo tamanho") vale também no campo; lá eles tinham 320 e 290, maiores que a porta do estábulo
+const PASTOR1_H = 278, PASTOR2_H = 256;
+// JOSÉ TRISTE ANDANDO (22/12/2026, usuário: "faltam os passos de caminhada nas cenas novas"): é a folha do herói (img/jose_andar.webp, medidas do poses.json);
+// registrada aqui porque FOLHAS_ANDAR nasce no brincar.js, que carrega depois
+const folhaJose = () => { FOLHAS_ANDAR.josetriste ??= { src: 'jose_andar.webp', v: 5, n: 5, fw: 239, fh: 550, passo: 29, prop: true }; };
+// prepara a folha de passos com LIMITE de espera (22/12/2026): com o jogo em segundo plano o navegador pode nunca avisar que a imagem ficou pronta, e a cena parava para sempre.
+// Guarda a promessa com limite no FOLHA_PRONTA, que é a mesma que o caminha() espera
+function folhaLogo(nome) { const p = preparaFolha(nome); if (!FOLHA_PRONTA[nome] || FOLHA_PRONTA['lim_' + nome]) return p; FOLHA_PRONTA['lim_' + nome] = true; return FOLHA_PRONTA[nome] = Promise.race([p, wait(2500)]); }
+// MARIA ANDANDO (22/12/2026): folha 'maria' na escala certa (a figura ocupa 96,8% da folha e 98,6% do desenho em pé) e volta ao desenho grávida sem mudar de tamanho
+async function mariaAnda(maria, x, y, tk, v = 150) {
+  const hm = maria.h; await folhaLogo('maria'); if (!alive(tk)) return;
+  maria.h = Math.round(hm * .986 / .968); usaFolha(maria, 'maria'); maria.olhaEsq = x < maria.x; vira(maria, maria.olhaEsq);
+  await caminha(maria, x, y, { tk, nome: 'maria', v, fica: true }); if (!alive(tk)) return; troca(maria, 'mariagravida', hm);
+}
+// leva o José (jogador) a um ponto com limite de tempo: se algo segurar o caminho, a cena segue mesmo assim
+async function joseVai(x, y, ms) { await Promise.race([davi.walkTo(x, y), wait(ms)]); if (davi && davi.walk) { davi.walk.res(); davi.walk = null; davi.walkSprite && davi.walkSprite(false); } }
+// altura (pés do desenho) para uma coisa do céu de altura h aparecer inteira: no celular deitado o alto do palco é cortado (VT) (22/12/2026, B6: a estrela parava fora da tela)
+const noCeu = (y, h) => Math.max(y, VT + h + 24);
+/* BAGAGEM NO BURRINHO (22/12/2026, analista B17: as coisas sumiam e ele viajava sem nada): miniaturas presas no lombo, dentro do desenho do burro, então andam e viram
+   com ele. Posições em % do desenho: 'so' = obj_burro (olha p/ a esquerda), 'mb' = folha com a Maria (olha p/ a direita). Quando houver o desenho dos alforjes, trocar aqui. */
+const CARGA = { atras: {}, // [x do meio, y da base, altura], tudo em % do desenho
+  so: { cobertor: [83, 43, 13], trouxabebe: [64, 43, 17], cestopao: [80, 60, 15], odre: [60, 61, 16] },
+  mb: { cobertor: [19, 58, 11], trouxabebe: [22, 70, 14], cestopao: [14, 73, 13], odre: [28, 80, 12] },
+};
+// a folha de subir/descer tem outro recorte: mesma posição no lombo, medida pela traseira (tail) e pelos cascos (bot)
+{ const F = FOLHA_DESCE, M = F.mb, k = (M.hgt / F.hgt) ** -1; CARGA.sobe = Object.fromEntries(Object.entries(CARGA.mb).map(([n, [x, y, a]]) => [n, [((x * M.fw / 100 - M.tail) * k + F.tail) / F.fw * 100, (F.bot - (M.bot - y * M.fh / 100) * k) / F.fh * 100, a * M.fh * k / F.fh]])); }
+function poeCarga(burro, nomes, modo) {
+  for (const e of burro.carga || []) e.remove(); burro.carga = [];
+  for (const n of nomes) {
+    const [x, y, a] = CARGA[modo][n], h = burro.h * a / 100, w = h * SIZES[n][0] / SIZES[n][1], e = div('', burro.el);
+    Object.assign(e.style, { position: 'absolute', width: (w / burro.w * 100) + '%', height: a + '%', left: (x - w / burro.w * 50) + '%', top: (y - a) + '%', background: `url(${IMG}obj_${n}.webp) 0 0/100% 100% no-repeat`, pointerEvents: 'none' }); burro.carga.push(e);
+  }
+}
+const BAGAGEM = ['cestopao', 'trouxabebe', 'odre', 'cobertor'];
+/* MARIA SOBE NO BURRINHO (22/12/2026, analista B18: ela "teletransportava" com um brilho): os mesmos 6 quadros da descida, de trás para a frente. O burro começa
+   sozinho (obj_burro virado p/ a direita) e termina na folha de andar com ela em cima, sempre com a traseira e os cascos no mesmo ponto. */
+function medeSubida(burro) {
+  const F = FOLHA_DESCE, s0 = BURRO_MONTADO_H / F.mb.fh, s1 = F.mb.hgt * s0 / F.hgt, s2 = burro.h / F.so.fh;
+  const TX = burro.x - burro.w / 2 + F.so.tail * s2, DY = burro.y - burro.h + F.so.bot * s2;
+  return { F, s0, s1, TX, DY, maria: [TX - F.tail * s1 + F.mcx * s1, DY + 15 * s1] }; // maria = onde ela está em pé no último quadro da descida
+}
+async function sobeNoBurro(burro, maria, tk) {
+  const { F, s0, s1, TX, DY } = medeSubida(burro);
+  { const im = new Image(); im.src = `${IMG}${F.src}?v=3`; await Promise.race([im.decode().catch(() => { }), wait(2500)]); } await folhaLogo('mariaburrog'); if (!alive(tk)) return;
+  burro.solido = false; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1); burro.x = TX + burro.w / 2 - F.tail * s1; burro.y = DY + burro.h - F.bot * s1;
+  Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=3)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '100% 0', transform: '' }); burro.place(); maria.remove();
+  // enquanto ela está em pé na frente do lombo só se vê o que sobra atrás dela (a trouxa e o odre ficam escondidos pelo corpo)
+  for (const [n, dx] of [['cobertor', -5], ['cestopao', -2]]) CARGA.atras[n] = [CARGA.sobe[n][0] + dx, CARGA.sobe[n][1], CARGA.sobe[n][2]];
+  poeCarga(burro, ['cestopao', 'cobertor'], 'atras');
+  for (let q = F.n - 1; q >= 0; q--) { if (q === 2) poeCarga(burro, BAGAGEM, 'sobe'); burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q === F.n - 1 ? 350 : 420); if (!alive(tk)) return; }
+  burro.h = BURRO_MONTADO_H; usaFolha(burro, 'mariaburrog'); burro.x = TX + burro.w / 2 - F.mb.tail * s0; burro.y = DY + burro.h - F.mb.bot * s0; burro.place(); poeCarga(burro, BAGAGEM, 'mb');
+}
 async function desceDoBurro(burro, tk) {
   // todas as medidas (tail = borda de trás da anca, bot = cascos, hgt = altura da anca) foram tiradas com o burro olhando p/ a DIREITA
   const F = FOLHA_DESCE, esq = !!burro.olhaEsq;
@@ -69,7 +126,7 @@ async function desceDoBurro(burro, tk) {
   const s0 = burro.h / F.mb.fh, DH = F.mb.hgt * s0, DY = burro.y - burro.h + F.mb.bot * s0;
   const TX = esq ? burro.x + burro.w / 2 - F.mb.tail * s0 : burro.x - burro.w / 2 + F.mb.tail * s0;
   const s1 = DH / F.hgt; burro.folha = null; burro.h = Math.round(F.fh * s1); burro.w = Math.round(F.fw * s1);
-  { const im = new Image(); im.src = `${IMG}${F.src}?v=3`; await im.decode().catch(() => { }); } // folha pronta antes de trocar (senão o burro some por um instante)
+  { const im = new Image(); im.src = `${IMG}${F.src}?v=3`; await Promise.race([im.decode().catch(() => { }), wait(2500)]); } // folha pronta antes de trocar (senão o burro some por um instante)
   Object.assign(burro.el.style, { backgroundImage: `url(${IMG}${F.src}?v=3)`, backgroundSize: `${F.n * 100}% 100%`, backgroundPosition: '0% 0', translate: '', rotate: '' });
   vira(burro, esq); pos(burro, F, s1);
   for (let q = 0; q < F.n; q++) { burro.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; await wait(q ? 560 : 250); if (!alive(tk)) return null; }
@@ -79,9 +136,9 @@ async function desceDoBurro(burro, tk) {
   // o burro vira 'burro sozinho' e a Maria aparece (antes havia um instante sem Maria nenhuma na tela).
   const maria = gente('mariagravida', Math.round(244 * 3 * s1 * 365 / 360), MX, DY + 5 * 3 * s1); // 244 e 5 = px da folha antiga; a folha em alta (14/12/2026) é 3x maior
   maria.el.style.visibility = 'hidden'; // (15/12/2026: esta linha estava presa no comentário acima e não valia — a Maria aparecia antes da hora)
-  await Promise.all(['obj_burro.webp', 'obj_mariagravida.webp'].map(f => { const im = new Image(); im.src = IMG + f; return im.decode().catch(() => { }); }));
+  await Promise.all(['obj_burro.webp', 'obj_mariagravida.webp'].map(f => { const im = new Image(); im.src = IMG + f; return Promise.race([im.decode().catch(() => { }), wait(2500)]); }));
   await new Promise(requestAnimationFrame); if (!alive(tk)) return null;
-  const s2 = DH / F.so.hgt; Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
+  const s2 = BURRO_H / F.so.fh; /* 22/12/2026: tamanho único do burro (antes ele crescia de 320 para 368 de orelha a casco nesta troca) */ Object.assign(burro.el.style, { backgroundSize: '', backgroundPosition: '' });
   troca(burro, 'burro', Math.round(F.so.fh * s2)); vira(burro, !esq); pos(burro, F.so, s2);
   maria.el.style.visibility = '';
   // Maria em pé com a MESMA altura do último quadro (244 px da folha, do véu à sandália; obj_mariagravida tem 360 px de figura em 365) — sem pular de tamanho
@@ -122,19 +179,19 @@ function portaEstabulo(tk) {
 /* ---------- 5. O PRESÉPIO (14/12/2026): os pastores chegam no MESMO estábulo onde Jesus nasceu ---------- */
 async function scenePresepio(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => 1640;
-  TICKERS.push(() => { camMode = clamp(1840 - W, 0, WW - W); }); // a família e a porta na tela juntas
+  let camVer = false; TICKERS.push(() => { camMode = clamp(camVer ? 1190 - W / 2 : 1840 - W, 0, WW - W); }); // camVer (22/12/2026): os pastores já entraram, a câmera mostra a família e as visitas; antes: a família e a porta na tela juntas
   const noite = tinta('#0b1240'); requestAnimationFrame(() => noite.style.opacity = .12);
   lampada(743, true, tk); lampada(1205, true, tk);
   const MJ = { x: 1230, y: 668 };
   // o presépio: manjedoura no meio, Maria sentada no feno à esquerda, José em pé ao lado dela, os bichos em volta
   const manj = solido(gente('manjedourajesus', 150, MJ.x, MJ.y)); manj.el.classList.add('glow');
-  const maria = solido(gente('mariasentada2', 250, MJ.x - 200, 672)); maria.onTap = mariaDiz;
-  makeJose(MJ.x - 70, 640); davi.onTap = joseDiz; davi.flip = 1;
-  const burro = solido(gente('burro', 250, MJ.x - 420, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const maria = solido(gente('mariasentada2', MARIA_SENTADA_H, MJ.x - 215, 672)); maria.onTap = mariaDiz;
+  makeJose(MJ.x - 70, 640); davi.onTap = joseEmBelem; davi.flip = 1;
+  const burro = solido(gente('burro', BURRO_H, MJ.x - 440, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
   const boi = solido(gente('boi', 150, MJ.x + 230, 652)); boi.onTap = it => { SFX.play('mu'); hop(it); };
-  const ov = bichoComPatas(gente('ovelha', 92, MJ.x - 330, 690), 'ovelha'); ov.onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
+  const ov = bichoComPatas(gente('ovelha', 92, MJ.x - 355, 690), 'ovelha'); ov.onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
   const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: (MJ.x - 300) + 'px', top: '330px', width: '600px', height: '420px', background: 'radial-gradient(closest-side, #fff4c877, #ffd98a00)', pointerEvents: 'none' }); CLEANUP.push(() => luz.remove());
-  const P = portaEstabulo(tk);
+  const P = portaEstabulo(tk); for (const f of ['pastor1', 'pastor2', 'boi', 'ovelha']) folhaLogo(f);
   let fase = 'intro', tocou = 0;
   manj.onTap = async it => {
     SFX.play('brilho'); sparkle(it.x, it.y - 120, 6); hop(maria);
@@ -157,12 +214,12 @@ async function scenePresepio(tk) {
   const alvoP = new Item(PORTA_ALVO, { x: 1685, y: 568, w: 130, h: 330, drag: false, z: -300 }); brilha(alvoP); arrowTo = () => alvoP.el.isConnected ? 1685 : null;
   const anda = async (x, y, ms) => { await Promise.race([davi.walkTo(x, y), wait(ms)]); if (davi.walk) { davi.walk.res(); davi.walk = null; davi.walkSprite && davi.walkSprite(false); } };
   await new Promise(res => { alvoP.onTap = () => res(); davi.onTap = () => res(); mission('Alguém bateu na porta! Toque na porta para o José abrir.'); }); if (!alive(tk)) return;
-  davi.onTap = joseDiz; apaga(alvoP); alvoP.remove(); arrowTo = null;
+  davi.onTap = joseEmBelem; apaga(alvoP); alvoP.remove(); arrowTo = null;
   await anda(MJ.x + 120, 600, 2500); if (!alive(tk)) return; await anda(P.VAO.x - 170, 600, 3000); if (!alive(tk)) return; davi.flip = 1;
   await P.abre(); if (!alive(tk)) return;
   davi.walkTo(P.VAO.x - 260, 690);
   // 15/12/2026 ("todos do mesmo tamanho"): os desenhos dos pastores enchem a imagem mais que o do José; nesta altura a figura fica do tamanho dele
-  const QUEM = [['pastor1j', 'pastor1', 278, MJ.x + 380, 652], ['pastor2', 'pastor2', 256, MJ.x + 525, 664]];
+  const QUEM = [['pastor1j', 'pastor1', PASTOR1_H, MJ.x + 380, 652], ['pastor2', 'pastor2', PASTOR2_H, MJ.x + 525, 664]];
   for (const [img, folha, h, x, y] of QUEM) {
     const p = gente(img, h, P.VAO.x, P.VAO.y, { z: -440 }); p.el.style.opacity = 0; usaFolha(p, folha); pastores.push(p);
     await P.entra(p, h, x, y); if (!alive(tk)) return; troca(p, img, h); vira(p, true);
@@ -177,6 +234,12 @@ async function scenePresepio(tk) {
   pastores[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Eu vi os anjos!'])); };
   fala(pastores[0], 'Um anjo nos contou que o Salvador nasceu!'); await VOICE.lineWait('Um anjo nos contou que o Salvador nasceu!'); if (!alive(tk)) return;
   davi.say('Entrem! Venham ver o bebê Jesus!', 1800); await VOICE.lineWait('Entrem! Venham ver o bebê Jesus!'); if (!alive(tk)) return;
+  // OS PASTORES CHEGAM PERTO DO BEBÊ (22/12/2026, analista B15: o José dizia "Venham ver o bebê" e ninguém saía da porta; Lucas 2:16): o boi levanta e abre espaço
+  // indo para o canto da porta, por trás, e os pastores andam pela frente até o lado da manjedoura
+  camVer = true;
+  const boiSai = async () => { boi.h = Math.round(150 * 1.3); bichoComPatas(boi, 'boi', false); dust(boi.x, boi.y - 10, 2); await caminha(boi, 1700, 622, { tk, nome: 'boi', v: 130, fica: true, livre: true }); if (!alive(tk)) return; troca(boi, 'boi', 150); vira(boi, false); dust(boi.x, boi.y - 10, 2); };
+  boi.solido = false; await Promise.all([boiSai(), ...[[1392, 684], [1530, 688]].map(([x, y], i) => wait(300 + i * 350).then(() => { if (alive(tk)) return caminha(pastores[i], x, y, { tk, nome: QUEM[i][1], v: 150 }); })), wait(900).then(() => { if (alive(tk)) return caminha(ov2, 1632, 694, { tk, nome: 'ovelha', v: 90, fica: true }); })]); if (!alive(tk)) return; solido(boi);
+  for (const p of pastores) vira(p, true); olha2(ov2, MJ.x);
   fase = 'ver'; brilha(manj); count('0/1'); arrowTo = () => fase === 'ver' ? MJ.x : null;
   await mission('Toque no bebê Jesus na manjedoura!');
 }
@@ -218,6 +281,10 @@ async function sceneAnuncio(tk) {
   function mariaNaz(it) { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou a Maria!', 'Deus é bom!'])); }
   let fase = 'intro', n = 0;
   const luz = clarao(AX, 400, 900, 820, '#fff6c8ee, #fff1b088 45%, #fff6c800', 100, layer);
+  // LUZ DO ANJO BEM VISÍVEL (22/12/2026, analista B16: brilho creme em parede creme, a criança ouvia "toque na luz" e não via luz): a sala escurece por TRÁS das pessoas,
+  // a luz pulsa e o toque vale em cima dela inteira (alvoLuz), não só no alto da tela
+  const sombra = tinta('#1a2350'); layer.appendChild(sombra); sombra.style.zIndex = 60;
+  TICKERS.push(now => { luz.style.scale = fase === 'luz' ? (1 + Math.sin(now / 330) * .07).toFixed(3) : ''; });
   // arrumar a casa: arrastar 3 coisas até a Maria
   const COISAS = [['cestopao', 88, 1010, 672], ['cobertor', 74, 850, 690], ['odre', 86, 1140, 640]].map(([img, h, x, y]) => {
     const c = gente(img, h, x, y, { drag: true });
@@ -233,12 +300,13 @@ async function sceneAnuncio(tk) {
     return c;
   });
   async function vemLuz() {
-    fase = 'luz'; count(''); luz.style.opacity = .55; SFX.play('brilho'); sparkle(AX, 330, 8);
-    onSky = () => { if (fase !== 'luz') return false; fase = 'anjo'; anjoVem(); };
+    fase = 'luz'; count(''); sombra.style.opacity = .62; luz.style.opacity = 1; SFX.play('brilho'); sparkle(AX, 330, 8);
+    const alvoLuz = new Item('data:,', { x: AX, y: 690, w: 480, h: 560, drag: false, z: 100 });
+    const vai = () => { if (fase !== 'luz') return false; fase = 'anjo'; alvoLuz.remove(); anjoVem(); }; alvoLuz.onTap = vai; onSky = vai;
     await mission('De repente, uma luz brilhante encheu a casa! Toque na luz.');
   }
   async function anjoVem() {
-    onSky = null; SFX.play('anjo'); luz.style.opacity = .95;
+    onSky = null; SFX.play('anjo'); luz.style.opacity = 1; sombra.style.opacity = .45;
     const anjo = flutua(gente('anjo', 300, AX, 560, { z: 4750 })); await aparece(anjo, 900); if (!alive(tk)) return;
     troca(maria, 'marianazsusto', HM); hop(maria);
     await narrate('Era o anjo Gabriel, enviado por Deus! Ele disse: Alegre-se, Maria! O Senhor está com você!'); if (!alive(tk)) return;
@@ -255,7 +323,7 @@ async function sceneAnuncio(tk) {
     troca(maria, 'marianazora', Math.round(HM * 499 / 672)); dust(maria.x, maria.y, 3); SFX.play('coro');
     fala(maria, 'Eu sou serva do Senhor!');
     await narrate('Maria confiou em Deus e disse: Eu sou serva do Senhor. Que aconteça comigo como você falou!'); if (!alive(tk)) return;
-    sparkle(AX, 400, 12); await some(anjo, 1100); if (!alive(tk)) return; luz.style.opacity = 0;
+    sparkle(AX, 400, 12); await some(anjo, 1100); if (!alive(tk)) return; luz.style.opacity = 0; sombra.style.opacity = 0;
     SFX.play('win'); await mission('E o anjo foi embora. Maria ia ser a mãe de Jesus!');
     if (alive(tk)) showNext(() => goScene(1));
   }
@@ -273,6 +341,7 @@ async function sceneSonho(tk) {
   prontas(['josedorme', 'joseacorda', 'anjo', 'estrela', 'mariagravida']);
   const noite = tinta('#0b1240'); void noite.offsetWidth; noite.style.opacity = .1;
   const CAMA = { x: 1000, y: 680 }, HJ = 290;
+  folhaJose(); folhaLogo('josetriste'); folhaLogo('maria');
   const jose = gente('josetriste', HJ, 800, 650); jose.onTap = it => { SFX.play('pop'); hop(it); };
   await wait(400); if (!alive(tk)) return;
   await narrate('José era carpinteiro e ia se casar com a Maria. Um dia, ele soube que ela ia ter um bebê. José não entendeu como isso tinha acontecido, e ficou muito triste.'); if (!alive(tk)) return;
@@ -281,7 +350,7 @@ async function sceneSonho(tk) {
   const lamp = new Item(LAMP_ALVO, { x: 536, y: 325, w: 120, h: 120, drag: false, z: 100 });
   const t0 = toque(lamp); mission('Já ficou tarde. Toque na lamparina para o José ir dormir.'); await t0; if (!alive(tk)) return;
   lamp.remove(); comLamp = false; SFX.play('pop'); new Item(IMG + 'obj_lampapagada.webp', { x: 503, y: 264, w: 36, h: 48, drag: false, z: -200 }).el.style.pointerEvents = 'none'; /* apaga a chama pintada */ noite.style.opacity = .5;
-  await trota(jose, CAMA.x - 40, 660, 900, tk); if (!alive(tk)) return;
+  await caminha(jose, CAMA.x - 40, 660, { tk, nome: 'josetriste', v: 130, fica: true }); if (!alive(tk)) return; // 22/12/2026: vai para a cama ANDANDO, devagar (antes deslizava)
   troca(jose, 'josedorme', 175); jose.x = CAMA.x; jose.y = CAMA.y; jose.place(); dust(jose.x, jose.y, 3); bubbleAt(jose, 'Zzz... Zzz...');
   await wait(1500); if (!alive(tk)) return;
   const t1 = toque(jose); mission('José dormiu. Toque nele para ver o que ele está sonhando!'); await t1; if (!alive(tk)) return;
@@ -312,8 +381,13 @@ async function sceneSonho(tk) {
   const t2 = toque(jose); mission('Já amanheceu! Toque no José para ele acordar.'); await t2; if (!alive(tk)) return;
   troca(jose, 'joseacorda', 268); jose.y = CAMA.y + 6; jose.place(); hop(jose); SFX.play('win'); fala(jose, 'Agora eu entendi!'); await VOICE.lineWait('Agora eu entendi!'); if (!alive(tk)) return;
   await wait(500); if (!alive(tk)) return;
-  const maria = gente('mariagravida', 285, 640, 650); maria.el.style.opacity = 0; await aparece(maria, 500); if (!alive(tk)) return; maria.onTap = mariaDiz;
-  await some(jose, 250); if (!alive(tk)) return; makeJose(CAMA.x, 655); camMode = 0; davi.flip = -1; davi.onTap = () => { SFX.play('pop'); davi.say('Eu sou o José!'); };
+  // JOSÉ LEVANTA SEM SUMIR (22/12/2026, analista B4: apagava sentado e só depois nascia em pé, com um instante sem José): o boneco nasce escondido e a troca é no MESMO quadro.
+  // A esteira também não some: vira o cobertor enrolado no chão, ele arrumou a cama
+  makeJose(CAMA.x, 655); davi.el.style.visibility = 'hidden'; davi.preso = true; camMode = 0; await Promise.race([prontas(['cobertor']), wait(1500)]); await wait(120); if (!alive(tk)) return;
+  const cama = gente('cobertor', 74, CAMA.x + 150, 640); cama.onTap = it => { SFX.play('pop'); hop(it); }; dust(CAMA.x, CAMA.y, 3); SFX.play('pop'); jose.remove(); davi.el.style.visibility = ''; davi.preso = false;
+  // a Maria CHEGA ANDANDO pela esquerda (22/12/2026, B30: aparecia do nada em cima da cadeira pintada) e para depois da cadeira
+  const maria = gente('mariagravida', 285, camX - 90, 662); walkMin = () => 890; await mariaAnda(maria, 700, 660, tk, 200); if (!alive(tk)) return; maria.onTap = mariaDiz;
+  davi.flip = -1; davi.onTap = () => { SFX.play('pop'); davi.say('Eu sou o José!'); };
   let chegou = false; walkMin = () => maria.x + 130; arrowTo = () => chegou ? null : maria.x;
   const perto = new Promise(res => TICKERS.push(() => { if (!chegou && davi && davi.x < maria.x + 190) { chegou = true; res(); } })); maria.onTap = () => davi.walkTo(maria.x + 140, 655); brilha(maria);
   mission('Leve o José até a Maria!'); await perto; if (!alive(tk)) return; apaga(maria); maria.onTap = mariaDiz; await davi.walkTo(maria.x + 170, 655); if (!alive(tk)) return; davi.flip = -1;
@@ -326,45 +400,47 @@ async function sceneSonho(tk) {
 /* ---------- 3. A ORDEM DO IMPERADOR (Lucas 2:1-5): o censo, por que Belém, e arrumar o burrinho ---------- */
 async function sceneCenso(tk) {
   sfxJesus(); ground = { top: 610, bottom: 695 };
-  prontas(['mensageiro', 'mensageiroaponta', 'mariaburrog', 'burro']); { const F = FOLHAS_ANDAR.mariaburrog, im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; im.decode().catch(() => { }); }
+  prontas(['mensageiro', 'mensageiroaponta', 'mariaburrog', 'burro']); folhaLogo('mensageiro'); folhaLogo('maria'); { const F = FOLHAS_ANDAR.mariaburrog, im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; im.decode().catch(() => { }); }
   makeJose(620, 655); davi.onTap = joseDiz; davi.flip = 1;
   const maria = gente('mariagravida', 285, 490, 645); maria.onTap = mariaDiz;
-  const burro = solido(gente('burro', 290, 230, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
+  const burro = solido(gente('burro', BURRO_H, 230, 640)); vira(burro, true); burro.onTap = it => { SFX.play('zurro'); hop(it); bubbleAt(it, 'Ió, ió!'); };
   let fase = 'intro', n = 0; walkMax = () => fase === 'partir' || fase === 'fim' ? WW - 120 : 800;
-  const msg = gente('mensageiroaponta', 300, WW - 60, 640); vira(msg, true);
+  const msg = gente('mensageiro', 300, 800 + W / 2 + 130, 640); // 22/12/2026: chega e sai ANDANDO (caminha + folha 'mensageiro'); antes deslizava com as pernas paradas
   camMode = 0; TICKERS.push(() => { if (fase !== 'partir' && fase !== 'fim') camMode = clamp((fase === 'arruma' ? 520 : 800) - W / 2, 0, WW - W); });
   await wait(400); if (!alive(tk)) return;
-  const vem = trota(msg, 990, 650, 3200, tk);
+  const vem = caminha(msg, 990, 650, { tk, nome: 'mensageiro', v: 210 });
   await narrate('O tempo passou. Um dia, chegou em Nazaré um mensageiro com uma ordem de César Augusto, o imperador de Roma.'); await vem; if (!alive(tk)) return;
-  troca(msg, 'mensageiro', 300); vira(msg, false);
   const t1 = toque(msg); mission('Toque no mensageiro para ouvir a notícia!'); await t1; if (!alive(tk)) return;
   hop(msg); fala(msg, 'Atenção, povo de Nazaré!'); await VOICE.lineWait('Atenção, povo de Nazaré!'); if (!alive(tk)) return;
+  sparkle(msg.x, msg.y - 170, 5); hop(msg); // 22/12/2026 (B31): um gesto por frase, para a criança ter o que ver durante a explicação
   await narrate('O imperador queria contar todas as pessoas do seu reino. Era o censo! Cada um tinha que ir até a cidade da sua família para escrever o nome numa lista.'); if (!alive(tk)) return;
   davi.say('Então temos que ir para Belém!', 2000); await VOICE.lineWait('Então temos que ir para Belém!'); if (!alive(tk)) return;
+  troca(msg, 'mensageiroaponta', 300); hop(msg); // aponta a estrada de Belém
   await narrate('José era da família do rei Davi, e a cidade de Davi era Belém. Por isso ele precisava ir até lá com a Maria, que estava quase ganhando o bebê.'); if (!alive(tk)) return;
+  hop(maria); sparkle(maria.x, 400, 8); SFX.play('brilho');
   await narrate('E Deus cuidava de tudo! Muitos anos antes, o profeta Miqueias já tinha escrito que o Salvador ia nascer em Belém.'); if (!alive(tk)) return;
-  troca(msg, 'mensageiroaponta', 300); vira(msg, false); trota(msg, WW + 160, 640, 3600, tk).then(() => { if (alive(tk)) msg.remove(); });
+  msg.onTap = null; caminha(msg, WW + 160, 640, { tk, nome: 'mensageiro', v: 220 }).then(() => { if (alive(tk)) msg.remove(); });
   // arrumar a bagagem: 4 coisas até o burrinho
   fase = 'arruma'; davi.walkTo(700, 640);
   const QT = [['cestopao', 84, 580, 692], ['odre', 84, 780, 690], ['cobertor', 74, 860, 672], ['trouxabebe', 84, 400, 692]];
   const FALAS = ['Pão para a viagem!', 'Água para o caminho!', 'Um cobertor quentinho!', 'As roupinhas do bebê!'];
-  const pronto = new Promise(res => {
+  const postas = [], pronto = new Promise(res => {
     QT.forEach(([img, h, x, y], i) => {
       const c = gente(img, h, x, y, { drag: true, z: 20 }); brilha(c);
       c.onTap = it => { SFX.play('pop'); hop(it); davi && davi.say('Arraste até o burrinho!', 1300); };
       c.onDrop = async it => {
         if (it.foi) return;
         if (Math.abs(it.x - burro.x) < 200 && it.y > 330) {
-          it.foi = true; it.drag = false; apaga(it); n++; count(`${n}/4`); SFX.play('c' + Math.min(5, n + 1)); davi.say(FALAS[i], 1400);
-          await it.flyTo(burro.x - 10, burro.y - 150, 320, 50); sparkle(burro.x, burro.y - 190, 5); it.remove(); hop(burro); if (n === 4) { await wait(1300); res(); }
+          it.foi = true; it.drag = false; apaga(it); n++; count(`${n}/4`); SFX.play('c' + Math.min(5, n + 1)); davi.say(FALAS[i], 1400); postas.push(img);
+          await it.flyTo(burro.x - 10, burro.y - 150, 320, 50); sparkle(burro.x, burro.y - 190, 5); it.remove(); poeCarga(burro, postas, 'so'); /* fica no lombo */ hop(burro); if (n === 4) { await wait(1300); res(); }
         } else { it.y = clamp(it.y, 620, 695); it.place(); }
       };
     });
   });
   count('0/4'); mission('Vamos arrumar a viagem! Arraste o pão, a água, o cobertor e as roupinhas do bebê até o burrinho.'); await pronto; if (!alive(tk)) return; count('');
-  // Maria monta no burrinho: chega perto, e a troca de desenho acontece com um brilho (as duas imagens já estão prontas)
-  maria.h = Math.round(285 * .986 / .968); usaFolha(maria, 'maria'); await trota(maria, burro.x + 120, 648, 1100, tk); if (!alive(tk)) return;
-  sparkle(burro.x + 30, 420, 12); SFX.play('brilho'); maria.remove(); burro.solido = false; burro.h = 340; vira(burro, false); usaFolha(burro, 'mariaburrog'); burro.x += 20; burro.y = 650; burro.place(); burro.onTap = mariaDiz; hop(burro);
+  // Maria anda até o burrinho e SOBE nele, quadro a quadro (22/12/2026; antes a troca era escondida por um brilho)
+  burro.solido = false; const lugar = medeSubida(burro).maria; await mariaAnda(maria, lugar[0], lugar[1], tk); if (!alive(tk)) return;
+  await sobeNoBurro(burro, maria, tk); if (!alive(tk)) return; SFX.play('brilho'); sparkle(burro.x, 420, 8); burro.onTap = mariaDiz; hop(burro);
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   fase = 'partir'; camFollow(); arrowTo = () => fase === 'partir' ? 1640 : null;
   const saiu = new Promise(res => TICKERS.push(() => { if (fase === 'partir' && davi && davi.x > 1560) { fase = 'fim'; res(); } }));
@@ -381,7 +457,7 @@ async function sceneBelem(tk) {
   makeJose(560, 655); davi.onTap = joseDiz;
   // CAMINHO LONGO (14/12/2026, bg_caminhobelem do Gemini): começa no deserto, Belém aparece no morro e a estrada chega no PORTÃO da cidade (pintado no fundo, x ~3180)
   const PORTAO = 3150; // base ATRÁS do caminho (pés em 650; antes ficava na linha dos pés e o burrinho parecia em cima do muro); a entrada de Belém no fim do caminho
-  const burro = usaFolha(gente('mariaburrog', 340, 300, 650), 'mariaburrog'); burro.onTap = mariaDiz;
+  const burro = usaFolha(gente('mariaburrog', BURRO_MONTADO_H, 319, 650), 'mariaburrog'); poeCarga(burro, BAGAGEM, 'mb'); burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   const PED = [1000, 1850, 2650];
   const pedras = PED.map((x, i) => {
@@ -426,8 +502,8 @@ async function bateAnim() {
 async function scenePortas(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 };
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .12);
-  makeJose(330, 655); davi.onTap = joseDiz;
-  const burro = usaFolha(gente('mariaburrog', 340, 120, 650), 'mariaburrog'); burro.onTap = mariaDiz;
+  makeJose(330, 655); davi.onTap = joseEmBelem;
+  const burro = usaFolha(gente('mariaburrog', BURRO_MONTADO_H, 85, 650), 'mariaburrog'); poeCarga(burro, BAGAGEM, 'mb'); /* x 85 (22/12/2026, B19): é o lugar dele na fila; em 120 ele recuava e começava de costas para o José */ burro.onTap = mariaDiz;
   const F = filaPovo(tk, [burro]); F.fila.push(burro); burro.drag = false;
   // HOSPEDARIAS DE VERDADE (15/12/2026, "o José está maior que as portas; o povo sai sem a porta abrir"): 3 fachadas do Gemini na frente das casinhas do fundo,
   // na proporção do José (porta ~320 de altura, ele 290); a folha da porta é um objeto à parte que GIRA nas dobradiças antes do dono aparecer no vão iluminado
@@ -487,12 +563,12 @@ async function scenePortas(tk) {
 /* ---------- 3. O ESTÁBULO (preparar o lugar; nasce Jesus) ---------- */
 async function sceneEstabulo(tk) {
   sfxJesus(); ground = { top: 590, bottom: 690 }; walkMax = () => WW - 200;
-  makeJose(420, 650); davi.onTap = joseDiz;
+  makeJose(420, 650); davi.onTap = joseEmBelem;
   const PRE = []; for (const f of ['obj_marialeva_folha.webp', 'obj_fenomaria.webp', 'obj_mariasentada2.webp', 'obj_manjedourajesus.webp', 'obj_mariacolo.webp', 'obj_mariadeitada.webp', 'obj_mariagravida.webp', 'obj_burro.webp', 'obj_mariadesce_folha.webp?v=3', 'obj_lamparinapendacesa.webp']) { const im = new Image(); im.src = IMG + f; im.decode().catch(() => { }); PRE.push(im); }
   for (const k of ['maria', 'burro', 'boi', 'ovelha']) { const F = FOLHAS_ANDAR[k]; if (!F) continue; const im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; im.decode().catch(() => { }); PRE.push(im); } // 15/12/2026: a folha de passos da Maria não estava aqui e ela "apagava" ao começar a andar depois de descer do burro
-  // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
-  const burro = usaFolha(gente('mariaburrog', 340, 210, 640), 'mariaburrog'); burro.onTap = mariaDiz; solido(burro, 200);
-  const MJ = { x: 960, y: 665 };
+  folhaLogo('mariaburrog'); // tudo decodificado antes: nada pisca ao trocar de desenho (14/12/2026)
+  const burro = usaFolha(gente('mariaburrog', BURRO_MONTADO_H, 210, 640), 'mariaburrog'); poeCarga(burro, BAGAGEM, 'mb'); burro.onTap = mariaDiz; solido(burro, 200);
+  const MJ = { x: 960, y: 665 }, JN = { x: 1096, y: 622 }; // JN: lugar do José no nascimento
   const manj = solido(gente('manjedoura', 120, MJ.x, MJ.y)); manj.onTap = it => { SFX.play('pop'); hop(it); };
   let feitos = 0, fase = 'intro';
   const ok = (t) => { feitos++; count(`${feitos}/6`); SFX.play('c' + Math.min(5, feitos + 1)); if (t) davi.say(t, 1300); if (feitos === 6) nasce(); };
@@ -527,10 +603,18 @@ async function sceneEstabulo(tk) {
     };
     return b;
   });
+  // SETA PARA A PRÓXIMA TAREFA (22/12/2026, analista B5: palha, boi e ovelhas começam fora da tela e a criança não sabia para onde ir)
+  arrowTo = () => { if (fase !== 'prep') return null; if (palha.el.isConnected) return palha.x; const l = lamps.find(q => !q.acesa); if (l) return l.x; const b = bichos.find(q => !q.veio); return b ? b.x : null; };
   async function nasce() {
     fase = 'fim'; count(''); arrowTo = null; davi.walk = null;
+    // O JOSÉ FICA JUNTO DA MARIA (22/12/2026, analista B13: o burrinho parava em cima dele e ele ficava de fora do nascimento): vai antes para o outro lado da manjedoura,
+    // passando por trás, e a câmera mostra a família inteira
+    davi.held = false; camMode = 'nasce'; walkMin = () => JN.x - 15; walkMax = () => JN.x + 15; TICKERS.push(() => { if (fase === 'fim') { camMode = clamp(885 - W / 2, 0, WW - W); } });
+    if (davi.x < MJ.x) await joseVai(MJ.x - 40, 612, 4500); if (!alive(tk)) return; await joseVai(JN.x, JN.y, 3500); if (!alive(tk)) return;
     // o burrinho chega perto do feno; a Maria (grávida) desce com cuidado, vai até o feno e deita para descansar
-    await trota(burro, MJ.x - 470, 650, 1500, tk); if (!alive(tk)) return;
+    await caminha(burro, MJ.x - 470, 650, { tk, nome: 'mariaburrog', v: 180, fica: true }); if (!alive(tk)) return;
+    // descarrega a bagagem no chão antes de ela descer (22/12/2026)
+    poeCarga(burro, [], 'mb'); [['cobertor', 60, 292, 640], ['trouxabebe', 68, 350, 676], ['cestopao', 66, 268, 682], ['odre', 68, 205, 664]].forEach(([n, h, x, y]) => { const c = gente(n, h, burro.x - 90, burro.y - 130); c.flyTo(x, y, 450, 30); c.onTap = it => { SFX.play('pop'); hop(it); }; }); SFX.play('drop');
     await narrate('Tudo pronto! Maria desceu do burrinho com muito cuidado.');
     if (!alive(tk)) return;
     let maria;
@@ -559,7 +643,7 @@ async function sceneEstabulo(tk) {
     await narrate('Os animais chegaram bem pertinho, para fazer companhia.'); await junta; if (!alive(tk)) return;
     for (const [b] of cobre) olha2(b, MX); // todos virados para a Maria
     // luz do céu descendo sobre o lugar escondido
-    const raio = div('', fxl); Object.assign(raio.style, { position: 'absolute', left: (MX - 170) + 'px', top: '-40px', width: '340px', height: (FY + 30) + 'px', background: 'linear-gradient(to bottom, #fff7c900, #fff3b04d 55%, #ffe9a080)', clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)', opacity: 0, transition: 'opacity 2.2s', pointerEvents: 'none', zIndex: 4801, mixBlendMode: 'screen' }); CLEANUP.push(() => raio.remove());
+    const raio = div('', fxl); Object.assign(raio.style, { position: 'absolute', left: (MX - 170) + 'px', top: '-40px', width: '340px', height: (FY + 30) + 'px', background: 'linear-gradient(to bottom, #fff7c900, #fff3b04d 55%, #ffe9a080)', clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)', maskImage: 'linear-gradient(to right, #0000, #000 28% 72%, #0000), linear-gradient(to bottom, #000 72%, #0000 98%)', maskComposite: 'intersect', /* 22/12/2026, B29: lados e base esfumados; antes acabava num corte reto no chão */ opacity: 0, transition: 'opacity 2.2s', pointerEvents: 'none', zIndex: 4801, mixBlendMode: 'screen' }); CLEANUP.push(() => raio.remove());
     const brilhoChao = div('', fxl); Object.assign(brilhoChao.style, { position: 'absolute', left: (MX - 260) + 'px', top: (FY - 300) + 'px', width: '520px', height: '360px', background: 'radial-gradient(closest-side, #fff4c866, #ffd98a33 55%, #ffd98a00)', opacity: 0, transition: 'opacity 2.5s', pointerEvents: 'none', zIndex: 4802, mixBlendMode: 'screen' }); CLEANUP.push(() => brilhoChao.remove());
     requestAnimationFrame(() => { raio.style.opacity = 1; brilhoChao.style.opacity = .7; });
     SFX.play('coro');
@@ -568,7 +652,7 @@ async function sceneEstabulo(tk) {
     troca(maria, 'mariacolo', Math.round(266 * KM)); maria.y = 668; maria.place(); maria.onTap = it => { SFX.play('brilho'); sparkle(it.x + 20, it.y - it.h * .55, 5); bubbleAt(it, 'Jesus!'); };
     await wait(400); if (!alive(tk)) return;
     // os animais abrem espaço devagar, cada um para o seu lado, e ficam olhando
-    const abre = [[burro, MX - 215, FY - 14], [boi, MJ.x + 260, FY - 8], [bichos[1], MX - 330, FY + 10], [bichos[2], MJ.x + 430, FY + 6]]; // o boi passa a manjedoura (não deita na frente dela) e o burro não tampa o José
+    const abre = [[burro, MX - 215, FY - 14], [boi, MJ.x + 310, FY - 8], [bichos[1], MX - 330, FY + 10], [bichos[2], MJ.x + 470, FY + 6]]; /* 22/12/2026: boi e ovelha um pouco mais para o lado, o José está atrás da manjedoura */ // o boi passa a manjedoura (não deita na frente dela) e o burro não tampa o José
     await Promise.all(abre.map(([b, x, y], i) => wait(i * 180).then(() => trota(b, x, y, 2600, tk)))); if (!alive(tk)) return;
     for (const [b] of abre) olha2(b, MX);
     if (burro.folha) { troca(burro, 'burro', hBurro); vira(burro, burro.x < MX); } // obj_burro e obj_boi olham p/ a esquerda
@@ -631,14 +715,15 @@ async function scenePastores(tk) {
   // 15/12/2026 ("o estábulo está pequeno perto dos pastores; respeitar a física"): estábulo no tamanho natural (porta ~ altura de um pastor), encostado no fim do pasto,
   // com a base ATRÁS da linha dos pés (628): os pastores param na FRENTE dele, sem ficar por cima da cerca
   const EF = { x: 1749, porta: 1754, topo: 1898 };
-  const abrigo = gente('estabulofora', 620, EF.x, 628, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo abrigo.el.style.pointerEvents = 'none';
-  const turma = [gente('pastor1j', 320, 330, 640, { z: 4400 }), gente('pastor2', 290, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
+  const abrigo = gente('estabulofora', 620, EF.x, 628, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo
+  abrigo.el.style.pointerEvents = 'none';
+  const turma = [gente('pastor1j', PASTOR1_H, 330, 640, { z: 4400 }), gente('pastor2', PASTOR2_H, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
   turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
   let fase = 'intro', passos = 0, andando = false;
   const PARADAS = [800, 1250, 1620];
-  const estrela = brilhoEstrela(gente('estrela', 210, 420, 300, { z: 4600 })); estrela.el.style.opacity = 0;
+  const estrela = brilhoEstrela(gente('estrela', 210, 420, noCeu(300, 210), { z: 4600 })); estrela.el.style.opacity = 0;
   // câmera acompanha a turma
   TICKERS.push(() => { if (typeof camMode === 'number' && fase !== 'intro' && fase !== 'anjo') camMode = clamp(turma[0].x - W * .3, 0, WW - W); });
   const anjo = gente('anjo', 290, 680, 500, { z: 4600 }); anjo.el.style.opacity = 0; anjo.el.style.pointerEvents = 'none';
@@ -647,12 +732,12 @@ async function scenePastores(tk) {
   async function anjoVem() {
     arrowTo = null; SFX.play('anjo'); luzCeu.style.opacity = 1; noite.style.opacity = 0; anjo.el.style.pointerEvents = '';
     await aparece(anjo, 900); if (!alive(tk)) return;
-    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1olha', 320); troca(turma[1], 'pastor2olha', 290); }
+    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1olha', PASTOR1_H); troca(turma[1], 'pastor2olha', PASTOR2_H); }
     for (const t of turma) hop(t); fala(turma[0], 'Que luz é essa?');
     await narrate('Um anjo do Senhor apareceu, e a glória de Deus brilhou em volta deles. O anjo disse: Não tenham medo! Hoje nasceu o Salvador, o Cristo, o Senhor! Vocês vão achar o bebê enrolado em panos, deitado numa manjedoura.');
     if (!alive(tk)) return;
     // os anjos cantam
-    const coro = [[250, 330], [930, 360], [1090, 290]].map(([x, y]) => { const a = gente('anjo', 180, x, y, { z: 4600 }); a.el.style.pointerEvents = 'none'; aparece(a, 700); return a; });
+    const coro = [[250, 330], [930, 360], [1090, 290]].map(([x, y]) => { const a = gente('anjo', 180, x, noCeu(y, 180), { z: 4600 }); a.el.style.pointerEvents = 'none'; aparece(a, 700); return a; });
     SFX.play('coro'); notes(680, 300, 8);
     await narrate('E de repente apareceram muitos anjos, cantando: Glória a Deus nas alturas, e paz na terra!');
     if (!alive(tk)) return;
@@ -661,21 +746,21 @@ async function scenePastores(tk) {
     fala(turma[1], 'Vamos a Belém ver o bebê!');
     estrela.el.style.transition = 'opacity .8s'; estrela.el.style.opacity = 1; brilha(estrela); SFX.play('brilho');
     fase = 'seguir'; count('0/3'); estrela.onTap = guia;
-    if (PASTORES_NOVOS && PASTORES_FOLHA) { usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); } else if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
+    if (PASTORES_NOVOS && PASTORES_FOLHA) { usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); } else if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', PASTOR1_H); troca(turma[1], 'pastor2', PASTOR2_H); }
     await mission('Toque na estrela para ela mostrar o caminho, e os pastores vão atrás!');
   }
   async function guia() {
     if (fase !== 'seguir' || andando) { SFX.play('brilho'); return; }
     andando = true; apaga(estrela); SFX.play('brilho'); const alvo = PARADAS[passos];
-    const vai = estrela.flyTo(alvo + 300, 285, 1600, 30);
+    const vai = estrela.flyTo(alvo + 300, noCeu(285, 210), 1600, 30);
     await Promise.all([vai, ...turma.map((t, i) => trota(t, alvo - i * 165 + (i > 1 ? 90 : 0), t.y, 1900, tk))]); if (!alive(tk)) return;
     passos++; count(`${passos}/3`); SFX.play('c' + (passos + 1));
     if (passos === 3) return chegou();
     brilha(estrela); andando = false;
   }
   async function chegou() {
-    fase = 'fim'; count(''); await estrela.flyTo(EF.topo, 175, 900, 20); if (!alive(tk)) return; sparkle(EF.topo, 120, 10);
-    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', 320); troca(turma[1], 'pastor2', 290); }
+    fase = 'fim'; count(''); await estrela.flyTo(EF.topo, noCeu(175, 210), 900, 20); if (!alive(tk)) return; sparkle(EF.topo, estrela.y - 105, 10); // noCeu (22/12/2026, B6): no celular deitado ela parava fora da tela
+    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', PASTOR1_H); troca(turma[1], 'pastor2', PASTOR2_H); }
     SFX.play('win'); for (const t of turma) hop(t);
     fala(turma[0], 'A estrela parou em cima daquele estábulo!');
     await narrate('A estrela parou bem em cima de um estábulo, em Belém. Os pastores foram depressa até lá!');
@@ -696,14 +781,14 @@ async function sceneMagos(tk) {
   const PORTA = { x: 1685, y: 568, w: 130, h: 330 }; // vão da porta do bg_estabulo novo (14/12/2026)
   let camFoco = null; // null = olhando a porta; número = centro da câmera (acompanha o mago indo para o feno)
   TICKERS.push(() => { camMode = clamp(camFoco != null ? camFoco - W / 2 : 1840 - W, 0, WW - W); });
-  makeJose(1400, 650); davi.onTap = joseDiz;
+  makeJose(1400, 650); davi.onTap = joseEmBelem;
   const MB = { x: 1060, y: 672 }; // Maria mais perto da porta: na tela estreita (4:3) dá para ver os dois
-  const maria = solido(gente('mariacolo', 250, MB.x, MB.y + 6)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
+  const maria = solido(gente('mariacolo', MARIA_SENTADA_H, MB.x, MB.y + 6)); maria.onTap = it => { SFX.play('brilho'); hop(it); fala(it, sorteia(['Este é Jesus!', 'Ele é o filho de Deus!', 'Shhh, ele está dormindo!'])); };
   lampada(743, true, tk); lampada(1205, true, tk); // as lamparinas acesas lá no alto, como o José deixou
-  const estrela = brilhoEstrela(gente('estrela', 190, MB.x + 30, 390, { z: 300 }));
+  const estrela = brilhoEstrela(gente('estrela', 74, 1198, 352, { z: 0 })); // no céu, vista pela janela (22/12/2026: brilhava DENTRO do estábulo, na parede)
   estrela.onTap = it => { SFX.play('brilho'); sparkle(it.x, it.y - 50, 6); };
   const MAGOS = [['mago1', 320, 'ouro', 'Viemos adorar o rei!'], ['mago2b', 315, 'incenso', 'Que menino lindo!'], ['mago3', 320, 'mirra', 'Seguimos a estrela!']];
-  const LUG = [[1230, 660], [1320, 688], [1410, 655]]; // onde entrega (perto da Maria)
+  const LUG = [[1256, 660], [1330, 688], [1420, 655]]; // (22/12/2026: 26 px para a direita, a Maria ficou do tamanho das outras cenas) onde entrega (perto da Maria)
   const FENO = [[820, 664], [700, 690], [580, 692]]; // depois de entregar, vai para perto do feno (desenho do usuário): a porta fica livre
   // do lugar da entrega até o feno: um passo para o FUNDO, atravessa por TRÁS da lamparina (y 600) e da Maria, e desce até o lugar dele
   // (em linha reta passava na frente da lamparina e ela parecia voar). Velocidade constante pelo comprimento do caminho.
@@ -755,7 +840,8 @@ async function sceneMagos(tk) {
     await trota(m, LUG[i][0], LUG[i][1], 1200, tk); if (!alive(tk)) return; troca(m, img, h);
     m.onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Viemos de longe!', 'Seguimos a estrela!', 'Viemos adorar o rei!'])); };
     // o presente aparece na frente do mago: arrastar até o menino Jesus
-    const p = gente(pres, { ouro: 80, incenso: 104, mirra: 84 }[pres], m.x - 60, m.y + 8, { drag: true, z: 40 }); // presentes novos do Gemini 14/12/2026 (baú de ouro, incensário com fumaça, vaso de alabastro) brilha(p); hop(p);
+    const p = gente(pres, { ouro: 80, incenso: 104, mirra: 84 }[pres], m.x - 60, m.y + 8, { drag: true, z: 40 }); // presentes novos do Gemini 14/12/2026 (baú de ouro, incensário com fumaça, vaso de alabastro)
+    brilha(p); hop(p);
     p.onTap = q => { SFX.play('pop'); hop(q); if (fase === 'dar') davi.say('Arraste o presente até o menino Jesus!', 1500); };
     p.onDrop = async q => {
       if (fase !== 'dar' || q.dado) return;
@@ -765,7 +851,7 @@ async function sceneMagos(tk) {
         await wait(1500); if (!alive(tk)) return;
         camFoco = FENO[i][0] + 260; usaFolha(m, img); await rodeia(m, FENO[i]); if (!alive(tk)) return; troca(m, img, h);
         await wait(500); if (!alive(tk)) return; if (vez < 3) camFoco = null; else camFoco = 900;
-        if (vez < 3) { await davi.walkTo(PORTA.x - 190, 655); if (alive(tk)) batem(); } else fim();
+        if (vez < 3) { await davi.walkTo(PORTA.x - 190, 655); if (alive(tk)) batem(); } else { walkMax = () => 1290; /* no fim ele não sai mais da tela */ await joseVai(1245, 640, 4500); if (alive(tk)) fim(); } // 22/12/2026 (B14): o José vem para perto da Maria; antes dizia "Glória a Deus!" fora da tela
       } else { q.y = clamp(q.y, 600, 690); q.place(); }
     };
     fase = 'dar';

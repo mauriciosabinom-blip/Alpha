@@ -40,12 +40,19 @@ const sorteia = a => a[Math.floor(Math.random() * a.length)];
 const danielDiz = () => { SFX.play('pop'); davi.say(sorteia(['Eu sou o Daniel!', 'Eu amo a Deus!', 'Eu oro todos os dias!'])); };
 const reiDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu sou o rei Dario!', 'Daniel é meu melhor ajudante!', 'Que bom trabalho!'])); };
 // oração com as poses prontas do Gemini (img/daniel_pose_orar.webp): 0 em pé de mãos juntas, 1 um joelho no chão, 2 ajoelhado
-async function oracao(ms, tk) {
+// em duas partes (22/12/2026): a cena pode deixar o herói AJOELHADO enquanto outra coisa acontece (os oficiais chegando); oracao() continua igual
+async function ajoelha(tk) {
   davi.walk = null; davi.walkKey = null; davi.walkSprite(false); davi.setPose('orar');
   for (const q of [0, 1, 2]) { davi.poseFrame(q); await wait(230); if (!alive(tk)) return; }
-  await wait(ms); if (!alive(tk)) return;
+}
+async function levanta(tk) {
   for (const q of [1, 0]) { davi.poseFrame(q); await wait(200); if (!alive(tk)) return; }
   davi.setPose(null);
+}
+async function oracao(ms, tk) {
+  await ajoelha(tk); if (!alive(tk)) return;
+  await wait(ms); if (!alive(tk)) return;
+  await levanta(tk);
 }
 // janela (fechada / aberta para Jerusalém)
 const JAN_F = 'img/obj_janela_fechada.webp?v=1'; // janela fechada do Gemini (13/12/2026), mesma moldura da aberta
@@ -123,6 +130,8 @@ async function scenePalacio(tk) {
     /* Daniel 6:1-3: 120 governadores (sátrapas), três chefes sobre eles, Daniel um dos três; o rei PENSAVA em pôr ele sobre todo o reino */
     await narrate(gravada('O rei Dario tinha cento e vinte governadores, e três chefes cuidavam deles. Daniel era um dos três, e trabalhava melhor do que todos! O rei até pensou em colocar o Daniel para cuidar do reino inteiro. Por isso, os outros ficaram com inveja!', 'O rei gostou tanto do Daniel que quis colocar ele como chefe de todo o reino. Mas os outros chefes ficaram com inveja!'));
     if (!alive(tk)) return; hop(of1); hop(of2); fala(of1, 'Esse Daniel...');
+    // 22/12/2026: a trama era contada com todos imóveis; agora os oficiais vão andando até o rei, que escuta (pulinho) a ideia da lei
+    caminha(of1, REI.x + 170, 640, { tk, nome: 'oficial1', v: 90 }); caminha(of2, REI.x + 320, 668, { tk, nome: 'oficial2', v: 60 }).then(() => { if (alive(tk)) hop(rei); });
     await narrate('Eles inventaram um plano: convenceram o rei a fazer uma lei. Durante trinta dias, ninguém podia orar a nenhum deus, só ao rei! Quem desobedecesse ia para a cova dos leões.');
     if (!alive(tk)) return;
     await mission('Daniel ficou sabendo da lei. O que será que ele vai fazer?');
@@ -158,24 +167,46 @@ async function sceneJanela(tk) {
   };
   const reza = ['Senhor, eu confio em ti!', 'Senhor, cuida de mim!', 'Ajuda-me a ser fiel!'];
   const hora = [['#ffd27a', .12], ['#ff8a3c', .22], ['#1d2a66', .5]];
+  // 22/12/2026: a vista da janela continuava de dia quando ele "orou de noite"; a imagem escurece junto com a sala (sem desenho novo)
+  const vista = ['', 'sepia(.45) saturate(1.35) brightness(.92)', 'brightness(.42) saturate(.75) hue-rotate(14deg)'];
   davi.onTap = async () => {
     if (!aberta || ocupado || orou >= 3) return danielDiz();
     if (Math.abs(davi.x - JX) > 230) { davi.say('Vou até a janela!', 1200); davi.walkTo(JX - 60, 650); return; }
-    ocupado = true; davi.walk = null; orou++; count(`${orou}/3`); arrowTo = null;
+    ocupado = true; davi.preso = true; davi.walk = null; // preso (22/12/2026): ajoelhado, não é arrastado de joelhos pelo dedo
+    if (Math.abs(davi.x - (JX - 60)) > (orou === 2 ? 40 : 110)) { await davi.walkTo(JX - 60, 650); if (!alive(tk)) return; } // ora na janela, não ao lado do baú; na última, bem no lugar, para sobrar espaço aos oficiais
+    orou++; count(`${orou}/3`); arrowTo = null;
     davi.say(reza[orou - 1], 2200); sparkle(JX, 280, 5); SFX.play('c' + (orou + 1));
-    await oracao(1500, tk); if (!alive(tk)) return;
-    tom.style.background = hora[orou - 1][0]; tom.style.opacity = hora[orou - 1][1];
+    // 22/12/2026: na TERCEIRA oração ele continua ajoelhado: é assim que os oficiais o encontram (Daniel 6:11). Antes diziam "Ele está orando!" com ele em pé
+    if (orou === 3) { await ajoelha(tk); if (alive(tk)) await wait(900); } else await oracao(1500, tk);
+    if (!alive(tk)) return;
+    tom.style.background = hora[orou - 1][0]; tom.style.opacity = hora[orou - 1][1]; janela.el.style.transition = 'filter 1.6s'; janela.el.style.filter = vista[orou - 1];
     await narrate(['Daniel orou de manhã...', '... orou de tarde...', '... e orou de noite, como sempre fazia.'][orou - 1]);
-    ocupado = false; if (orou === 3 && alive(tk)) espioes();
+    if (!alive(tk)) return; if (orou === 3) return espioes(); ocupado = false; davi.preso = false;
   };
+  // dois guardas entram, ficam um de cada lado e saem com o Daniel no meio, os três no mesmo passo
+  async function levado() {
+    const g2 = gente('guarda', 325, WW + 130, 700), g1 = gente('guarda', 325, WW + 330, 700), VG = 220;
+    await Promise.all([caminha(g2, davi.x - 180, 698, { tk, nome: 'guarda', v: 260 }), caminha(g1, davi.x + 190, 698, { tk, nome: 'guarda', v: 260 }), wait(2200).then(() => alive(tk) && levanta(tk))]); if (!alive(tk)) return;
+    await wait(500); if (!alive(tk)) return;
+    davi.walkSpeed = VG; const sai = WW + 130; // onde o último guarda some da tela
+    caminha(g1, sai + 370, 698, { tk, nome: 'guarda', v: VG }); const some = caminha(g2, sai, 698, { tk, nome: 'guarda', v: VG });
+    await davi.walkTo(davi.x + 150, 688); if (!alive(tk)) return; davi.walkTo(sai + 180, 688); // desce até a frente da esteira e segue
+    await some;
+  }
   async function espioes() {
     count(''); await wait(500); if (!alive(tk)) return;
-    const of1 = gente('oficial1', 305, WW + 150, 640), of2 = gente('oficial2', 300, WW + 260, 665);
-    await Promise.all([of1.flyTo(JX + 330, 640, 900, 20), of2.flyTo(JX + 450, 665, 1000, 20)]); if (!alive(tk)) return;
-    hop(of1); fala(of1, 'Peguei! Ele está orando!'); await wait(1300); hop(of2); fala(of2, 'Vamos contar ao rei!');
+    // OS OFICIAIS E A PRISÃO (22/12/2026, Daniel 6:11-16): antes os dois deslizavam em arco (flyTo), paravam em cima da esteira e ninguém levava o Daniel.
+    // Agora entram e saem ANDANDO pela frente da esteira (y 694), acham o Daniel ajoelhado, correm ao rei, e dois guardas vêm buscá-lo.
+    camLook(JX + 170); // Daniel e os dois oficiais na mesma tela (no tablet o segundo falava fora dela)
+    const of1 = gente('oficial1', 325, WW + 150, 694), of2 = gente('oficial2', 320, WW + 330, 700); // mesma altura do palácio
+    await Promise.all([caminha(of1, JX + 225, 694, { tk, nome: 'oficial1' }), caminha(of2, JX + 400, 700, { tk, nome: 'oficial2' })]); if (!alive(tk)) return;
+    hop(of1); bubbleAt(of1, 'Peguei! Ele está orando!', 2400); await VOICE.lineWait('Peguei! Ele está orando!'); if (!alive(tk)) return;
+    hop(of2); bubbleAt(of2, 'Vamos contar ao rei!', 2000); await VOICE.lineWait('Vamos contar ao rei!'); if (!alive(tk)) return;
+    caminha(of2, WW + 200, 700, { tk, nome: 'oficial2', v: 270 }); caminha(of1, WW + 200, 694, { tk, nome: 'oficial1', v: 250 });
     await narrate('Os chefes invejosos espiaram e viram Daniel orando. Correram contar ao rei! O rei ficou muito triste, porque gostava do Daniel, mas a lei não podia ser mudada.');
-    if (!alive(tk)) return;
-    await mission('Os soldados levaram o Daniel para a cova dos leões. Mas Deus estava com ele!');
+    if (!alive(tk)) return; of1.remove(); of2.remove();
+    const dito = mission('Os soldados levaram o Daniel para a cova dos leões. Mas Deus estava com ele!');
+    await levado(); if (!alive(tk)) return; await dito;
     if (alive(tk)) showNext(() => goScene(2));
   }
   await wait(400); if (!alive(tk)) return;
@@ -188,12 +219,29 @@ async function sceneJanela(tk) {
 async function sceneCova(tk) {
   sfxDaniel(); ground = { top: 605, bottom: 680 };
   const CX = WW / 2; camMode = clamp(CX - W / 2, 0, WW - W);
-  const POS = [[CX - 470, 640, 'leao1', -1], [CX - 250, 672, 'leao2', -1], [CX + 250, 668, 'leao1', 1], [CX + 470, 636, 'leao2', 1]];
-  const leoes = POS.map(([x, y, img, dir]) => { const l = gente(img, 190, x, y); l.dir = dir; l.img = img; if (dir < 0) l.el.style.scale = '-1 1'; l.el.style.backgroundImage = `url(${IMG}obj_${img}_r0.webp)`; return l; });
+  // 22/12/2026: no tablet (tela mais estreita) os leões das pontas saíam cortados; tamanho e afastamento acompanham a largura visível
+  const EL = clamp((W / 2 - 10) / 603, .78, 1), LF = Math.min(470, W / 2 - 133 * EL - 10), LP = LF * .56;
+  const POS = [[CX - LF, 640, 'leao1', -1], [CX - LP, 672, 'leao2', -1], [CX + LP, 668, 'leao1', 1], [CX + LF, 636, 'leao2', 1]];
+  const leoes = POS.map(([x, y, img, dir]) => { const l = gente(img, 190 * EL, x, y); l.dir = dir; l.img = img; if (dir < 0) l.el.style.scale = '-1 1'; l.el.style.backgroundImage = `url(${IMG}obj_${img}_r0.webp)`; return l; });
   // RUGIDO DE VERDADE (14/12/2026): 4 desenhos do Gemini (calmo, abrindo, rugindo de cabeça erguida, fechando) no lugar da tremida
   for (const n of ['leao1', 'leao2']) for (let i = 0; i < 4; i++) { const im = new Image(); im.src = `${IMG}obj_${n}_r${i}.webp`; }
-  let mansos = 0, fase = 'intro', ruge = performance.now() + 1500;
-  for (const l of leoes) l.onTap = it => { if (it.manso) { SFX.play('ronrom'); hop(it); sparkle(it.x, it.y - it.h, 4); if (davi) davi.say(sorteia(['Leãozinho bonzinho!', 'Que gatinho grande!']), 1300); } else { SFX.play('rugido'); shakeIt(it); } };
+  let mansos = 0, fase = 'intro', ruge = performance.now() + 1500, fezCarinho; const carinho = new Promise(r => { fezCarinho = r; });
+  // NOITE E ENTRADA TAPADA (22/12/2026, Daniel 6:17-18): a boca da cova mostrava céu azul de dia a noite inteira. O recorte abaixo segue a borda pintada
+  // do buraco: céu de noite com estrelas; durante a narração uma pedra (pedaço da própria pintura da cova, escurecido) desliza e tapa.
+  const noite = tinta('#0b1240'); requestAnimationFrame(() => { if (alive(tk)) noite.style.opacity = .34; });
+  const boca = div('', layer); Object.assign(boca.style, { position: 'absolute', left: '536px', top: '46px', width: '228px', height: '118px', zIndex: 2, pointerEvents: 'none', overflow: 'hidden',
+    background: 'radial-gradient(circle at 24% 45%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 45% 25%, #fff8 0 2px, transparent 3px), radial-gradient(circle at 63% 52%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 82% 34%, #fffc 0 2px, transparent 3px), radial-gradient(circle at 50% 74%, #fffa 0 1.5px, transparent 2.5px), linear-gradient(#16245c, #33489a)',
+    clipPath: 'polygon(12% 20%, 41% 4%, 53% 5%, 84% 15%, 98% 44%, 97% 58%, 84% 82%, 72% 91%, 58% 94%, 50% 97%, 40% 92%, 25% 88%, 7% 69%, 2% 47%)' });
+  const laje = div('', boca); Object.assign(laje.style, { position: 'absolute', left: '-6px', top: '-6px', width: '250px', height: '132px', transform: 'translateX(262px)', borderRadius: '46% 0 0 44%', background: `url(${IMG}bg_cova.webp) -545px -168px`, boxShadow: 'inset 6px 0 0 #2b211e, inset 0 14px 22px rgba(20,14,14,.55), inset 0 0 0 400px rgba(40,30,28,.28)' });
+  const facho = div('', layer); Object.assign(facho.style, { position: 'absolute', left: '380px', top: '110px', width: '540px', height: '500px', zIndex: 1, pointerEvents: 'none', opacity: 0, transition: 'opacity 1.6s', filter: 'blur(16px)' }); // apaga o facho de luz pintado no fundo
+  { const f = div('', facho); Object.assign(f.style, { position: 'absolute', inset: 0, background: 'linear-gradient(rgba(58,49,46,.62), rgba(58,49,46,.62) 70%, rgba(58,49,46,.3))', clipPath: 'polygon(28% 0, 72% 0, 93% 100%, 7% 100%)' }); }
+  async function tapa() {
+    await wait(2600); if (!alive(tk)) return; SFX.play('pedra');
+    laje.animate([{ transform: 'translateX(262px)' }, { transform: 'translateX(120px)', offset: .5 }, { transform: 'translateX(12px)' }], { duration: 1900, easing: 'ease-in-out', fill: 'forwards' });
+    await wait(1000); if (!alive(tk)) return; SFX.play('pedra'); facho.style.opacity = 1; noite.style.opacity = .5;
+    await wait(900); if (alive(tk)) dust(CX, 190, 4);
+  }
+  for (const l of leoes) l.onTap = it => { if (it.manso) { if (fase === 'carinho') fezCarinho(); SFX.play('ronrom'); hop(it); sparkle(it.x, it.y - it.h, 4); if (davi && fase !== 'seguir') davi.say(sorteia(['Leãozinho bonzinho!', 'Que gatinho grande!']), 1300); } else { SFX.play('rugido'); shakeIt(it); } };
   function shakeIt(it) {
     if (it.rugindo || it.manso) return; it.rugindo = true; const seq = [[1, 140], [2, 160], [2, 700], [3, 160], [0, 0]]; let t = 0;
     for (const [q, d] of seq) { setTimeout(() => { if (!it.el.isConnected || it.manso) return; it.el.style.backgroundImage = `url(${IMG}obj_${it.img}_r${q}.webp)`; if (q === 0) it.rugindo = false; }, t); t += d; }
@@ -201,18 +249,21 @@ async function sceneCova(tk) {
   }
   TICKERS.push(now => { if (now < ruge || mansos >= 4) return; ruge = now + 5000 + Math.random() * 4000; const b = leoes.filter(l => !l.manso); if (!b.length) return; const l = sorteia(b); SFX.play('rugido'); shakeIt(l); });
   // Daniel desce pela corda até o chão da cova
-  makeDaniel(CX, 250); walkMax = () => WW - 200; davi.onTap = danielDiz;
+  makeDaniel(CX, 250); walkMin = () => camX + 100; walkMax = () => Math.min(WW - 200, camX + W - 100); /* câmera parada: não sai pela borda */ davi.onTap = danielDiz;
   await desceCorda(davi, CX, 0, 650, 2400, tk); if (!alive(tk)) return;
   davi.onTap = async () => {
     if (fase !== 'orar') return danielDiz();
-    fase = 'anjo'; davi.walk = null; davi.say('Senhor, eu confio em ti!', 2200); SFX.play('c3');
-    await oracao(1500, tk); if (!alive(tk)) return;
+    fase = 'anjo'; davi.preso = true; davi.walk = null; davi.say('Senhor, eu confio em ti!', 2200); SFX.play('c3'); // preso: não é arrastado de joelhos (22/12/2026)
+    await oracao(1500, tk); if (!alive(tk)) return; davi.preso = false;
     davi.onTap = danielDiz; anjoVem();
   };
   async function anjoVem() {
-    const luz = div('', fxl); Object.assign(luz.style, { position: 'absolute', left: (CX - 220) + 'px', top: 0, width: '440px', height: '716px', background: 'linear-gradient(#fff8d0cc, #fff8d000)', opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none', zIndex: 4700 }); CLEANUP.push(() => luz.remove());
-    requestAnimationFrame(() => luz.style.opacity = 1); SFX.play('anjo');
+    // LUZ DO ANJO (22/12/2026): era uma faixa vertical de 440 px com bordas duras. Agora é um clarão redondo que some aos poucos para todos os lados,
+    // clareia a cova escura e acompanha o anjo quando a criança o arrasta.
+    const luz = clarao(CX + 150, 370, 1000, 860, 'rgba(255,248,208,.72), rgba(255,244,196,.38) 38%, rgba(255,240,180,.12) 70%, rgba(255,240,180,0)', 4850); luz.style.willChange = 'transform';
+    requestAnimationFrame(() => { luz.style.opacity = 1; noite.style.opacity = .22; }); SFX.play('anjo');
     const anjo = gente('anjo', 290, CX + 120, -40, { drag: true, z: 900 }); anjo.el.classList.add('glow');
+    TICKERS.push(() => { luz.style.transform = `translate(${(anjo.x - CX - 150).toFixed(1)}px, ${(anjo.y - 520).toFixed(1)}px)`; });
     await anjo.flyTo(CX + 150, 520, 1400, -40); if (!alive(tk)) return; sparkle(anjo.x, anjo.y - 120, 10);
     TICKERS.push(now => { if (!anjo.dragging) anjo.el.style.translate = `0 ${(Math.sin(now / 500) * 8).toFixed(1)}px`; });
     // ENCOSTOU JÁ VALE (14/12/2026, pedido do usuário): arrastando o anjo, basta passar por cima do leão que ele fica manso — não precisa soltar
@@ -227,7 +278,7 @@ async function sceneCova(tk) {
     count('0/4'); await mission('Arraste o anjo até cada leão para fechar a boca dele.');
   }
   function amansa(l) {
-    const i = leoes.indexOf(l), novo = gente(l.img + 'manso', 140, l.x, l.y); novo.manso = true; novo.onTap = l.onTap; novo.dir = l.dir;
+    const i = leoes.indexOf(l), novo = gente(l.img + 'manso', 140 * EL, l.x, l.y); novo.manso = true; novo.onTap = l.onTap; novo.dir = l.dir;
     if (l.dir < 0) novo.el.style.scale = '-1 1'; l.remove(); leoes[i] = novo;
     SFX.play('ronrom'); sparkle(novo.x, novo.y - 100, 8); hop(novo); mansos++; count(`${mansos}/4`);
     if (davi) davi.say(['Graças a Deus!', 'Leãozinho bonzinho!', 'Que gatinho grande!', 'Deus está aqui!'][mansos - 1], 1300);
@@ -237,9 +288,12 @@ async function sceneCova(tk) {
     count(''); await wait(800); if (!alive(tk)) return;
     await narrate('Os leões ficaram mansinhos como gatinhos! Daniel passou a noite inteira com eles, em paz, e nada de mal aconteceu.');
     if (!alive(tk)) return;
+    fase = 'carinho';
     await mission('Toque nos leões para fazer carinho!');
+    await Promise.race([carinho, wait(5000)]); if (!alive(tk)) return; await wait(700); fase = 'seguir'; // daqui em diante o toque no leão só ronrona: o Seguir espera o silêncio e tocar sem parar o segurava. 22/12/2026: o Seguir aparecia na hora, em cima de um leão, antes do carinho
     if (alive(tk)) showNext(() => goScene(3));
   }
+  tapa();
   await narrate('Os soldados colocaram o Daniel na cova cheia de leões e taparam a entrada com uma pedra enorme. Os leões rugiam! Mas Daniel não teve medo: ele confiou em Deus.');
   if (!alive(tk)) return; fase = 'orar';
   await mission('Toque no Daniel para ele orar.');
@@ -301,7 +355,7 @@ async function sceneManha(tk) {
     const xF = x0 + SAI;
     dan.setPose(null); dan.y = y0; dan.zAdd = 900; dan.place(); const t0 = performance.now(); // pula por cima da borda (na frente dela)
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 750); dan.x = lerp(x0, xF, k); dan.y = lerp(y0, 685, k) - Math.sin(k * Math.PI) * 150; dan.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
-    if (!alive(tk)) return; dan.zAdd = 0; frente.z = -1000; frente.place(); /* fora da cova: a frente do buraco não corta mais o Daniel */ davi = dan; walkMax = () => WW - 200; davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
+    if (!alive(tk)) return; dan.zAdd = 0; frente.z = -1000; frente.place(); /* fora da cova: a frente do buraco não corta mais o Daniel */ davi = dan; walkMax = () => Math.min(WW - 200, camX + W - 100); davi.onTap = danielDiz; SFX.play('drop'); dust(davi.x, davi.y, 4);
     davi.flip = -1; davi.place(); camLook((rei.x + davi.x) / 2); /* rei e Daniel na tela juntos */ sparkle(davi.x, davi.y - 250, 10); SFX.play('win'); hop(rei);
     bubbleAt(rei, 'Daniel! Seu Deus salvou você!', 2400); await VOICE.lineWait('Daniel! Seu Deus salvou você!'); if (!alive(tk)) return;
     await wait(250); if (!alive(tk)) return; davi.say('Deus mandou um anjo e fechou a boca dos leões!', 3200); await VOICE.lineWait('Deus mandou um anjo e fechou a boca dos leões!'); if (!alive(tk)) return;
@@ -311,7 +365,8 @@ async function sceneManha(tk) {
     if (alive(tk)) showNext(() => goScene(4));
   }
   await wait(400); if (!alive(tk)) return;
-  await rei.flyTo(HX - 400, 650, 1500, 30); if (!alive(tk)) return;
+  await caminha(rei, HX - 400, 650, { tk, nome: 'rei', v: 300 }); if (!alive(tk)) return;
+  // ^ 22/12/2026: o rei vem ANDANDO depressa com a folha de passos (antes deslizava em arco com flyTo)
   bubbleAt(rei, 'Daniel! O seu Deus salvou você?', 2400); await VOICE.lineWait('Daniel! O seu Deus salvou você?'); if (!alive(tk)) return;
   await narrate('Bem cedinho, o rei Dario correu até a cova dos leões. Ele não tinha dormido nada de tanta preocupação!');
   if (!alive(tk)) return; fase = 'pedra'; pedra.drag = true; pedra.el.classList.add('glow');

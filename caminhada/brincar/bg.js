@@ -123,11 +123,7 @@ const BG = (() => {
     const near = (w) => { let s = ground(w, 540, '#e4cf9b', '#c9b07a') + `<rect x="${C}" y="560" width="${w - C + 40}" height="200" fill="#3f8fc4"/>`; for (let x = C - 20; x < w; x += 90) s += `<path fill="none" stroke="#bfe3f7" stroke-width="6" stroke-linecap="round" d="M${x},${600 + (x % 3) * 35} q22,-12 44,0 q22,12 44,0"/>`;
       s += `<rect x="${C - 340}" y="600" width="360" height="26" ${st('#b07a46')}/>` + [C - 330, C - 220, C - 110, C].map(x => `<rect x="${x - 9}" y="600" width="18" height="110" ${st('#8a5a32')}/>`).join('');
       for (let x = 40; x < C - 360; x += r(70, 150)) s += tuft(x, r(560, 700), '#9a8a4f'); s += pile(C - 560, 590, .8) + house(260, 575, 1.1); return s; };
-    // por cima da foto do Gemini: o cais de madeira entrando no mar (o barco encosta no fim dele)
-    const over = (w) => { const x0 = C - 420, x1 = C + 50; let s = [x0 + 20, x0 + 150, x0 + 290, C - 20, x1 - 24].map(x => `<rect x="${x}" y="640" width="18" height="90" ${st('#7a4a26')}/>`).join('');
-      s += `<rect x="${x0}" y="598" width="${x1 - x0}" height="50" ${st('#c8955c')}/><rect x="${x0}" y="646" width="${x1 - x0}" height="14" ${st('#8a5a32')}/>`;
-      for (let x = x0 + 34; x < x1; x += 34) s += `<path stroke="#8a5a32" stroke-width="3" d="M${x},602 v42"/>`; return s; };
-    return { far, mid, near, over };
+    return { far, mid, near }; // o cais agora é imagem pintada, posta pela cena (jonas.js, 22/12/2026)
   }
   function ninive(WW) {
     seed = 41;

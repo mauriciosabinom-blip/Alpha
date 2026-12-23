@@ -74,7 +74,7 @@ function T(s) {
   const raw = String(s), k = raw.trim(); if (!k) return s; if (d[k] != null) return raw.replace(k, d[k]);
   const sem = k.replace(/\s*♪$/, ''); if (sem !== k && d[sem]) return d[sem] + ' ♪';
   const m = k.match(/^(.*?)(: essa história vem em breve!)$/); if (m && d[m[1]]) return d[m[1]] + d[m[2]];
-  const nn = k.match(/^(\d+\. )(.+)$/); if (nn && d[nn[2]]) return nn[1] + d[nn[2]];
+  const nn = k.match(/^(\d+\. |▶ |🔒 )(.+)$/); /* ▶ e 🔒: nomes do mapa ficavam em português nos outros idiomas (22/12/2026) */ if (nn && d[nn[2]]) return nn[1] + d[nn[2]];
   const o = k.match(/^Oi! Eu sou (.+)$/); if (o && d['Oi! Eu sou']) return d['Oi! Eu sou'] + ' ' + o[1];
   return s;
 }
@@ -105,7 +105,7 @@ const I18N = (() => {
     varre(document.body); if (document.title.startsWith('World Bible: ')) document.title = 'World Bible: ' + T(document.title.slice(13));
     document.documentElement.lang = LANGS[LANG];
   }
-  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=4`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
+  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=5`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
   async function set(l) { if (!LANGS[l]) return; LANG = l; localStorage.setItem('brincar.lang', l); if (l !== 'pt') await carrega(l); if (LANG !== l) return; refaz(); try { VOICE.setLang(l); } catch { } marca(); }
   const marca = () => document.querySelectorAll('#langs button, .langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
   function inicia() {
@@ -123,18 +123,31 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------- som (gerado na hora) ---------- */
 const SFX = (() => {
   let c = null;
-  const ac = () => { if (!c) c = new (window.AudioContext || window.webkitAudioContext)(); if (c.state === 'suspended') c.resume(); return c; };
+  /* VOLUME GERAL (22/12/2026, pesquisa nº 4: trovão, onda e vento disputavam com a narração, que é a única instrução de quem não lê).
+     Todo som sai por um de dois canais: 'fundo' (chuva, vento, cliques) baixa para 40% enquanto alguém fala; 'cena' (rugido, trovão, bichos,
+     porta...) é parte da história e só baixa para 75%. Quem avisa é a fila do VOICE (SFX.fala). Som novo: SEMPRE ligar em saida(), nunca em x.destination. */
+  const NIVEL = { fundo: .4, cena: .75 }, canais = {}; let bus = 'fundo', falando = false;
+  const DA_CENA = new Set(['rugido', 'roar', 'roarLeoa', 'trovao', 'thunder', 'trumpet', 'neigh', 'cavalos', 'zurro', 'mu', 'splash', 'gulp', 'knock', 'toc', 'bate', 'coro', 'anjo', 'boom', 'stomp']);
+  function ac() {
+    if (!c || c.state === 'closed') { c = new (window.AudioContext || window.webkitAudioContext)(); for (const k in NIVEL) { const g = canais[k] = c.createGain(); g.gain.value = falando ? NIVEL[k] : 1; g.connect(c.destination); } }
+    acorda(); return c;
+  }
+  // iPhone: trocar de app ou apagar a tela deixa o áudio 'interrupted' (não só 'suspended') e os efeitos voltavam mudos
+  const acorda = () => { if (c && c.state !== 'running' && c.state !== 'closed' && !document.hidden) { const p = c.resume(); if (p && p.catch) p.catch(() => { }); } };
+  document.addEventListener('visibilitychange', acorda); document.addEventListener('pointerdown', acorda, true);
+  const saida = () => canais[bus];
+  function fala(on) { falando = on; if (!c) return; for (const k in canais) { const g = canais[k].gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? NIVEL[k] : 1, on ? t : t + .35, on ? .08 : .3); } } // volta devagar, depois do respiro entre uma fala e outra
   function tone(f, t0, d, type = 'sine', g = .18, f2) {
     const x = ac(), o = x.createOscillator(), v = x.createGain(), t = x.currentTime + t0;
     o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(v).connect(x.destination); o.start(t); o.stop(t + d + .05);
+    o.connect(v).connect(saida()); o.start(t); o.stop(t + d + .05);
   }
   function noise(t0, d, g = .2, freq = 1200, q = .8) {
     const x = ac(), b = x.createBuffer(1, x.sampleRate * d, x.sampleRate), ch = b.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
     const s = x.createBufferSource(), f = x.createBiquadFilter(), v = x.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; v.gain.value = g;
-    s.connect(f).connect(v).connect(x.destination); s.start(x.currentTime + t0);
+    s.connect(f).connect(v).connect(saida()); s.start(x.currentTime + t0);
   }
   function bleat(p = 1) { // "béé" com tremido
     const x = ac(), o = x.createOscillator(), lfo = x.createOscillator(), lg = x.createGain(), v = x.createGain(), f = x.createBiquadFilter(), t = x.currentTime;
@@ -142,7 +155,7 @@ const SFX = (() => {
     lfo.frequency.value = 11; lg.gain.value = 28 * p; lfo.connect(lg).connect(o.frequency);
     f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.4;
     v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.22, t + .05); v.gain.setValueAtTime(.2, t + .4); v.gain.exponentialRampToValueAtTime(.0001, t + .6);
-    o.connect(f).connect(v).connect(x.destination); o.start(t); lfo.start(t); o.stop(t + .65); lfo.stop(t + .65);
+    o.connect(f).connect(v).connect(saida()); o.start(t); lfo.start(t); o.stop(t + .65); lfo.stop(t + .65);
   }
   const fx = {
     pop: () => tone(520, 0, .12, 'sine', .16, 900),
@@ -170,10 +183,11 @@ const SFX = (() => {
     const a = GRAV[n]; if (!a) return false;
     const x = ac(); if (!bufs[a]) { if (brutos[a]) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } return false; }
     if (bufs[a] === 'carregando') return false;
-    const src = x.createBufferSource(), g = x.createGain(); src.buffer = bufs[a]; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(x.destination); src.start(); return true;
+    const src = x.createBufferSource(), g = x.createGain(); src.buffer = bufs[a]; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(saida()); src.start(); return true;
   }
   const preparaTodos = () => { const x = ac(); for (const a of Object.keys(brutos)) { const b = brutos[a]; delete brutos[a]; bufs[a] = 'carregando'; x.decodeAudioData(b, d => bufs[a] = d, () => delete bufs[a]); } };
-  return { tone, noise, fx, play: n => { try { if (!gravado(n, 1, VOL[n] ?? .8)) fx[n](); } catch { } }, bleat: p => { try { if (!gravado('bleat', p || 1)) bleat(p); } catch { } }, prepara: () => { try { preparaTodos(); } catch { } }, unlock: () => { try { ac(); preparaTodos(); } catch { } } };
+  const noBus = (b, f) => { bus = b; try { f(); } catch { } bus = 'fundo'; };
+  return { tone, noise, fx, fala, get estado() { return c && { ctx: c.state, fundo: canais.fundo.gain.value, cena: canais.cena.gain.value }; }, play: n => noBus(DA_CENA.has(n) ? 'cena' : 'fundo', () => { if (!gravado(n, 1, VOL[n] ?? .8)) fx[n](); }), bleat: p => noBus('cena', () => { if (!gravado('bleat', p || 1)) bleat(p); }), prepara: () => { try { preparaTodos(); } catch { } }, unlock: () => { try { ac(); preparaTodos(); } catch { } } };
 })();
 
 /* ---------- vozes: mp3 gravados (Gemini TTS) e, se faltar, voz do aparelho ---------- */
@@ -204,28 +218,40 @@ const VOICE = (() => {
     speechSynthesis.cancel(); // a fila garante que nada nosso está falando; isto só destrava a voz do navegador
     emissoes = partes.map(p => { const u = new SpeechSynthesisUtterance(p.trim()); u.lang = LANGS[LANG]; if (v) u.voice = v; return u; });
     const ult = emissoes[emissoes.length - 1]; ult.onend = fin; ult.onerror = fin;
-    for (const u of emissoes) speechSynthesis.speak(u);
+    SFX.fala(true); for (const u of emissoes) speechSynthesis.speak(u);
     const t0 = performance.now(); let quieto = t0;
     const vigia = () => { const n = performance.now(); if (speechSynthesis.speaking) quieto = n; if (n - quieto > 3000 || n - t0 > 10000 + text.length * 200) return fin(); if (atual && !atual.acabou) setTimeout(vigia, 400); };
     setTimeout(vigia, 400);
   }
   function toca(it) {
     atual = it; const meu = () => atual === it && !it.acabou;
-    const fin = it.fin = () => { if (it.acabou) return; it.acabou = true; if (atual === it) { atual = null; fimUltima = performance.now(); } it.res(); anda(); };
+    const fin = it.fin = () => { if (it.acabou) return; it.acabou = true; if (atual === it) { atual = null; fimUltima = performance.now(); SFX.fala(false); } it.res(); anda(); };
     if (mudo) { setTimeout(fin, it.nar ? 1400 + it.text.length * 60 : estima(it.text)); return; }
-    const f = arq(it.text), robo = () => { if (!meu()) return; it.nar || it.papo ? tts(it.text, fin) : setTimeout(fin, estima(it.text)); };
+    const a = it.nar ? nar : fala, f = arq(it.text);
+    const robo = () => { if (!meu() || it.robo) return; it.robo = true; if (f) a.pause(); /* 22/12/2026: a gravação que falhou não pode acordar depois e falar por cima da próxima */ it.nar || it.papo ? tts(it.text, fin) : setTimeout(fin, estima(it.text)); };
     if (!f) return robo();
-    const a = it.nar ? nar : fala; a.onended = () => { if (meu()) fin(); }; a.onerror = robo; a.src = f; a.play().catch(robo);
+    a.onended = () => { if (meu()) fin(); }; a.onerror = robo; a.src = f; SFX.fala(true); a.play().catch(() => { if (!pausado) robo(); });
     // sem limite de tempo fixo (cortava narração comprida): só desiste se o áudio ficar parado (internet caiu, ligação no celular)
     let pos = -1, desde = performance.now();
-    const vigia = () => { if (!meu() || a.error) return; const n = performance.now(); if (a.currentTime !== pos) { pos = a.currentTime; desde = n; } if (n - desde > (pos > 0 ? 5000 : 10000)) { a.pause(); return fin(); } setTimeout(vigia, 400); };
+    const vigia = () => { if (!meu() || a.error || it.robo) return; const n = performance.now(); if (pausado || a.currentTime !== pos) { pos = a.currentTime; desde = n; } if (n - desde > (pos > 0 ? 5000 : 10000)) { a.pause(); return fin(); } setTimeout(vigia, 400); };
     setTimeout(vigia, 400);
   }
   function anda() { // próxima da fila, com um respiro curto entre uma voz e outra
-    if (atual || !fila.length) return; clearTimeout(timer);
+    if (atual || !fila.length || pausado) return; clearTimeout(timer);
     const falta = 220 - (performance.now() - fimUltima); if (falta > 0) { timer = setTimeout(anda, falta); return; }
     toca(fila.shift());
   }
+  /* SAIU DO JOGO (22/12/2026, pesquisa nº 4): trocou de app ou apagou a tela, a gravação pausa e, na volta, continua do mesmo ponto; a fila espera.
+     Seguro com o vigia: enquanto pausado ele não conta o tempo parado; se na volta o aparelho não deixar tocar sem toque, o próximo toque retoma, e
+     se nem isso houver o vigia desiste em 5 s e a história segue. A voz do aparelho (robô) não é pausada: retomar não é confiável no Android.
+     Com o vigia de teste (teste_voz.js) ligado não pausa, senão aba escondida parece fala cortada. */
+  let pausado = false;
+  const retoma = () => { if (atual && !atual.acabou && !mudo) { const a = atual.nar ? nar : fala; if (a.src && a.paused && !a.ended && arq(atual.text)) a.play().catch(() => { }); } };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (window.__cortes) return; pausado = true; nar.pause(); fala.pause(); }
+    else if (pausado) { pausado = false; retoma(); anda(); }
+  });
+  document.addEventListener('pointerdown', () => { if (!pausado) retoma(); }, true);
   const poe = (text, o = {}) => { const it = { text: String(text), ...o }; it.p = new Promise(r => { it.res = r; }); fila.push(it); anda(); return it; };
   const naFila = t => [atual, ...fila].find(i => i && !i.nar && i.text === String(t));
   const narrando = () => !!(atual && atual.nar) || fila.some(i => i.nar);
@@ -235,10 +261,10 @@ const VOICE = (() => {
   function toque(text, o) { if (mudo || narrando() || naFila(text)) return; const i = fila.findIndex(x => x.solta); if (i >= 0) fila.splice(i, 1)[0].res(); poe(text, { solta: true, ...o }); }
   function line(text) { if (arq(text)) toque(text); }
   const papo = text => toque(text, { papo: true });
-  function lineWait(text) { if (mudo) return new Promise(r => setTimeout(r, estima(text))); const it = naFila(text); if (it) { it.solta = false; return it.p; } return poe(text).p; }
+  function lineWait(text) { if (mudo) return new Promise(r => setTimeout(r, estima(text))); const it = naFila(text); if (it) { it.solta = false; return it.p; } return poe(text, { papo: true }).p; /* fala da história sem gravação: voz do aparelho, para a criança que não lê (22/12/2026) */ }
   // espera o silêncio (ninguém falando nem na fila): o Seguir só troca de cena depois disso
   const espera = () => new Promise(res => { const chk = () => atual || fila.length ? setTimeout(chk, 80) : res(); chk(); });
-  function cala() { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); }
+  function cala() { try { speechSynthesis.cancel(); } catch { } nar.pause(); fala.pause(); SFX.fala(false); }
   function stop() { const l = fila.splice(0); if (atual) { l.push(atual); atual = null; } clearTimeout(timer); fimUltima = -1e9; for (const i of l) { i.acabou = true; setTimeout(i.res, 0); } cala(); }
   function setMudo(m) { mudo = m; localStorage.setItem('brincar.mudo', m ? '1' : '0'); if (m) { const it = atual; cala(); if (it) setTimeout(() => it.fin(), 600); } }
   return { setLang(l) { carregaL(l); try { pick(); } catch { } }, tem: t => mudo || !!arq(t), say, line, lineWait, papo, espera, get mudo() { return mudo; }, setMudo, stop, get agora() { return atual && atual.text; } };
@@ -284,13 +310,56 @@ function andaVisual(it, dx, now, on) {
   if (!F) return passoPessoa(it, now, on);
   if (Math.abs(dx) > .3) { const esq = dx < 0; if (esq !== it.olhaEsq) { it.olhaEsq = esq; it.el.style.transform = esq ? 'scaleX(-1)' : ''; } }
   it.passoDist = on ? it.passoDist + Math.abs(dx) : 0;
-  const q = on ? Math.floor(it.passoDist / F.passo) % F.n : 0;
+  const q = on ? Math.floor(it.passoDist / (F.passo * (F.prop ? it.h / 300 : 1))) % F.n : 0;
   it.el.style.backgroundPosition = `${q / (F.n - 1) * 100}% 0`; it.el.style.translate = '';
+}
+// CAMINHAR (22/12/2026, usuário: 'movimento de passo, de caminhada dos personagens... em todo outro jogo já tem'): função ÚNICA para qualquer figura
+// inteira (Item) ir andando a um ponto. Põe a folha de passos, vira para o lado em que anda, contorna os objetos e volta ao desenho parado.
+// História nova usa SÓ esta. nome = chave de FOLHAS_ANDAR (padrão: it.kind). v = px por segundo (herói anda a 220).
+// fica: true = continua na folha no fim (bichos). livre: true = não contorna (convés, escada). porQuadro(it, k) = ajuste da cena a cada quadro.
+Object.assign(FOLHAS_ANDAR, {
+  mensageiro: { src: 'obj_mensageiro_andar.webp', n: 6, fw: 202, fh: 318, passo: 30, prop: true },
+  marinheiro: { src: 'obj_marinheiro_andar.webp', n: 6, fw: 173, fh: 316, passo: 28, prop: true },
+  marinheiro2: { src: 'obj_marinheiro2_andar.webp', n: 6, fw: 170, fh: 319, passo: 28, prop: true },
+  oficial1: { src: 'obj_oficial1_andar.webp', n: 6, fw: 172, fh: 337, passo: 28, prop: true },
+  oficial2: { src: 'obj_oficial2_andar.webp', n: 6, fw: 171, fh: 326, passo: 28, prop: true },
+  rei: { src: 'obj_rei_andar.webp', n: 6, fw: 202, fh: 334, passo: 28, prop: true },
+  guarda: { src: 'obj_guarda_andar.webp', n: 6, fw: 186, fh: 337, passo: 30, prop: true }, // a altura inclui a ponta da lança e o elmo
+  soldado: { src: 'obj_soldado_andar.webp', v: 2, n: 6, fw: 217, fh: 339, passo: 30, prop: true }, // sem espada, cara de susto: a fuga do Davi 4
+});
+const FOLHA_PRONTA = {};
+function preparaFolha(nome) { const F = FOLHAS_ANDAR[nome]; if (!F) return Promise.resolve(); return FOLHA_PRONTA[nome] ??= (() => { const im = new Image(); im.src = `${IMG}${F.src}?v=${F.v || 1}`; FOLHA_PRONTA['_' + nome] = im; return Promise.race([im.decode().catch(() => { }), new Promise(r => setTimeout(r, 4000))]); })(); } // no máximo 4 s: internet ruim não pode travar a cena (22/12/2026)
+async function caminha(it, x, y, { tk = null, nome = it.kind, v = 220, fica = false, livre = false, porQuadro = null } = {}) {
+  const F = FOLHAS_ANDAR[nome]; if (!F) console.warn('SEM FOLHA DE PASSOS:', nome || it.src || it);
+  const vivo = () => (tk == null || alive(tk)) && it.el.isConnected;
+  await preparaFolha(nome); if (!vivo()) return;
+  const antes = it.folha === F ? null : { w: it.w, bg: it.el.style.backgroundImage, tr: it.el.style.transform }; // já estava na folha: continua nela
+  if (F && antes) usaFolha(it, nome);
+  const x0 = it.x, y0 = it.y, ms = Math.max(120, Math.hypot(x - x0, y - y0) / v * 1000), t0 = performance.now(); let px = it.x, py = it.y; AJUDA.mexeu(ms);
+  while (true) {
+    const now = performance.now(), k = Math.min(1, (now - t0) / ms); let nx = lerp(x0, x, k), ny = lerp(y0, y, k);
+    if (!livre && k < 1) [nx, ny] = desvia(px, py, nx, ny, it);
+    it.x = nx; it.y = ny; porQuadro && porQuadro(it, k);
+    const d = Math.hypot(it.x - px, it.y - py), dx = Math.abs(x - x0) < 8 ? d * (it.olhaEsq ? -1 : 1) : d * Math.sign(x - x0); // conta a distância toda: subir escada ou andar para o fundo também dá passos
+    andaVisual(it, dx, now, k < 1); px = it.x; py = it.y; it.place();
+    if (k >= 1 || !vivo()) break; await new Promise(requestAnimationFrame);
+  }
+  if (F && antes && !fica && it.folha === F) { it.folha = null; Object.assign(it.el.style, { backgroundImage: antes.bg, backgroundSize: '', backgroundPosition: '', transform: antes.tr }); it.w = antes.w; it.place(); }
 }
 const EYES_PARADO = {"jose":{"pts":[[118,140],[183,140]],"rx":19,"ry":20,"skin":"#e6a47d"},"jonas":{"pts":[[116,139],[181,139]],"rx":19,"ry":20,"skin":"#e0a174"},"daniel":{"pts":[[118,139],[183,139]],"rx":19,"ry":20,"skin":"#c5825b"},"davi":{"pts":[[116,151],[189,151]],"rx":22,"ry":23,"skin":"#e59c74"},"noe":{"pts":[[103,142],[167,142]],"rx":19,"ry":20,"skin":"#ebab7d"},"moises":{"pts":[[115,135],[180,135]],"rx":19,"ry":20,"skin":"#e6aa84"},"golias":{"pts":[[123,174],[186,174]],"rx":23,"ry":21,"skin":"#ecaa81"}};
 const GESTOS_FORA = new Set(['golias']); // só o quadro 0 (parado) está no padrão; tchau/comemora desses ainda com outro rosto (Golias nem tem) -> pulinho
 const POSE_CAPACETE = new Set(['espadaParado', 'couracaParado', 'couracaEspadaParado']); // desenho com o cabelo de fora do capacete apagado (brincar_imgtool/capacete_pose.js)
 const SO_CORPO = new Set(['jump', 'bob', 'rootRot']); // ação que não mexe braço/perna: a pose parada pode continuar
+/* PASSADA DE CADA FOLHA DE ANDAR (22/12/2026, pesquisa nº 3: 'o pé patina'): distância entre os dois pés no quadro mais aberto, medida nas imagens
+   (centro de um pé ao centro do outro) e dividida pela altura do boneco. Um ciclo da folha = 2 passadas, então cada quadro avança 2 × passada ÷ nº de quadros.
+   Antes era 10% da altura para todos. A velocidade do herói não muda, só o ritmo das pernas. Folha nova: medir e pôr aqui (ou 'passada' no poses.json);
+   sem medida, vale o antigo 10%. */
+const PASSADA = {
+  davi: { andar: .276, andarOvelha: .276, andarCajado: .285, andarFunda: .278, andarBolsa: .278 },
+  noe: { andar: .247, andarTabua: .223, andarViga: .196 }, jonas: { andar: .236 },
+  daniel: { andar: .238, andarPergaminhos: .236, andarPergaminhos1: .238, andarPergaminhos2: .238, andarPergaminhos3: .236 },
+  moises: { andar: .238, andarCajado: .252 }, jose: { andar: .239 },
+};
 class Puppet {
   constructor(name, { x, y, h, flip = 1, z = 0 }) {
     const rig = this.rig = RIGS[name]; this.name = name;
@@ -384,7 +453,7 @@ class Puppet {
     const b = this.bub = div('bubble', layer); b.textContent = T(text); this.bubUntil = performance.now() + ms;
     this.moveBubble();
   }
-  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); const m = Math.max(120, (this.bub.offsetWidth || 240) / 2 + 14); this.bub.style.left = clamp(p.x, camX + m, camX + W - m) + 'px'; /* balão comprido não sai da tela */ this.bub.style.top = Math.max(VT + 120, p.y - 14) + 'px'; }
+  moveBubble() { if (!this.bub) return; const p = ptOf(this.top); const m = Math.max(120, (this.bub.offsetWidth || 240) / 2 + 14); const y = Math.max(VT + 66, p.y - 14); this.bub.style.left = clamp(p.x, camX + m + (y < VT + 135 ? 170 : 0), camX + W - m) + 'px'; /* balão comprido não sai da tela nem fica sob o botão Mapa */ this.bub.style.top = y + 'px'; }
   // ANDAR DE LADO (como no Avatar World): quadros desenhados pelo Gemini (poses.json 'andar'),
   // espelhados quando vai para a esquerda; o que está na mão acompanha a mão da frente de cada quadro
   walkSpriteOk() {
@@ -393,6 +462,7 @@ class Puppet {
     for (const it of ITEMS) if (it.home && it.home.pup === this && (it.home.part === 'head' || it.home.lw > 150)) return null; // armadura: anda de frente
     return Wk;
   }
+  avanco(Wk) { const nome = this.walkKey || this.andarPadrao || 'andar', p = Wk.passada || (PASSADA[this.name] || {})[nome]; return this.h * (p ? 2 * p / Wk.frames : .1); } // px andados por quadro da folha
   walkSprite(on, Wk, frame = 0) {
     if (on && this.walkEl && this.walkWk !== Wk) { this.walkSprite(false); this.walkEl.remove(); this.walkEl = null; } // trocou de folha
     if (on && !this.walkEl) {
@@ -460,7 +530,7 @@ class Puppet {
         if (Wk) {
           if (Math.abs(dx) > 2) this.walkDir = dx < 0 ? -1 : 1;
           const f0 = this.walkFrame | 0; this.walkDist = (this.walkDist || 0) + sp;
-          this.walkFrame = Math.floor(this.walkDist / (this.h * .1)) % Wk.frames;
+          this.walkFrame = Math.floor(this.walkDist / this.avanco(Wk)) % Wk.frames;
           this.walkSprite(true, Wk, this.walkFrame);
           if (this.walkFrame !== f0 && this.walkFrame % 3 === 0) SFX.play('step');
         } else if (this.walkOn) this.walkSprite(false);
@@ -483,7 +553,7 @@ class Puppet {
       const andando = now - (this.heldMoveT || 0) < 140, Wk = this.walkSpriteOk();
       if (Wk) {
         const f0 = this.walkFrame | 0;
-        if (andando) { this.walkDist = (this.walkDist || 0) + passo; this.walkFrame = Math.floor(this.walkDist / (this.h * .1)) % Wk.frames; }
+        if (andando) { this.walkDist = (this.walkDist || 0) + passo; this.walkFrame = Math.floor(this.walkDist / this.avanco(Wk)) % Wk.frames; }
         this.walkSprite(true, Wk, this.walkFrame | 0); a.bob = 0;
         if (andando && this.walkFrame !== f0 && this.walkFrame % 3 === 0) SFX.play('step');
       } else {
@@ -529,7 +599,7 @@ const PUPS = [];
 // braços em repouso (graus): [braço, antebraço]; negativo = mais perto do corpo
 const REST = { davi: [-16, -6], golias: [-12, -4], noe: [-14, -6], jonas: [-14, -6], daniel: [-14, -6], moises: [-14, -6], jose: [-14, -6] };
 let last = performance.now();
-function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); requestAnimationFrame(loop); }
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; for (const p of PUPS.slice()) p.tick(now, dt); for (const f of TICKERS.slice()) f(now, dt); camTick(dt); AJUDA.tick(now); if (now > folgaT) { folgaT = now + 250; medeFolga(); } sombrasTick(); requestAnimationFrame(loop); }
 const TICKERS = [];
 
 /* =========================================================
@@ -572,6 +642,45 @@ function foraDosObstaculos(x, y, quem) {
   }
   return [x, y];
 }
+/* FOLGA DE TOQUE (22/12/2026, pesquisa nº 2): dedo de criança pequena pede alvo de uns 1,4 cm (celular) a 1,8 cm (tablet). Quem tem drag ou onTap e é menor
+   que isso aceita o toque um pouco fora do desenho (.item.folga::before no CSS), no máximo 35 px por lado. Vizinho tocável perto (ou o herói):
+   cada um fica só com metade do vão, então um nunca cobre o outro; encostados = sem folga. it.folga = false desliga num objeto. */
+let folgaT = 0;
+function medeFolga() {
+  const alvo = Math.min(innerWidth, innerHeight) < 600 ? 88 : 96, L = []; // px de tela
+  for (const it of ITEMS) { const st = it.el.style;
+    const vale = !it.home && it.el.isConnected && (it.drag || it.onTap) && st.pointerEvents !== 'none' && st.visibility !== 'hidden' && st.display !== 'none';
+    if (vale) L.push({ it, a: it.x - it.w / 2, b: it.x + it.w / 2, c: it.y - it.h, d: it.y }); else if (it.folgaXY) { it.folgaXY = null; it.el.classList.remove('folga'); } }
+  const V = L.slice(); if (davi) { const m = davi.h * .2; V.push({ a: davi.x - m, b: davi.x + m, c: davi.y - davi.h, d: davi.y }); }
+  for (const o of L) {
+    let fx = o.it.folga === false ? 0 : clamp((alvo / SC - (o.b - o.a)) / 2, 0, 35), fy = o.it.folga === false ? 0 : clamp((alvo / SC - (o.d - o.c)) / 2, 0, 35);
+    if (fx || fy) for (const v of V) { if (v === o) continue;
+      const gx = Math.max(v.a - o.b, o.a - v.b), gy = Math.max(v.c - o.d, o.c - v.d); // vão entre os dois (negativo = cruzam nesse eixo)
+      if (gx >= 70 || gy >= 70) continue; if (gx <= 0 && gy <= 0) { // já se cruzam
+        if (o.it.drag && v.it && !v.it.drag) { fx = Math.min(fx, 14); fy = Math.min(fy, 14); continue; } // o que se arrasta na frente de gente que só responde ao toque (carga do Jonas): folga pequena
+        fx = fy = 0; break; }
+      if (gx >= gy) fx = Math.min(fx, gx / 2); else fy = Math.min(fy, gy / 2); }
+    const xy = Math.round(fx) + ',' + Math.round(fy); if (xy === o.it.folgaXY) continue; o.it.folgaXY = xy;
+    o.it.el.classList.toggle('folga', xy !== '0,0'); o.it.el.style.setProperty('--fx', Math.round(fx) + 'px'); o.it.el.style.setProperty('--fy', Math.round(fy) + 'px');
+  }
+}
+/* SOMBRA NO PÉ (22/12/2026, pesquisa nº 5): mancha oval macia no chão de quem está pisando nele. DESLIGADA por padrão: barco, água, escada, cama, céu e
+   porta não podem ter sombra, e isso só a cena sabe. Ligar: `sombra: true` na linha da cena (STORIES/scenes). Dentro dela, it.sombra = false tira de um
+   objeto; ficam sem sombra sozinhos: o que está na mão, escondido, sem toque (pointerEvents none), fora da faixa do chão ou com z abaixo de -100. */
+const SOMBRA = { on: false }, SOMBRAS = new Map();
+function sombrasTick() {
+  if (!SOMBRA.on && !SOMBRAS.size) return; const vivos = new Set();
+  if (SOMBRA.on) for (const q of [...ITEMS, ...PUPS]) {
+    const boneco = q instanceof Puppet, st = q.el.style;
+    if (q.sombra === false || !q.el.isConnected || st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+    if (boneco ? Math.abs(q.rootRot) > 30 || q.posing === 'caido' : q.home || (q.sombra !== true && (st.pointerEvents === 'none' || q.z < -100 || q.y < chaoTopo(q.x) - 30))) continue;
+    const alto = boneco ? q.jump + (q.lift || 0) : 0, k = clamp(1 - alto / 220, .45, 1), w = (q.sombraW || (boneco ? q.h * .42 : q.w * (q.h > q.w * 1.5 ? .8 : .85))) * k, h = clamp(w * .2, 7, 34);
+    let e = SOMBRAS.get(q); if (!e || !e.isConnected) { e = div('sombra', layer); SOMBRAS.set(q, e); } vivos.add(q);
+    const css = `left:${(q.x - w / 2).toFixed(1)}px;top:${(q.y - h * .62).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;opacity:${(k * (q.dragging ? .5 : 1)).toFixed(2)};z-index:${Math.max(1, Math.round(q.y) + (boneco ? q.zAdd : q.z) - 1)}`;
+    if (e.css !== css) { e.css = css; e.style.cssText = css; }
+  }
+  for (const [q, e] of SOMBRAS) if (!vivos.has(q)) { e.remove(); SOMBRAS.delete(q); }
+}
 class Item {
   constructor(src, { x, y, w, h, z = 0, cls = '', drag = true, onTap, onDrop, onPick }) {
     this.el = div('item ' + cls, layer); this.el.style.backgroundImage = `url(${src})`;
@@ -601,10 +710,18 @@ class Item {
     });
     const up = e => {
       if (id !== e.pointerId) return; id = null;
-      if (moved) { this.dragging = false; this.el.classList.remove('drag'); this.place(); const p = toStage(e.clientX, e.clientY); SFX.play('drop'); this.onDrop && this.onDrop(this, p); }
+      if (moved) { this.dragging = false; this.el.classList.remove('drag'); this.place(); const p = toStage(e.clientX, e.clientY); SFX.play('drop'); this.onDrop && this.onDrop(this, p); this.assenta(); }
       else this.onTap && this.onTap(this);
     };
     this.el.addEventListener('pointerup', up); this.el.addEventListener('pointercancel', up);
+  }
+  /* PESO AO SOLTAR (22/12/2026, pesquisa nº 8): o objeto amassa de leve e volta, com a base parada no chão. Usa só scale/translate por 220 ms, por isso não
+     mexe no espelho (transform). Não entra em quem já usa scale/translate, está na mão, voando ou no céu. duro: true = pedra, madeira (quase não amassa);
+     peso: false = desliga. Só no desenho inteiro, nunca em braço recortado. */
+  assenta() {
+    const st = this.el.style; if (this.peso === false || this.home || this.voa || this.dragging || !this.el.isConnected || !this.el.animate || st.scale || st.translate || st.visibility === 'hidden' || this.y < chaoTopo(this.x) - 30) return;
+    const q = (sx, sy) => ({ scale: `${sx} ${sy}`, translate: `0 ${(this.h * (1 - sy) / 2).toFixed(1)}px` }), f = this.duro ? .3 : 1;
+    this.el.animate([q(1, 1), { ...q(1 + .06 * f, 1 - .09 * f), offset: .35 }, { ...q(1 - .02 * f, 1 + .03 * f), offset: .7 }, q(1, 1)], { duration: 220, easing: 'ease-out' });
   }
   // prende o objeto numa peça do boneco (coordenadas da peça, em pixels do rig)
   attach(pup, part, lx, ly, lw, lh, rot = 0, origin = '50% 0') {
@@ -619,12 +736,14 @@ class Item {
     this.x = b.x; this.y = Math.min(H - 4, b.y); this.place();
   }
   async fallTo(y, ms = 450) {
-    const y0 = this.y; const t0 = performance.now();
+    const y0 = this.y; const t0 = performance.now(); AJUDA.mexeu(ms);
     while (true) { const k = Math.min(1, (performance.now() - t0) / ms); this.y = lerp(y0, y, k * k); this.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    this.assenta();
   }
   async flyTo(x, y, ms = 500, arc = 80) {
-    const x0 = this.x, y0 = this.y, t0 = performance.now();
+    const x0 = this.x, y0 = this.y, t0 = performance.now(); this.voa = (this.voa || 0) + 1; AJUDA.mexeu(ms);
     while (true) { const k = Math.min(1, (performance.now() - t0) / ms), e = ease(k); this.x = lerp(x0, x, e); this.y = lerp(y0, y, e) - Math.sin(Math.PI * k) * arc; this.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+    this.voa--;
   }
   remove() { this.el.remove(); ITEMS.splice(ITEMS.indexOf(this), 1); }
 }
@@ -641,7 +760,7 @@ function flash() { const e = div('flash', hud); setTimeout(() => e.remove(), 500
 function shake() { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
 // setinha "vá para lá" na borda da tela quando o objetivo está fora de vista
 const arrow = $('#arrow'); let arrowTo = null;
-TICKERS.push(() => { if (arrowTo == null || !davi) { arrow.hidden = true; return; } const x = typeof arrowTo === 'function' ? arrowTo() : arrowTo; if (x == null) { arrow.hidden = true; return; } const off = x > camX + W - 60 ? 1 : x < camX + 60 ? -1 : 0; arrow.hidden = !off; arrow.className = off < 0 ? 'left' : 'right'; });
+TICKERS.push(() => { if ((arrowTo == null && AJUDA.fora == null) || !davi) { arrow.hidden = true; return; } const x = (typeof arrowTo === 'function' ? arrowTo() : arrowTo) ?? AJUDA.fora; /* AJUDA.fora: criança parada e o que brilha está fora da tela */ if (x == null) { arrow.hidden = true; return; } const off = x > camX + W - 60 ? 1 : x < camX + 60 ? -1 : 0; arrow.hidden = !off; arrow.className = off < 0 ? 'left' : 'right'; });
 
 /* =========================================================
    MISSÕES / HUD
@@ -649,8 +768,73 @@ TICKERS.push(() => { if (arrowTo == null || !davi) { arrow.hidden = true; return
 let speaking = '';
 // frase melhorada que ainda não foi gravada no idioma da criança: usa a antiga (com a voz de sempre) até a gravação chegar
 const gravada = (nova, antiga) => VOICE.tem(nova) ? nova : antiga;
-async function narrate(text, show = true) { speaking = text; if (show) $('#mtext').textContent = text; await VOICE.say(text); }
-function mission(text) { $('#mtext').textContent = text; $('#mission').classList.remove('off'); speaking = text; return VOICE.say(text); }
+/* AJUDA QUANDO A CRIANÇA PARA (22/12/2026, defeito A8 e pesquisa nº 1; nasceu na barriga do peixe, jonas.js, 15/12): quem não lê só ouvia a missão uma vez.
+   mission() guarda a frase. Depois de 8 s sem toque, sem voz e sem nada andando, uma seta pula sobre o alvo; aos 15 s a missão é repetida pela fila
+   do VOICE, no máximo 2 vezes. Qualquer toque zera o relógio. Some em narrate, showNext, no cartão final e na troca de cena.
+   Alvo: o 2º argumento de mission(frase, alvo), se houver (item, x ou função); senão o .glow visível mais perto do herói; senão arrowTo; senão o herói, se a missão manda tocar nele; senão o céu ou o que dá para arrastar.
+   Missão já cumprida não se repete: vale como cumprida se o contador encheu ou foi apagado, se o arrowTo voltou a null, se o brilho sumiu ou se a cena
+   escondeu a caixa (#mission.off). Se nada disso acontecer na cena nova, chame AJUDA.feita(). AJUDA.pausa = true: a cena cuida da própria ajuda
+   (volta sozinha a false na próxima cena). AJUDA.alvo troca o alvo no meio da missão. */
+const AJUDA = (() => {
+  const SETA = 8000, REPETE = 15000; let frase = null, t0 = 0, vezes = 0, dita = -1e9, repetindo = false, vi = {}, ocupado = 0, ultimo = 0, seta = null, guardada = null;
+  const A = { pausa: false, alvo: null, fora: null, nova, feita, tick, suspende, volta, mexeu: ms => { ocupado = Math.max(ocupado, performance.now() + ms); }, get frase() { return frase; }, get vezes() { return vezes; }, get seta() { return seta && seta.isConnected && seta.style.display !== 'none' ? seta : null; } };
+  const conta = () => $('#count').textContent, partes = c => (c.match(/(\d+)\/(\d+)$/) || []).slice(1).map(Number);
+  const parcial = () => { const [n, m] = partes(conta()); return m > 0 && n < m; }, cheia = c => { const [n, m] = partes(c); return m > 0 && n >= m; };
+  function nova(t, alvo = null) { frase = t; vezes = 0; repetindo = false; guardada = null; A.alvo = alvo; vi = { cheia: cheia(conta()) }; t0 = performance.now() + (VOICE.mudo ? 1400 + t.length * 60 : 0); some(); }
+  function feita() { frase = null; guardada = null; some(); }
+  // narrador contando algo no meio da missão ("Daniel orou de manhã..."): se o contador ainda não encheu, a ajuda volta depois
+  function suspende() { const g = parcial() ? frase || guardada : null; feita(); guardada = g; }
+  function volta() { if (guardada && !frase && parcial()) { frase = guardada; t0 = performance.now(); } guardada = null; }
+  function some() { A.fora = null; if (seta) seta.style.display = 'none'; }
+  function cumprida(brilho) {
+    const c = conta(), par = parcial(); if (c) vi.conta = true; if (arrowTo != null) vi.seta = true; if (brilho) vi.brilho = true;
+    if ($('#mission').classList.contains('off') || (cheia(c) && !vi.cheia) || (vi.conta && !c)) return true;
+    return !par && !brilho && arrowTo == null && !!(vi.seta || vi.brilho);
+  }
+  const vis = e => { for (let n = e; n && n !== world; n = n.parentElement) { const s = n.style; if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return false; } return true; };
+  function brilhando() {
+    const L = []; for (const e of world.querySelectorAll('.glow')) { if (!vis(e)) continue; const r = e.getBoundingClientRect(); if (!r.width) continue; const a = toStage(r.left, r.top), b = toStage(r.right, r.bottom); L.push({ x: (a.x + b.x) / 2, y: a.y }); }
+    const px = davi ? davi.x : camX + W / 2; return L.sort((p, q) => Math.abs(p.x - px) - Math.abs(q.x - px));
+  }
+  const cabeca = () => ({ x: davi.x, y: davi.y - davi.h - (davi.lift || 0) });
+  const naTela = p => p.x > camX + 30 && p.x < camX + W - 30;
+  function acha(L) {
+    let x = A.alvo != null ? A.alvo : null; if (typeof x === 'function') x = x(); if (x && x.el) return { x: x.x, y: x.y - x.h }; if (typeof x === 'number') return noX(x);
+    if (L.length) return L.find(naTela) || L[0];
+    x = typeof arrowTo === 'function' ? arrowTo() : arrowTo; if (x != null && !(davi && Math.abs(davi.x - x) < 150 && manda())) return noX(x);
+    if (davi && manda()) return cabeca();
+    if (onSky && /céu/i.test(frase)) return { x: camX + W / 2, y: VT + 190 };
+    if (!/arrast/i.test(frase)) return null; // "Arraste...": o objeto solto mais perto do herói
+    const px = davi ? davi.x : camX + W / 2, o = ITEMS.filter(i => i.drag && i.onDrop && !i.home && vis(i.el)).sort((a, b) => Math.abs(a.x - px) - Math.abs(b.x - px))[0]; return o ? { x: o.x, y: o.y - o.h } : null;
+  }
+  const manda = () => /\btoque (nele|no (Davi|Noé|Jonas|Daniel|Moisés|José))(?![\wÀ-ú])/i.test(frase);
+  function noX(x) { // só o x é conhecido: em cima do que estiver ali; senão, no chão
+    const o = ITEMS.filter(i => !i.home && i.h < 420 && i.y > ground.top - 60 && Math.abs(i.x - x) < 40 && vis(i.el) && i.el.style.pointerEvents !== 'none').sort((a, b) => b.h - a.h)[0];
+    return o ? { x: o.x, y: o.y - o.h } : davi && Math.abs(davi.x - x) < 60 ? cabeca() : { x, y: (ground.top + ground.bottom) / 2 - 20 };
+  }
+  function mostra(p) {
+    if (!p) return some(); if (!naTela(p)) { some(); A.fora = p.x; return; } A.fora = null;
+    if (!seta || !seta.isConnected) seta = div('ajuda', fxl);
+    Object.assign(seta.style, { display: 'block', left: p.x.toFixed(0) + 'px', top: Math.max(VT + 92, p.y - 14).toFixed(0) + 'px' });
+  }
+  function tick(now) {
+    if (frase == null) return;
+    if (A.pausa || document.hidden && !window.__cortes || !$('#next').hidden || !$('#end').hidden || !$('#mapa').hidden || [...fxl.children].some(e => e.style.animationName === 'setaPula')) { t0 = now; return some(); } // setaPula: ajuda própria da barriga do peixe
+    const L = brilhando(); if (cumprida(L.length > 0)) return feita();
+    const f = VOICE.agora, dt = Math.min(200, now - (ultimo || now)); ultimo = now;
+    if (f && f === frase && !repetindo) { t0 = now; return some(); }
+    if (f && f !== frase) t0 = Math.min(now, t0 + dt); // outra pessoa falando (ex.: Golias zombando): o relógio só espera, não recomeça
+    if (f) dita = now; else if (now - dita > 600) repetindo = false;
+    if (now < ocupado || davi && (davi.walk || davi.held || davi.action) || ITEMS.some(i => i.dragging) || Math.abs(camT - camX) > 3) { if (f !== frase) t0 = now; return some(); }
+    if (now - t0 < SETA) return some();
+    mostra(acha(L));
+    if (now - t0 > REPETE && vezes < 2 && !f && !VOICE.mudo && now - dita > REPETE) { vezes++; repetindo = true; dita = now; VOICE.say(frase); }
+  }
+  document.addEventListener('pointerdown', () => { t0 = Math.max(t0, performance.now()); some(); }, true);
+  return A;
+})();
+async function narrate(text, show = true) { AJUDA.suspende(); speaking = text; if (show) $('#mtext').textContent = text; const tk = token; await VOICE.say(text); if (tk === token) AJUDA.volta(); }
+function mission(text, alvo) { AJUDA.nova(text, alvo); $('#mtext').textContent = text; $('#mission').classList.remove('off'); speaking = text; return VOICE.say(text); }
 function count(t) { $('#count').textContent = t || ''; }
 // 🔊 pequeno no topo: com som, só o ícone (o texto atrapalhava o jogo); tocando, fica MUDO e aí o texto aparece
 function mudoUI() { document.body.classList.toggle('mudo', VOICE.mudo); $('#say').textContent = VOICE.mudo ? '🔇' : '🔊'; $('#say').setAttribute('aria-label', VOICE.mudo ? 'Ligar o som' : 'Deixar mudo'); }
@@ -658,6 +842,7 @@ $('#say').addEventListener('click', e => { e.stopPropagation(); VOICE.setMudo(!V
 mudoUI();
 // o Seguir aparece quando a voz termina, e se um personagem estiver falando na hora do toque, a cena só troca depois que ele acabar
 function showNext(fn) {
+  AJUDA.feita(); // missão final: nada de repetir
   const b = $('#next'), tk = token;
   VOICE.espera().then(() => { if (!alive(tk)) return; b.hidden = false; b.onclick = e => { e.stopPropagation(); b.hidden = true; VOICE.espera().then(() => { if (alive(tk)) fn(); }); }; });
 }
@@ -669,10 +854,10 @@ let scene = 0, davi = null, token = 0;
 // cada história do mapa tem suas cenas e seu cartão final
 const STORIES = {
   davi: { titulo: 'Davi e Golias', scenes: [
-    { bg: 'pasto', ww: 2400, name: 'Pasto', run: scenePasto },
-    { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', run: sceneTenda },
-    { bg: 'riacho', ww: 2400, name: 'Riacho', run: sceneRiacho },
-    { bg: 'vale', ww: 2240, name: 'Vale', run: sceneVale },
+    { bg: 'pasto', ww: 2400, name: 'Pasto', sombra: true, run: scenePasto },
+    { bg: 'acampamento', ww: 1900, name: 'Acampamento do rei', sombra: true, run: sceneTenda },
+    { bg: 'riacho', ww: 2400, name: 'Riacho', sombra: true, run: sceneRiacho },
+    { bg: 'vale', ww: 2240, name: 'Vale', sombra: true, run: sceneVale },
   ], fim: { h1: 'Com Deus, a coragem não depende do tamanho.', verso: '"Eu vou contra você em nome do Senhor."', ref: '1 Samuel 17:45', perguntas: ['Qual é um "gigante" (um medo) que você tem?', 'Como Deus pode te ajudar a ter coragem?'] } },
 };
 Object.assign(STORIES, window.EXTRA_STORIES || {}); // outras histórias vêm de arquivos próprios (arca.js), carregados antes
@@ -685,19 +870,20 @@ function startStory(k, i = 0) {
   c.querySelector('ul').innerHTML = F.perguntas.map(p => '<li>' + p + '</li>').join('');
   makeDots(); goScene(i);
 }
-function theEnd() { $('#end').hidden = false; VOICE.say(STORIES[story].fim.h1); }
+function theEnd() { AJUDA.feita(); $('#end').hidden = false; VOICE.say(STORIES[story].fim.h1); }
 function clearScene() {
-  token++; VOICE.stop(); for (const f of CLEANUP.splice(0)) try { f(); } catch { }
+  token++; AJUDA.feita(); AJUDA.pausa = false; SOMBRA.on = false; VOICE.stop(); for (const f of CLEANUP.splice(0)) try { f(); } catch { }
   for (const p of PUPS.slice()) p.remove(); for (const i of ITEMS.slice()) i.remove();
   layer.innerHTML = ''; fxl.innerHTML = ''; TICKERS.length = 1; onSky = null; count(''); $('#next').hidden = true; arrowTo = null; davi = null;
 }
 function goScene(i) {
-  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 60; walkMin = () => 60; $('#mission').classList.remove('off');
+  clearScene(); scene = i; WW = SCENES[i].ww; walkMax = () => WW - 110; walkMin = () => 100; /* 22/12/2026: 60 deixava o corpo cortado na borda */ $('#mission').classList.remove('off');
   world.style.width = WW + 'px'; BGL.near.style.width = WW + 'px';
   BG.build(SCENES[i].bg, WW, W, BGL, BGIMG[SCENES[i].bg]);
-  camFollow(); camX = camT = 0;
+  camFollow(); camX = camT = 0; SOMBRA.on = !!SCENES[i].sombra;
   marcaDots(i);
   SCENES[i].run(token);
+  const px = SCENES[i + 1] && BGIMG[SCENES[i + 1].bg]; if (px) setTimeout(() => { for (const p of px) preImg(p.src); }, 2500); // já busca a pintura da próxima cena: em internet lenta ela abria com o fundo azul liso (22/12/2026)
 }
 // CENAS NUM CARD SÓ (15/12/2026: "os cards ocupam muito espaço e atrapalham a visão da cena"): no canto fica UM card (a cena de agora, com o número);
 // a criança toca e abre a lista de todas as cenas da história, com nome; escolhe uma (ou toca fora) e a lista fecha. Vale para todas as histórias.
@@ -749,7 +935,7 @@ function makeJose(x, y, h = 290) { davi = new Puppet('jose', { x, y, h }); davi.
 function makeDavi(x, y, h = 290) { davi = new Puppet('davi', { x, y, h }); davi.walkSpeed = 230; return davi; }
 const waveR = (k, t) => ({ upperR: -lerp(0, 120, Math.min(1, k * 5)) * (k > .85 ? (1 - k) / .15 : 1), foreR: -30 + Math.sin(t * 14) * 25 * (k < .85 ? 1 : 0), head: 4 });
 const cheerJump = k => ({ jump: Math.abs(Math.sin(k * Math.PI * 4)) * 34 });
-const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = T(text); const m = b.offsetWidth / 2 + 14; b.style.left = clamp(it.x, camT + m, camT + W - m) + 'px'; b.style.top = (it.y - it.h - 8) + 'px'; setTimeout(() => b.remove(), ms); }; // dentro da tela (camT = onde a câmera vai parar)
+const bubbleAt = (it, text, ms = 1300) => { const b = div('bubble', layer); b.textContent = T(text); const m = b.offsetWidth / 2 + 14; const y = Math.max(VT + 60, it.y - it.h - 8); b.style.left = clamp(it.x, camT + m + (y < VT + 135 ? 170 : 0), camT + W - m) + 'px'; b.style.top = y + 'px'; setTimeout(() => b.remove(), ms); }; // dentro da tela (camT = onde a câmera vai parar)
 
 /* ---------- 1. PASTO (mundo de 2400: ovelhas espalhadas, cercado lá no fim) ---------- */
 async function scenePasto(tk) {
@@ -764,7 +950,7 @@ async function scenePasto(tk) {
   TICKERS.push(() => { if (!davi || (camMode !== 'davi' && typeof camMode !== 'number')) return; const near = carrying && davi.x > PEN.x0 - W * .7; /* só segura o cercado na tela levando ovelha; voltando, a câmera acompanha o Davi (antes ele ficava preso na borda) */ camMode = near ? Math.max(davi.x - W * .42, PEN.x1 + 30 - W) : 'davi'; });
   makeDavi(300, 640);
   let inPen = 0, done = false;
-  const spots = [[1995, 628], [2125, 618], [2255, 628]];
+  const spots = [[1965, 628], [2068, 616], [2168, 628]]; // 22/12/2026 (A25): mais juntas, a terceira ficava atrás do botão Seguir no celular
   const sheepAt = [[620, 660], [1150, 690], [1600, 640]];
   const SH = sized('ovelha', 104);
   const sheep = sheepAt.map(([x, y], i) => {
@@ -813,7 +999,7 @@ async function scenePasto(tk) {
     else if (!davi.held && !putting) { const near = sheep.find(sh => !sh.inPen && !sh.dragging && Math.abs(sh.x - davi.x) < davi.h * .32 && Math.abs(sh.y - davi.y) < 70); if (near) { pickUp(near); return; } }
     const R = davi.h * (hasStaff ? .42 : .3);
     for (const [i, sh] of sheep.entries()) {
-      if (sh.inPen || sh.dragging) { carried.delete(sh); if (sh.el.style.translate) { sh.el.style.translate = ""; sh.el.style.rotate = ""; } continue; }
+      if (sh.inPen || sh.dragging || sh === carrying) { /* a do braço não é empurrada (22/12/2026: contava 2 vezes e parava fora do cercado) */ carried.delete(sh); if (sh.el.style.translate) { sh.el.style.translate = ""; sh.el.style.rotate = ""; } continue; }
       let moved = false;
       if (carried.has(sh)) { sh.x = clamp(sh.x + mvx, 50, WW - 50); sh.y = clamp(sh.y + mvy, ground.top + 10, 705); moved = Math.abs(mvx) > .2; }
       const dx = sh.x - davi.x, dy = (sh.y - davi.y) * 2.2, d = Math.hypot(dx, dy);
@@ -888,7 +1074,7 @@ async function scenePasto(tk) {
   await narrate('Davi era um menino pastor. Ele cuidava das ovelhas do pai e cantava para Deus.');
   if (!alive(tk)) return;
   if (done) return; count(inPen + '/3');
-  await mission('As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.');
+  await mission('As ovelhas se espalharam pelo campo! Leve o Davi até uma ovelha, ou arraste a ovelha até ele, e leve as 3 até o cercado.', () => carrying ? null : sheep.filter(s => !s.inPen).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]);
   async function finish() {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
     SFX.play('win'); davi.posePlay(davi.poseParado === 'cajadoParado' ? 'cajadoParado' : 'comemora', 1800, cheerJump); // comemora pulando COM o cajado na mão (o desenho de braços pra cima não tem cajado)
@@ -907,8 +1093,9 @@ async function sceneTenda(tk) {
   const pieces = {
     capacete: solido(new Item(IMG + 'obj_capacete.webp', { x: 1060, y: 690, ...sized('capacete', 130) })),
     couraca: solido(new Item(IMG + 'obj_couraca.webp', { x: 1190, y: 693, ...sized('couraca', 130) })),
-    espada: solido(new Item(IMG + 'obj_espada.webp', { x: 1480, y: 696, ...sized('espada', 210) }), 170), // deitada no chão
+    espada: solido(new Item(IMG + 'obj_espada.webp', { x: 1610, y: 696, ...sized('espada', 210) }), 170), // deitada no chão (22/12/2026, A26: em 1480 a lâmina cobria a roupa do Saul)
   };
+  pieces.espada.sombra = false; // deitada: a mancha sairia só no cabo
   pieces.espada.el.style.transform = 'rotate(-62deg)'; pieces.espada.el.style.transformOrigin = '50% 100%';
   const R = RIGS.davi, hd = R.parts.head, to = R.parts.torso, fr = R.parts.foreR;
   const wear = {
@@ -927,7 +1114,7 @@ async function sceneTenda(tk) {
   }
   TICKERS.push(() => { if (!davi || !alive(tk)) return; const desenho = !!davi.posing && davi.posing === davi.poseParado && /couraca/.test(davi.posing); pieces.couraca.el.style.visibility = pieces.couraca.home ? (desenho ? 'hidden' : 'visible') : ''; });
   for (const [n, it] of Object.entries(pieces)) {
-    it.drag = false;
+    it.drag = false; it.duro = true;
     it.onPick = () => { it.el.style.transform = ''; };
     it.onDrop = (x, p) => {
       if (phase === 'wear' && overPup(davi, p)) {
@@ -938,7 +1125,7 @@ async function sceneTenda(tk) {
     it.onTap = async () => {
       if (phase !== 'remove' || !it.home) return;
       
-      it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') { davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; davi.capacete = false; if (davi.posing) davi.setPose(davi.posing, true); } it.el.classList.remove('glow'); SFX.play('clank'); if (n === 'couraca') { davi.mods.upperL = null; davi.mods.upperR = null; } worn.delete(n); armaPose(); it.x = clamp(davi.x + { capacete: -150, couraca: 190, espada: -250 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = 'rotate(62deg)'; } it.drag = false; count(`${3 - worn.size}/3`);
+      it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') { davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; davi.capacete = false; if (davi.posing) davi.setPose(davi.posing, true); } it.el.classList.remove('glow'); SFX.play('clank'); if (n === 'couraca') { davi.mods.upperL = null; davi.mods.upperR = null; } worn.delete(n); armaPose(); const lado = davi.x < 480 ? 1 : -1; /* A26 (22/12/2026): a espada caía em cima do capacete; agora deita para fora, com a ponta longe dele */ it.x = clamp(davi.x + { capacete: -135, couraca: 190, espada: lado < 0 ? -225 : 300 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = `rotate(${62 * lado}deg)`; } it.drag = false; count(`${3 - worn.size}/3`);
       if (worn.size === 0) free();
     };
   }
@@ -965,8 +1152,10 @@ async function sceneTenda(tk) {
   const walkP = davi.walkTo(910, 672);
   await narrate('O gigante Golias desafiava o exército de Israel, e todos tinham medo. Mas o Davi foi até a tenda do rei Saul e disse: eu vou lutar com ele!');
   await walkP; if (!alive(tk)) return; arrowTo = null;
+  // A26 (22/12/2026): a espada ficou mais à direita; a câmera enquadra o Davi, o Saul e as três peças em qualquer tela (de W 760 para cima)
+  TICKERS.push(() => { if (!davi || !alive(tk)) return; camMode = phase === 'wear' && davi.x > 760 && davi.x < 1500 ? clamp(Math.min(davi.x - 110, 1230 - W / 2), 0, WW - W) : 'davi'; });
   phase = 'wear'; Object.values(pieces).forEach(p => p.drag = true); count(worn.size + '/3');
-  await mission('O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.');
+  await mission('O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.', () => Object.values(pieces).find(p => !p.home));
 }
 
 /* ---------- 3. RIACHO (pedrinhas espalhadas pela margem) ---------- */
@@ -981,7 +1170,7 @@ async function sceneRiacho(tk) {
   const spots = [[560, 660, 1], [820, 690, 2], [1080, 650, 3], [1330, 680, 4], [1560, 655, 5], [1820, 690, 2], [2080, 660, 4]];
   const stones = spots.map(([x, y, k]) => {
     const st = new Item(IMG + `obj_pedra${k}.webp`, { x, y, w: 38, h: Math.round(38 * SIZES['pedra' + k][1] / SIZES['pedra' + k][0]) }); // pedrinha de funda (50 era grande demais perto do Davi)
-    st.el.classList.add('glow');
+    st.el.classList.add('glow'); st.duro = true;
     st.onDrop = async (it, p) => {
       if (done) return;
       if (overPup(davi, p, 40)) collect(it); else { it.y = clamp(it.y, 620, 710); it.place(); }
@@ -1007,7 +1196,7 @@ async function sceneRiacho(tk) {
   arrowTo = () => { const s = stones.filter(s => !s.got).sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))[0]; return s ? s.x : null; };
   davi.onTap = () => { SFX.play('pop'); davi.say('Preciso de pedrinhas lisas!'); davi.tchau(1400); };
   async function finish() {
-    await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.posePlay('comemora', 1600, cheerJump);
+    await wait(400); if (!alive(tk)) return; SFX.play('win'); davi.posePlay(davi.poseParado || 'comemora', 1600, cheerJump); /* A21 (22/12/2026): comemora COM a bolsa (o desenho de braços pra cima não tem bolsa) */
     await mission('Cinco pedrinhas na bolsa! Agora o Davi está pronto.');
     if (alive(tk)) showNext(() => goScene(3));
   }
@@ -1085,8 +1274,9 @@ async function sceneVale(tk) {
     const sr = gol.sprite.getBoundingClientRect(), hd = toStage(sr.left + sr.width * .17, sr.top + 20); const st = div('stars', fxl); st.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>'; st.style.left = hd.x + 'px'; st.style.top = (hd.y - 60) + 'px';
     gol.eyesShut = true; gol.nextBlink = Infinity;
     await wait(700); if (!alive(tk)) return;
-    SFX.play('cheer'); isr.forEach(s => s.el.classList.add('cheer')); fil.el.style.transition = 'left 1.6s ease-in'; fil.x = WW + 200; fil.place();
-    davi.walkSpeed = 230; davi.posePlay('comemora', 2400, cheerJump); davi.say('Obrigado, Deus!', 2400);
+    SFX.play('cheer'); isr.forEach(s => s.el.classList.add('cheer')); fil.el.style.transform = ''; /* A20 (22/12/2026): foge olhando para onde vai (sem o espelho) e com passos */
+    if (FOLHAS_ANDAR.soldado) caminha(fil, WW + 200, fil.y, { tk, nome: 'soldado', v: 300, livre: true, fica: true }); else { fil.el.style.transition = 'left 1.6s ease-in'; fil.x = WW + 200; fil.place(); }
+    davi.walkSpeed = 230; davi.posePlay(davi.poseParado || 'comemora', 2400, cheerJump); /* A21 (22/12/2026): com a funda e a bolsa */ davi.say('Obrigado, Deus!', 2400);
     await narrate('A pedra acertou bem na testa do gigante, e ele caiu no chão! Deus deu a vitória ao pequeno Davi.');
     if (!alive(tk)) return; await wait(600); if (!alive(tk)) return;
     theEnd();
@@ -1111,7 +1301,7 @@ async function sceneVale(tk) {
   await Promise.all([
     loadRig('davi'), loadRig('golias'), loadRig('noe'), loadRig('jonas').catch(() => { }), loadRig('daniel').catch(() => { }), loadRig('moises').catch(() => { }), loadRig('jose').catch(() => { }),
     fetch(IMG + 'cenarios.json?v=' + Date.now()).then(r => r.ok ? r.json() : {}).then(j => { for (const k in j) BGIMG[k] = j[k].map(i => ({ ...i, src: IMG + i.src })); }).catch(() => { }),
-    fetch(IMG + 'poses.json?v=37').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) { const P = p[w][k]; if (!P || !P.src) continue; preImg(poseUrl(P)); if (POSE_CAPACETE.has(k)) preImg(poseUrl(P, P.src.replace('.webp', '_capacete.webp'))); if (P.frente) preImg(poseUrl(P, P.frente)); } }),
+    fetch(IMG + 'poses.json?v=38').then(r => r.json()).then(p => { POSES = p; for (const w in p) for (const k in p[w]) { const P = p[w][k]; if (!P || !P.src) continue; preImg(poseUrl(P)); if (POSE_CAPACETE.has(k)) preImg(poseUrl(P, P.src.replace('.webp', '_capacete.webp'))); if (P.frente) preImg(poseUrl(P, P.frente)); } }),
     // mede as imagens dos objetos (proporção certa)
     ...['cercado', 'ovelha', 'harpa', 'cajado', 'passaro', 'saul', 'soldadoisrael', 'soldado', 'capacete', 'couraca', 'espada', 'bolsa', 'funda', 'pedra1', 'pedra2', 'pedra3', 'pedra4', 'pedra5', ...(window.ARCA_OBJS || [])].map(n => new Promise(res => { const im = new Image(); im.onload = () => { SIZES[n] = [im.naturalWidth, im.naturalHeight]; res(); }; im.onerror = () => { SIZES[n] = [1, 1]; res(); }; im.src = IMG + 'obj_' + n + '.webp'; })),
   ]);
@@ -1122,7 +1312,7 @@ async function sceneVale(tk) {
     { nome: 'Davi e Golias', x: .5, y: .46, ok: 'davi', w: 24 },
     { nome: 'A Arca de Noé', x: .28, y: .23, ok: 'noe', w: 20 },
     { nome: 'O Nascimento de Jesus', x: .76, y: .27, ok: 'jesus', w: 20 },
-    { nome: 'Jonas e a Baleia', x: .18, y: .77, ok: 'jonas', w: 20 },
+    { nome: 'Jonas e o Grande Peixe', x: .18, y: .77, ok: 'jonas', w: 20 },
     { nome: 'Daniel e os Leões', x: .52, y: .76, ok: 'daniel', w: 20 },
     { nome: 'Moisés e o Mar Vermelho', x: .79, y: .68, ok: 'moises', w: 20 } ] };
   const mapa = $('#mapa'), mapimg = $('#mapimg');

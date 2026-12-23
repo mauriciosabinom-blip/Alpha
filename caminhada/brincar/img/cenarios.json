@@ -8,7 +8,7 @@
  ],
  "acampamento": [
   {
-   "src": "bg_acampamento.webp?v=885358",
+   "src": "bg_acampamento.webp?v=990171",
    "w": 1900,
    "h": 716
   }
@@ -50,8 +50,8 @@
  ],
  "porto": [
   {
-   "src": "bg_porto.webp?v=673241",
-   "w": 2400,
+   "src": "bg_porto.webp?v=557899",
+   "w": 3800,
    "h": 716
   }
  ],
@@ -185,6 +185,41 @@
   {
    "src": "bg_nazare.webp?v=553373",
    "w": 1900,
+   "h": 716
+  }
+ ],
+ "porao": [
+  {
+   "src": "bg_porao.webp?v=107837",
+   "w": 1500,
+   "h": 716
+  }
+ ],
+ "tempestade": [
+  {
+   "src": "bg_tempestade.webp?v=168802",
+   "w": 2300,
+   "h": 716
+  }
+ ],
+ "barriga": [
+  {
+   "src": "bg_barriga.webp?v=220762",
+   "w": 1500,
+   "h": 716
+  }
+ ],
+ "fundomar": [
+  {
+   "src": "bg_fundomar.webp?v=543839",
+   "w": 2540,
+   "h": 716
+  }
+ ],
+ "diluvio": [
+  {
+   "src": "bg_diluvio.webp?v=747155",
+   "w": 1500,
    "h": 716
   }
  ]

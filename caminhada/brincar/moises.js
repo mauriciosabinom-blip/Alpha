@@ -136,7 +136,31 @@ function marQueAbre(espelho = false, aberto = 0) {
       if (k >= 1) break; await new Promise(requestAnimationFrame);
     }
   }
-  set(aberto); return { set, anima, mar };
+  set(aberto); return { set, anima, mar, frenteX: () => (espelho ? W - frente : frente) }; // frenteX: onde está a frente da água agora (22/12/2026)
+}
+// CARRO DO FARAÓ ANDANDO (22/12/2026): vinha com flyTo, cavalo e rodas congelados. Agora o cavalo GALOPA (8 quadros do Gemini, brincar_imgtool/carro8.js),
+// a roda da frente gira, levanta poeira atrás e freia no fim. A folha é uma camada dentro do carro: o carro não muda de lugar nem de tamanho.
+const GALOPE = { src: 'obj_carro_andar.webp?v=1', n: 8, fw: 296, fh: 268, chao: 258, im: null }; // chao: onde a roda toca o chão na folha
+async function carroAnda(c, x, y, ms, tk) {
+  if (!GALOPE.im) { GALOPE.im = new Image(); GALOPE.im.src = IMG + GALOPE.src; }
+  await Promise.race([GALOPE.im.decode().catch(() => { }), wait(4000)]); if (!alive(tk) || !c.el.isConnected) return;
+  const G = GALOPE, eg = c.h / G.chao, cav = div('', c.el), fundo = c.el.style.backgroundImage;
+  Object.assign(cav.style, { position: 'absolute', left: 0, top: 0, width: G.fw * eg + 'px', height: G.fh * eg + 'px', pointerEvents: 'none', background: `url(${IMG}${G.src}) 0 0 / ${G.n * 100}% 100%` }); c.el.style.backgroundImage = 'none';
+  const x0 = c.x, y0 = c.y, esc = c.h / 262, lado = c.h * .266, t0 = performance.now(); let po = 0, som = 0;
+  const roda = div('', c.el); Object.assign(roda.style, { position: 'absolute', left: '10.5%', top: '83.3%', width: lado + 'px', height: lado + 'px', margin: `${-lado / 2}px 0 0 ${-lado / 2}px`, borderRadius: '50%', opacity: 0, transition: 'opacity .25s', pointerEvents: 'none',
+    background: 'radial-gradient(circle, #c98f63 0 9%, #5b3a1c 10% 12%, transparent 13%), repeating-conic-gradient(#5b3a1c 0 2deg, #dcb78a 3deg 9deg, #5b3a1c 10deg 12deg, rgba(196,164,122,.92) 14deg 43deg, #5b3a1c 45deg)' });
+  c.el.style.transformOrigin = '45% 100%'; requestAnimationFrame(() => { roda.style.opacity = 1; });
+  while (alive(tk) && c.el.isConnected) {
+    const t = performance.now() - t0, k = Math.min(1, t / ms), e = k < .7 ? k * 1.1765 : 1 - Math.pow(1 - k, 2) * 1.961; // corre e freia
+    c.x = lerp(x0, x, e); c.y = lerp(y0, y, e); c.place();
+    const d = Math.abs(c.x - x0), ph = d / (34 * esc), forca = Math.min(1, (1 - k) * 4);
+    cav.style.backgroundPosition = `${(Math.floor(d / (23 * esc)) % G.n) / (G.n - 1) * 100}% 0`;
+    c.el.style.translate = `0 ${(-Math.abs(Math.sin(ph)) * 3 * esc * forca).toFixed(1)}px`; c.el.style.rotate = (Math.sin(ph) * .8 * forca).toFixed(2) + 'deg';
+    roda.style.transform = `scaleX(.62) rotate(${(d / (lado / 2) * 57.3).toFixed(0)}deg)`;
+    if (t > po && k < .9) { po = t + 170; dust(c.x - c.w * .3, c.y + 12, 2); } if (t > som && k < .7) { som = t + 1000; SFX.play('cavalos'); }
+    if (k >= 1) break; await new Promise(requestAnimationFrame);
+  }
+  c.el.style.backgroundImage = fundo; cav.remove(); c.el.style.translate = ''; c.el.style.rotate = ''; roda.style.opacity = 0; setTimeout(() => roda.remove(), 300);
 }
 const POVO_M = POVO_TAM; // tamanhos únicos no brincar.js
 const povoDiz = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Para onde vamos?', 'Deus está com a gente!', 'Estamos livres!'])); };
@@ -171,12 +195,12 @@ async function sceneEgito(tk) {
 
 /* ---------- 2. A NUVEM E O FOGO (Deus guia o povo no deserto) ---------- */
 async function sceneDeserto(tk) {
-  sfxMoises(); ground = { top: 600, bottom: 695 };
-  makeMoises(520, 655); cajadoMoises(); walkMax = () => WW - 220; davi.onTap = moisesDiz;
+  sfxMoises(); ground = { top: 600, bottom: 695 }; const PARADAS = [1150, 1850, 2550]; let col = null;
+  makeMoises(520, 655); cajadoMoises(); walkMax = () => (col ? col.x : PARADAS[0]) - 185; davi.onTap = moisesDiz; // 22/12/2026: nunca passa da coluna (ficava escondido atrás do fogo); Deus vai na frente
   const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 380 - i * 90, 640 + (i % 2) * 30); p.onTap = povoDiz; return p; });
   const F = filaPovo(tk, povo); povo.forEach(p => F.fila.push(p));
-  const PARADAS = [1150, 1850, 2550]; let passo = 0, fase = 'intro', andando = false;
-  const col = gente('colunanuvem', 380, PARADAS[0], 560, { z: -300 }); col.el.classList.add('glow');
+  let passo = 0, fase = 'intro', andando = false;
+  col = gente('colunanuvem', 380, PARADAS[0], 560, { z: -300 }); col.el.classList.add('glow');
   TICKERS.push(now => { col.el.style.translate = `0 ${(Math.sin(now / 600) * 10).toFixed(1)}px`; });
   col.onTap = it => { SFX.play('anjo'); sparkle(it.x, it.y - 200, 5); };
   const noite = tinta('#1d2a66');
@@ -239,7 +263,7 @@ async function scenePraia(tk) {
   // e o carro com o faraó na mesma escala deles (cabeça do faraó ~ cabeça do povo)
   const LONGE = .62;
   makeMoises(655, 668, Math.round(290 * LONGE)); davi.walkSpeed = 150; cajadoMoises(); walkMax = () => BEIRA - 90; davi.onTap = moisesDiz;
-  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, Math.round(h * LONGE), 370 + i * 66, 628 + (i % 2) * 30); p.onTap = povoDiz; return p; });
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, Math.round(h * LONGE), 398 + i * 62, 628 + (i % 2) * 30); p.onTap = povoDiz; return p; });
   let fase = 'intro', ergueu = 0, ocupado = false;
   davi.onTap = async () => {
     if (fase !== 'erguer' || ocupado) return moisesDiz();
@@ -262,13 +286,14 @@ async function scenePraia(tk) {
   await wait(400); if (!alive(tk)) return;
   await narrate('O povo chegou na beira do Mar Vermelho. Mas o faraó mudou de ideia e mandou os carros do exército atrás deles!');
   if (!alive(tk)) return;
-  const carro = gente('carro', 262, -260, 640, { z: -200 }); SFX.play('cavalos');
-  await carro.flyTo(120, 640, 1600, 0); if (!alive(tk)) return; dust(200, 640, 5);
+  const carro = gente('carro', 262, -260, 640, { z: -200 });
+  await carroAnda(carro, 102, 640, 2300, tk); if (!alive(tk)) return; dust(180, 640, 5);
   for (const p of povo) hop(p); fala(povo[0], 'Socorro! O exército vem aí!');
   await wait(1400); if (!alive(tk)) return;
   davi.say('Não tenham medo! Deus vai lutar por nós!', 2200);
-  const col = gente('colunanuvem', 360, 250, 120, { z: -150 }); col.el.style.opacity = '.92';
-  await col.flyTo(245, 600, 1400, -60); if (!alive(tk)) return; sparkle(245, 360, 6);
+  // 22/12/2026: a nuvem tapava a cabeça do cavalo e encostava no povo; agora cabe no vão entre os dois
+  const col = gente('colunanuvem', 290, 290, 120, { z: -150 }); col.el.style.opacity = '.92';
+  await col.flyTo(287, 610, 1400, -60); if (!alive(tk)) return; sparkle(287, 400, 6);
   await narrate('A coluna de nuvem foi para trás do povo e ficou entre eles e o exército, para proteger o povo de Deus.');
   if (!alive(tk)) return; fase = 'erguer'; count('0/3'); arrowTo = () => davi.x < BEIRA - 260 ? BEIRA - 140 : null;
   await mission('Deus disse: Moisés, levante o seu cajado sobre o mar! Leve o Moisés até a beira e toque nele 3 vezes.');
@@ -308,22 +333,33 @@ async function sceneTravessia(tk) {
 async function sceneOutroLado(tk) {
   sfxMoises(); ground = { top: 600, bottom: 695 }; const BEIRA = 900;
   const mar = marQueAbre(true, 1);
-  makeMoises(BEIRA + 170, 655); cajadoMoises(); walkMax = () => WW - 200; davi.onTap = moisesDiz; davi.flip = -1;
-  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 1260 + i * 125, 630 + (i % 2) * 40); p.onTap = povoDiz; return p; });
+  // 22/12/2026: vaga entre o Moisés (1010) e o povo (a partir de 1400) para a Miriã dançar sem ficar espremida; o Moisés fica na beira, sem entrar no mar nem nessa vaga
+  ground.topAt = x => clamp(600 + (1290 - x) * .2, 600, 670); // areia molhada: o chão começa mais embaixo perto da água
+  makeMoises(BEIRA + 110, 668); cajadoMoises(); walkMin = () => BEIRA + 70; walkMax = () => BEIRA + 140; davi.onTap = moisesDiz; davi.flip = -1; camLook(880);
+  const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, 1395 + i * 98, 630 + (i % 2) * 40); p.onTap = povoDiz; return p; });
   let fase = 'intro', dancou = 0;
   davi.onTap = async () => {
     if (fase !== 'fechar') return moisesDiz();
     fase = 'fechando'; davi.walk = null; davi.flip = -1; arrowTo = null; SFX.play('onda');
-    await cajadoPose([0, 1, 2], 160, tk); if (!alive(tk)) return; await mar.anima(1, 0, 2000, tk); if (!alive(tk)) return; cajadoSolta();
+    await cajadoPose([0, 1, 2], 160, tk); if (!alive(tk)) return; if (carro) engole(); await mar.anima(1, 0, 2000, tk); if (!alive(tk)) return; cajadoSolta();
     SFX.play('onda'); shake();
     await narrate('O mar voltou para o seu lugar, e o exército do faraó nunca mais pôde correr atrás do povo de Deus. Deus salvou o seu povo!');
     if (!alive(tk)) return; festa();
   };
+  // O EXÉRCITO NO CAMINHO DO MAR (22/12/2026, Êxodo 14:23-28): a narração falava dos soldados e não aparecia ninguém, então o mar fechava sobre nada.
+  // Um carro pequeno, ao longe, entra pelo caminho seco; quando a água chega nele some na espuma, sem mostrar ninguém ferido.
+  let carro = null;
+  async function perseguem() { await wait(2300); if (!alive(tk)) return; const x0 = Math.max(0, 880 - W / 2) - 90; carro = gente('carro', 150, x0, 556, { z: -300 }); await carroAnda(carro, 740, 560, Math.max(1800, (740 - x0) * 5), tk); }
+  async function engole() {
+    while (alive(tk) && mar.frenteX() < carro.x - 200) await new Promise(requestAnimationFrame); if (!alive(tk)) return;
+    carro.el.style.transition = 'opacity .45s'; carro.el.style.opacity = 0; for (let i = 0; i < 3; i++) { splashAt(carro.x - 60 + i * 60, 500 - (i % 2) * 40); await wait(130); if (!alive(tk)) return; } await wait(400); if (alive(tk)) carro.remove();
+  }
   async function festa() {
     // Miriã chega ANDANDO (folha de passos) e depois dança com o tamborim sem parar
-    const mi = comPasso('miria', 305, WW + 120, 640);
-    { const x0 = mi.x, t0 = performance.now(); let last = x0; while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 2200); mi.x = lerp(x0, 1160, k); andaPovo(mi, mi.x - last, performance.now(), k < 1); last = mi.x; mi.place(); if (k >= 1) break; await wait(16); } }
-    if (!alive(tk)) return; andaPovo(mi, 0, 0, false); await wait(300); if (!alive(tk)) return;
+    // 22/12/2026: entra pela FRENTE do povo (y 700) e para na vaga; antes cruzava as pessoas e ficava espremida. Usa a caminhada única do jogo
+    camLook(1330); Object.assign(FOLHAS_ANDAR, { miria: FOLHAS_POVO.miria });
+    const mi = comPasso('miria', 305, WW + 120, 700);
+    await caminha(mi, 1212, 694, { tk, v: 250 }); if (!alive(tk)) return; await wait(250); if (!alive(tk)) return;
     mi.onTap = it => { SFX.play('tamborim'); danca(it, tk, 1); };
     (async () => { while (alive(tk) && mi.el.isConnected) { await danca(mi, tk, 1); await wait(250); } })();
     SFX.play('tamborim'); hop(mi); fala(mi, 'Cantem ao Senhor, porque ele é maravilhoso!');
@@ -347,7 +383,9 @@ async function sceneOutroLado(tk) {
     if (alive(tk)) showNext(() => theEnd());
   }
   await wait(400); if (!alive(tk)) return;
+  const vindo = perseguem();
   await narrate('Quando o último do povo chegou do outro lado, os soldados do faraó entraram no caminho do mar, atrás deles.');
+  if (!alive(tk)) return; await vindo;
   if (!alive(tk)) return; fase = 'fechar'; arrowTo = () => fase === 'fechar' ? davi.x : null;
   await mission('Deus disse: Moisés, estenda o cajado de novo sobre o mar! Toque no Moisés.');
 }

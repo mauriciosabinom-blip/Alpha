@@ -6,7 +6,7 @@
    O "jogador" continua na variável davi (aqui é o Noé, feito por makeNoe).
    ========================================================= */
 'use strict';
-window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho', 'esposanoe', 'filho1', 'filho2', 'filho3', 'nora1', 'nora2', 'nora3'];
+window.ARCA_OBJS = ['arca', 'tabua', 'viga', 'martelo', 'escada', 'pomba', 'pomba_ramo', 'nuvem', 'leao', 'leoa', 'elefante', 'elefanta', 'girafa', 'girafa2', 'zebra', 'coelho', 'esposanoe', 'filho1', 'filho2', 'filho3', 'nora1', 'nora2', 'nora3', 'noejanela', 'pombapousada', 'pombapousadaramo'];
 
 // porta da arca (fração da imagem obj_arca): x0, x1, y0, y1; folha da porta aberta: x0, x1
 const ARK = { door: [.43, .567, .442, .86], leaf: [.569, .64] };
@@ -117,6 +117,55 @@ async function andaBicho(it, x, y, ms, tk) {
   while (true) { const now = performance.now(), k = Math.min(1, (now - t0) / ms); it.x = lerp(x0, x, k); it.y = lerp(y0, y, k); trot(it, now, k < 1); it.place(); if (k >= 1 || (tk != null && !alive(tk))) break; await new Promise(requestAnimationFrame); }
 }
 const noeCheer = (ms = 1800) => davi.festa(ms);
+// imagem opcional: só vale se foi medida de verdade (imagem que falta fica 1x1 no SIZES)
+const temObj = n => typeof SIZES !== 'undefined' && !!SIZES[n] && SIZES[n][0] > 1;
+// folhas de passos carregadas antes da hora (22/12/2026: na 1ª vez que a pessoa andava a folha ainda estava chegando e ela sumia num piscar)
+const preparaPassos = nomes => { if (typeof preparaFolha === 'function') for (const n of new Set(nomes)) preparaFolha(n); };
+/* PASSAR PELA PORTA (22/12/2026, equipe A10: 'o elefante não cabe na porta', ele encolhia e sumia na frente do casco): na rampa o bicho vai
+   ficando menor (vai para longe), até caber no vão, e o que passa do batente some por trás dele, no escuro. Vale para entrar e para sair,
+   sempre andando para a direita. O tamanho dos bichos fora da rampa não muda (já acertado com o usuário).
+   lado: de que lado da porta fica a rampa (-1 esquerda = entrar, 1 direita = sair). f = tamanho da arca em relação à da obra. */
+function vaoPorta(a) { const e = a.x - a.w / 2, t = a.y - a.h, D = ARK.door; return { x0: e + a.w * D[0], x1: e + a.w * D[1], y0: t + a.h * D[2], y1: t + a.h * D[3], f: a.w / 1600 }; }
+function planoPorta(a, w, h, lado) {
+  const V = vaoPorta(a), s = Math.min(1, (V.y1 - V.y0) * .93 / h), mw = w * s / 2;
+  const fimEsc = lado < 0 ? Math.min(V.x0 + 60 * V.f - mw, V.x0 - 20 * V.f) : Math.max(V.x1 - 60 * V.f + mw, V.x1 + 20 * V.f); // aqui já cabe no vão
+  const pe = fimEsc + lado * (s < 1 ? 60 + 380 * (1 - s) : 130) * V.f; // aqui ainda está do tamanho normal
+  const dentro = lado < 0 ? V.x1 + mw + 4 : V.x0 - mw - 4, rx = (V.x0 + V.x1) / 2 + lado * 250 * V.f; // rx = pé da rampa
+  const em = x => {
+    const esc = lerp(1, s, clamp((x - pe) / (fimEsc - pe), 0, 1)), sobe = clamp((x - rx) / (-lado * 200 * V.f), 0, 1);
+    const luz = lado < 0 ? clamp((x + mw - V.x0) / (V.x1 - V.x0), 0, 1) : clamp((V.x1 - x + mw) / (V.x1 - V.x0), 0, 1);
+    return { esc, y: lerp(a.y - 2, V.y1 + 2, sobe), corte: lado < 0 ? Math.max(0, (x + w * esc / 2 - V.x1) / esc) : Math.max(0, (V.x0 - x + w * esc / 2) / esc), brilho: 1 - .6 * luz };
+  };
+  return { V, pe, dentro, em };
+}
+async function andaPorta(it, a, lado, v, tk) { // entra (lado -1: do pé da rampa para dentro) ou sai (lado 1: de dentro para o pé da rampa)
+  const F = !it.B && it.kind && FOLHAS_ANDAR[it.kind], w0 = it.w, bg0 = it.el.style.backgroundImage, tr0 = it.el.style.transform; if (F) usaFolha(it, it.kind);
+  const P = planoPorta(a, it.w, it.h, lado), xa = lado < 0 ? P.pe : P.dentro, xb = lado < 0 ? P.dentro : P.pe, S = it.el.style;
+  if (it.B) olha(it, 1); S.transformOrigin = '50% 100%'; S.transition = 'none';
+  const t0 = performance.now(), ms = (xb - xa) / v * 1000; let px = it.x = xa;
+  while (true) {
+    const now = performance.now(), k = Math.min(1, (now - t0) / ms), q = P.em(it.x = lerp(xa, xb, k)); it.y = q.y;
+    S.scale = q.esc.toFixed(3); S.filter = `brightness(${q.brilho.toFixed(2)})`; S.clipPath = q.corte ? `inset(-20px ${lado < 0 ? q.corte.toFixed(1) : -20}px -20px ${lado > 0 ? q.corte.toFixed(1) : -20}px)` : '';
+    if (it.B) trot(it, now, k < 1); else andaVisual(it, it.x - px, now, k < 1); px = it.x; it.place(); S.visibility = '';
+    if (k >= 1 || !alive(tk)) break; await new Promise(requestAnimationFrame);
+  }
+  if (lado < 0) { S.display = 'none'; return; }
+  S.scale = S.filter = S.clipPath = S.transition = S.transformOrigin = '';
+  if (F) { it.folha = null; Object.assign(S, { backgroundImage: bg0, backgroundSize: '', backgroundPosition: '', transform: tr0 }); it.w = w0; it.place(); }
+}
+// o Noé passa pela mesma porta (ele é Puppet: muda a altura e o recorte enquanto anda)
+async function noePorta(a, lado, tk) {
+  const h0 = davi.h, w = h0 * .42, P = planoPorta(a, w, h0, lado), S = davi.el.style, tick = () => {
+    if (!davi) return; const q = P.em(davi.x), R = davi.rig, bat = R.root[0] + ((lado < 0 ? P.V.x1 : P.V.x0) - davi.x) / davi.s;
+    davi.h = h0 * q.esc; S.filter = `brightness(${q.brilho.toFixed(2)})`; S.clipPath = lado < 0 ? `inset(-300px ${(R.w - bat).toFixed(1)}px -300px -300px)` : `inset(-300px -300px -300px ${bat.toFixed(1)}px)`; davi.place();
+  };
+  const topAt = ground.topAt; ground.topAt = null; davi.preso = true; TICKERS.push(tick);
+  const rx = doorPt(a).x + lado * 250 * P.V.f, sobe = doorPt(a);
+  if (lado < 0) { await davi.walkTo(Math.min(P.pe, rx), a.y - 2); if (alive(tk)) await davi.walkTo(sobe.x - 50 * P.V.f, sobe.y + 2); if (alive(tk)) await davi.walkTo(P.dentro + 10, sobe.y + 2); }
+  else { davi.x = P.dentro; davi.y = sobe.y + 2; tick(); S.opacity = '1'; await davi.walkTo(sobe.x + 50 * P.V.f, sobe.y + 2); if (alive(tk)) await davi.walkTo(Math.max(P.pe, rx), a.y + 4); }
+  if (!alive(tk)) return; TICKERS.splice(TICKERS.indexOf(tick), 1); ground.topAt = topAt; davi.preso = lado < 0; // lá dentro não anda mais
+  if (lado < 0) S.opacity = '0'; else { davi.h = h0; S.filter = S.clipPath = ''; davi.place(); }
+}
 
 /* ---------- 1. CONSTRUINDO A ARCA em 2 fases: ESTRUTURA (vigas grossas) e depois ACABAMENTO (tábuas por fora) ---------- */
 async function sceneObra(tk) {
@@ -169,16 +218,17 @@ async function sceneObra(tk) {
     const SEQ = [[0, 70], [1, 90]];
     for (let i = 0; i < n; i++) SEQ.push([2, 130], [3, 65], [4, 170, 1], ...(i < n - 1 ? [[3, 90]] : []));
     SEQ.push([5, 110], [0, 80]);
-    for (const [f, ms, toc] of SEQ) { if (davi.walk || davi.held || davi.posing !== 'martelar') break; davi.poseFrame(f); if (toc) SFX.play('knock'); await wait(ms); }
+    for (const [f, ms, toc] of SEQ) { if (!alive(tk) || !davi || davi.walk || davi.held || davi.posing !== 'martelar') break; davi.poseFrame(f); if (toc) SFX.play('knock'); await wait(ms); }
+    martelando = false; if (!alive(tk) || !davi) return; // saiu da cena no meio da batida (22/12/2026)
     if (davi.posing === 'martelar') davi.setPose(davi.walk || davi.held ? null : davi.poseParado || null, true); // volta direto à pose parada (sem piscar o boneco)
-    davi.semPoseParado = false; martelando = false;
+    davi.semPoseParado = false;
   }
   // as 2 fases: cada uma com seu tipo de madeira, sua folha de caminhada e o que ela revela
   const FASES = [
-    { nome: 'Estrutura', img: 'viga', h: 74, walk: 'andarViga', reveal: est, spots: [[560, 690], [760, 640], [940, 700], [1100, 632], [1240, 690]],
+    { nome: 'Estrutura', img: 'viga', h: 40, walk: 'andarViga', reveal: est, spots: [[640, 696], [770, 634], [900, 696], [1030, 634], [1160, 696]], // 22/12/2026 (equipe A11): 74 de altura dava 420 px de viga (2x o Noé), empilhada e tampando os pés dele; agora 230 px, sem uma em cima da outra
       pega: ['Upa! Que pesada!', 'Essa viga é forte!', 'Vou levar para a arca!'],
       falas: ['Uma viga!', 'Que viga pesada!', 'A estrutura está subindo!', 'Mais uma viga!', 'A última viga!'] },
-    { nome: 'Acabamento', img: 'tabua', h: 58, walk: 'andarTabua', reveal: ark, spots: [[520, 690], [650, 630], [780, 682], [900, 612], [1010, 664], [1130, 700], [1235, 628], [960, 705]],
+    { nome: 'Acabamento', img: 'tabua', h: 44, walk: 'andarTabua', reveal: ark, spots: [[600, 696], [690, 636], [785, 696], [875, 636], [970, 696], [1060, 636], [1155, 696], [1245, 636]], // 22/12/2026: espalhadas em 2 fileiras, sem empilhar
       pega: ['Vou levar para a arca!', 'Upa!', 'Essa é boa!'],
       falas: ['Uma tábua!', 'Mais uma!', 'Toc, toc, toc!', 'Que arca grande!', 'Vai ficando forte!', 'Toc, toc!', 'Só mais uma!', 'A última!'] },
   ];
@@ -205,13 +255,15 @@ async function sceneObra(tk) {
   // chegou ao pé da escada com a madeira: sobe até o degrau da vez (um a mais a cada peça), prega virado para a arca e desce
   async function deliver() {
     const it = carrying; if (!it || putting) return; putting = true; davi.walk = null; davi.preso = true;
-    const F = fase, N = F.spots.length, deg = Math.min(DEGRAUS.length, Math.ceil((built + 1) * DEGRAUS.length / N));
+    const F = fase, N = F.spots.length, TOPO = Math.max(1, DEGRAUS.filter(d => 690 - d[0] - NOE_H > VT + 8).length), deg = Math.min(TOPO, Math.ceil((built + 1) * DEGRAUS.length / N)); // TOPO (22/12/2026): no celular o céu é cortado (VT) e no último degrau a cabeça dele saía da tela
     davi.x = Math.min(davi.x, PE); davi.y = 690; davi.flip = 1; davi.place();
     await wait(150); if (!alive(tk)) return;
     await sobe(deg, F.img === 'viga' && POSES.noe && POSES.noe.subirViga ? 'subirViga' : 'subir'); if (!alive(tk)) return; // sobe com a madeira no ombro (viga ou tábua)
     davi.walkKey = null; davi.walkSprite(false); carrying = null;
     const pe = 690 - davi.lift; // altura dos pés dele agora
-    it.el.style.rotate = '0deg'; it.x = davi.x + 50; it.y = pe - 200; it.el.style.visibility = ''; it.place();
+    it.el.style.rotate = '0deg'; it.x = davi.x + 50; it.y = pe - 140; it.el.style.visibility = ''; it.place();
+    it.el.style.scale = '.5'; void it.el.offsetWidth; it.el.style.transition = 'scale .4s'; it.el.style.scale = '1'; // sai do ombro do tamanho que estava no ombro (22/12/2026)
+    if (POSES.noe && POSES.noe.martelar) { davi.semPoseParado = true; davi.setPose('martelar', true); } // continua virado para a arca enquanto a madeira vai (antes virava de frente na escada)
     await fix(it, davi.x + 200, pe - 120); if (!alive(tk)) return;
     await wait(250); await desce(deg); if (!alive(tk)) return;
     davi.preso = false; putting = false;
@@ -262,17 +314,20 @@ async function sceneBichos(tk) {
   ground.topAt = x => x > ark.x - ark.w / 2 + 30 ? AY - 4 : ground.top; // na frente do casco: pé no chão, não na madeira
   makeNoe(470, 650, NOE_H); walkMin = () => 450; // não pisar na horta do cenário
   walkMax = () => door.x - 290;
-  const POS = [[690, 676], [810, 694], [900, 616], [1040, 628], [1450, 640], [1570, 652], [1170, 696], [1290, 704], [990, 708], [1060, 714]]; // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
+  // 22/12/2026 (equipe A6): elefantes afastados (a elefanta tampava o elefante) e girafas com os pés no chão da frente do casco (pisavam na madeira)
+  const POS = [[655, 688], [850, 696], [810, 606], [1140, 616], [1490, 690], [1690, 694], [1085, 676], [1255, 688], [965, 708], [1035, 712]]; preparaPassos(FAMILIA.map(f => f[0])); // cada par começa junto (antes o coelho ficava longe do outro) // leão, leoa, elefantes, girafas (fundo), zebras, coelhos
   const all = [];
-  PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; all.push(it); }));
+  PARES.forEach(([a, b], pi) => [a, b].forEach((img, k) => { const [x, y] = POS[pi * 2 + k]; const it = bicho(img, x, y); it.par = pi; if (it.B.h > 200) { it.z = -110; it.place(); } /* bicho alto fica sempre atrás do Noé e dos pequenos (22/12/2026, a zebra tampava o rosto dele) */ all.push(it); }));
   const fila = []; let dentro = 0, entrando = false, done = false;
   const parDe = it => all.find(o => o !== it && o.par === it.par);
   // DE DOIS EM DOIS (pedido 11/12/2026): chamou um bicho, o par dele vem junto
   function segue(it, soPar) { if (it.in || fila.includes(it)) return; fila.push(it); if (!soPar) { const p = parDe(it); if (p && !p.in && !p.dragging && !fila.includes(p)) segue(p, true); } if (soPar) { hop(it); return; } somBicho(it); hop(it); davi.say(['Venham comigo!', 'Vamos para a arca!', 'Isso, me sigam!'][fila.length % 3], 1300); }
   for (const it of all) {
     it.onPick = () => { somBicho(it); const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1); it.el.style.translate = ''; };
-    it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 800 && pt.y > AY - 540) entra(o); else { o.y = clamp(o.y, ground.top, 706); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
+    it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 800 && pt.y > AY - 540) entra(o); else { o.y = chao(o.x, o.y); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
   }
+  // chão embaixo de cada ponto: na frente do casco ninguém pisa na madeira. O Noé fica sempre na frente dos bichos (22/12/2026, o rosto dele sumia)
+  const chao = (x, y) => clamp(y, chaoTopo(x), 706); davi.zAdd = 16;
   // rastro do Noé: a fila vai pisando onde ele pisou
   const trail = [];
   // ponto do rastro que fica a D px (medidos pelo caminho) atrás do Noé
@@ -282,43 +337,53 @@ async function sceneBichos(tk) {
     const gy = clamp(davi.y, ground.top, ground.bottom); // segurado no ar: o rastro fica no chão (bicho não voa)
     const last = trail[trail.length - 1]; if (!last || Math.hypot(davi.x - last.x, gy - last.y) > 6) trail.push({ x: davi.x, y: gy }); if (trail.length > 900) trail.shift();
     // ARRASTANDO O NOÉ (pedido 11/12/2026): passar com ele por cima/perto do bicho também chama (antes só andando com toque)
-    if (!entrando) for (const it of all) if (!it.in && !it.dragging && !fila.includes(it) && Math.abs(it.x - davi.x) < (davi.held ? 140 : 115) && Math.abs(it.y - gy) < (davi.held ? 130 : 80)) segue(it);
+    if (!entrando) for (const it of all) if (!it.in && !it.dragging && !fila.includes(it) && Math.abs(it.x - davi.x) < (davi.held ? 140 : 115) && Math.abs(it.y - gy) < (davi.held ? 130 : 105)) segue(it);
     // fila em PARES: os dois do mesmo par andam lado a lado (um um pouco mais à frente/atrás no chão), um par atrás do outro
-    let acc = 50; const grupos = [];
+    // 22/12/2026 (equipe A6: 'as girafas param em cima do Noé, os elefantes cobrem girafas e zebras'): o focinho do 1º fica
+    // atrás do Noé e o focinho de cada um só encosta na metade de trás do bicho da frente. Assim todo rosto aparece e a fila continua curta (a fila toda
+    // separada tinha 1900 px e os leões nem saíam do lugar). Quem vai na frente do par é quem já está mais perto do Noé (eles não se cruzam).
+    let frente = 70, n = 0; const grupos = [], perto = o => Math.abs(o.x - davi.x);
     for (const it of fila) { const g = grupos.find(g => g.par === it.par); if (g) g.its.push(it); else grupos.push({ par: it.par, its: [it] }); }
-    grupos.sort((a, b) => Math.min(...a.its.map(o => Math.abs(o.x - davi.x))) - Math.min(...b.its.map(o => Math.abs(o.x - davi.x)))); // quem está mais perto do Noé vai na frente (ninguém cruza a fila)
+    for (const g of grupos) if (g.its.length > 1) { const [a, b] = g.its; if (perto(b) < perto(a) - 25) { const ia = fila.indexOf(a), ib = fila.indexOf(b); fila[ia] = b; fila[ib] = a; g.its.reverse(); } }
+    grupos.sort((a, b) => Math.min(...a.its.map(perto)) - Math.min(...b.its.map(perto))); // quem está mais perto do Noé vai na frente (ninguém cruza a fila)
     const slot = new Map();
-    for (const g of grupos) { const w = Math.max(...g.its.map(o => o.w)); acc += w * .32; g.its.forEach((o, j) => slot.set(o, { dist: acc + j * 30, dy: j ? 16 : -6 })); acc += w * .2; } // pares lado a lado: fila curta
+    for (const g of grupos) g.its.forEach((o, j) => { const atr = Math.max(45, o.w * .46); slot.set(o, { dist: frente + o.w / 2, dy: j ? -4 : -16, atr }); frente += atr; if (o.B.h > 200) o.z = -110 + n++; }); // quem vem atrás é desenhado por cima da garupa do da frente
     fila.forEach((it, i) => {
       if (it.dragging || it.going) return;
       const sl = slot.get(it), p = atras(sl.dist); if (!p) { trot(it, now, false); olha(it, Math.sign(davi.x - it.x) || 1); return; } // ainda não tem rastro tão longo: espera no lugar (não anda pra trás)
       if (Math.abs(p.x - davi.x) > Math.abs(it.x - davi.x) + 4) { // nunca se afasta do Noé: espera ele ir na frente…
         const pr = parDe(it), lado = Math.sign(davi.x - it.x) || 1;
-        if (pr && !pr.in && !pr.dragging && Math.abs(pr.x - davi.x) < Math.abs(it.x - davi.x) - 80) { // …mas encosta no par que está mais à frente
-          const tx = pr.x - lado * 60, ddx = tx - it.x, kk = Math.min(1, dt * 3); it.x += ddx * kk; it.y += (clamp(pr.y + sl.dy, ground.top, 706) - it.y) * kk; olha(it, ddx > 0 ? 1 : -1); trot(it, now, Math.abs(ddx) > 1.2);
+        if (pr && !pr.in && !pr.dragging && Math.abs(pr.x - davi.x) < Math.abs(it.x - davi.x) - sl.atr - 30) { // …mas encosta no par que está mais à frente
+          const tx = pr.x - lado * sl.atr, ddx = tx - it.x, kk = Math.min(1, dt * 3); it.x += ddx * kk; it.y += (chao(it.x, pr.y + sl.dy + 12) - it.y) * kk; olha(it, ddx > 0 ? 1 : -1); trot(it, now, Math.abs(ddx) > 1.2);
         } else { trot(it, now, false); olha(it, lado); } // esperando: olha para o Noé
         it.place(); return; }
-      const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (clamp(p.y + sl.dy, ground.top, 706) - it.y) * k;
+      const dx = p.x - it.x, k = Math.min(1, dt * 5); it.x += dx * k; it.y += (chao(it.x, p.y + sl.dy) - it.y) * k;
       if (Math.abs(dx) > 1.5) olha(it, dx > 0 ? 1 : -1); trot(it, now, Math.abs(dx) > 1.2); it.place();
     });
     if (!entrando && fila.length && davi.x >= walkMax() - 40 && !davi.held) entraFila();
   });
   // de vez em quando um animal parado dá uns passinhos
   let nextW = performance.now() + 2500;
-  TICKERS.push(now => { if (now < nextW || !davi || !(davi.walk || davi.held)) return; /* 21/12/2026: Noé parado = bichos parados; só passeiam enquanto ele anda */ nextW = now + 1800 + Math.random() * 1800; const s0 = all[Math.floor(Math.random() * all.length)], dupla = [s0, parDe(s0)].filter(Boolean); if (dupla.some(s => s.in || s.dragging || fila.includes(s) || s.going)) return; const dx = Math.random() * 140 - 70; dupla.forEach((s, j) => { const nx = clamp(s.x + dx, 120, walkMax() - 60); s.going = true; setTimeout(() => andaBicho(s, nx, s.y, 900).then(() => { s.going = false; s.el.style.translate = ''; }), j * 220); }); }); // o par passeia junto
-  async function entraFila() {
-    entrando = true; davi.walk = null; davi.say('Para dentro da arca!', 1500);
-    for (const it of fila.slice()) { if (!alive(tk)) return; entra(it); await wait(650); }
+  TICKERS.push(now => { if (now < nextW || !davi || !(davi.walk || davi.held)) return; /* 21/12/2026: Noé parado = bichos parados; só passeiam enquanto ele anda */ nextW = now + 1800 + Math.random() * 1800; const s0 = all[Math.floor(Math.random() * all.length)], dupla = [s0, parDe(s0)].filter(Boolean); if (dupla.some(s => s.in || s.dragging || fila.includes(s) || s.going)) return; const dx = Math.random() * 140 - 70; dupla.forEach((s, j) => { const nx = clamp(s.x + dx, 120, walkMax() - 60); s.going = true; setTimeout(() => andaBicho(s, nx, chao(nx, s.y), 900).then(() => { s.going = false; s.el.style.translate = ''; }), j * 220); }); }); // o par passeia junto
+  // 22/12/2026: a porta tem uma vez por bicho (vez = quando fica livre): entram um atrás do outro, no passo deles, sem correr nem se amontoar
+  let vez = 0;
+  function naVez(it, v) { // devolve quando este começa a subir e guarda a vez do próximo
+    const P = planoPorta(ark, it.w, it.h, -1), anda = Math.max(120, Math.abs(P.pe - it.x) / v * 1000), agora = performance.now(), sai = Math.max(agora + anda, vez);
+    vez = sai + Math.max(380, it.w * .75 / 300 * 1000); return { pe: P.pe, anda, espera: sai - agora - anda };
+  }
+  function entraFila() {
+    entrando = true; davi.walkTo(walkMax(), 698); davi.say('Para dentro da arca!', 1500); // ele espera ao pé da rampa, um pouco à frente: os bichos passam por trás dele
+    for (const it of fila.slice().sort((a, b) => Math.abs(a.x - davi.x) - Math.abs(b.x - davi.x))) entra(it);
     entrando = false;
   }
   async function entra(it) {
     if (it.in) return; it.in = true; it.going = true; it.drag = false; const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1);
-    { const p = parDe(it); if (p && !p.in && !p.dragging) setTimeout(() => entra(p), 380); } // o par vai junto
-    somBicho(it);
-    await andaBicho(it, door.x - 250, AY - 2, clamp(Math.abs(door.x - 250 - it.x) * 2.2, 200, 1400), tk); if (!alive(tk)) return;
-    await andaBicho(it, door.x, door.y + 2, 700, tk); if (!alive(tk)) return;
-    it.el.style.transition = 'opacity .35s, scale .35s'; it.el.style.opacity = '0'; it.el.style.scale = '.7';
-    await wait(360); it.el.style.display = 'none'; sparkle(door.x, door.y - 70, 5);
+    const N = naVez(it, 400);
+    { const p = parDe(it); if (p && !p.in && !p.dragging) entra(p); } // o par vai junto
+    trot(it, 0, false); if (N.espera > 30) await wait(N.espera); if (!alive(tk)) return;
+    somBicho(it); await andaBicho(it, N.pe, AY - 2, N.anda, tk); if (!alive(tk)) return;
+    await andaPorta(it, ark, -1, 300, tk); if (!alive(tk)) return;
+    sparkle(door.x, door.y - 70, 5);
     dentro++; count(`${dentro}/${TOT}`);
     if (all.filter(o => o.par === it.par).every(o => o.in && o.el.style.display === 'none')) { SFX.play('win'); const b = div('bubble', layer); b.textContent = 'De dois em dois! 💕'; b.style.left = door.x + 'px'; b.style.top = (door.y - 150) + 'px'; setTimeout(() => b.remove(), 1600); }
     if (dentro === TOT && !done) { done = true; finish(); }
@@ -329,17 +394,13 @@ async function sceneBichos(tk) {
     arrowTo = null; await wait(500); if (!alive(tk)) return;
     await narrate('Todos os animais entraram na arca, de dois em dois! Depois, Noé e a família dele também entraram.');
     if (!alive(tk)) return;
-    walkMax = () => WW - 60;
-    // a família chega por trás do Noé e entra na arca com ele
-    const fam = FAMILIA.map((f, k) => { const it = parente(k, davi.x - 150 - k * 95, 640 + (k % 2) * 34); it.drag = false; it.el.style.opacity = '0'; it.el.style.transition = 'opacity .5s'; return it; });
-    void document.body.offsetWidth; fam.forEach(it => it.el.style.opacity = '1');
-    davi.say('Venham, família! Vamos entrar!', 1800); await wait(900); if (!alive(tk)) return;
-    const entraP = async (it, d) => { await wait(d); if (!alive(tk)) return; await andaPessoa(it, door.x - 250, AY - 2, clamp(Math.abs(door.x - 250 - it.x) * 2.6, 300, 2600), tk); if (!alive(tk)) return; await andaPessoa(it, door.x, door.y + 2, 700, tk); it.el.style.transition = 'opacity .35s, scale .35s'; it.el.style.opacity = '0'; it.el.style.scale = '.7'; await wait(360); it.el.style.display = 'none'; sparkle(door.x, door.y - 70, 4); };
-    const vao = fam.map((it, k) => entraP(it, 500 + k * 420));
-    await davi.walkTo(door.x - 250, AY - 2); if (!alive(tk)) return;
-    await davi.walkTo(door.x, door.y + 4); if (!alive(tk)) return;
-    davi.el.style.transition = 'opacity .4s'; davi.el.style.opacity = '0';
-    await Promise.all(vao); await wait(300); if (!alive(tk)) return;
+    // a família chega andando por trás do Noé e entra antes dele. 22/12/2026: antes surgia do nada, com os pés na madeira do casco, e o Noé entrava primeiro
+    const fam = FAMILIA.map((f, k) => { const it = parente(k, camX - 90 - k * 90, 688); it.drag = false; return it; });
+    davi.walkTo(door.x - 290, 698); davi.say('Venham, família! Vamos entrar!', 1800); vez = 0;
+    await Promise.all(fam.map(async it => { const N = naVez(it, 250); await wait(Math.max(0, N.espera)); if (!alive(tk)) return; await andaPessoa(it, N.pe, AY - 2, N.anda, tk); if (!alive(tk)) return; await andaPorta(it, ark, -1, 230, tk); if (alive(tk)) sparkle(door.x, door.y - 70, 4); }));
+    if (!alive(tk)) return;
+    await noePorta(ark, -1, tk); if (!alive(tk)) return;
+    await wait(300); if (!alive(tk)) return;
     fechaPorta(ark); SFX.play('knock'); setTimeout(() => SFX.play('drop'), 700);
     await narrate('E Deus fechou a porta da arca.');
     if (alive(tk)) showNext(() => goScene(2));
@@ -366,14 +427,21 @@ function pousa(it, img, h = 90) { it.batendo = false; clearInterval(it.asasT); c
 /* ---------- 3. O DILÚVIO (a arca balança na água; espiar, tirar as nuvens, soltar a pomba) ---------- */
 async function sceneDiluvio(tk) {
   sfxArca(); camMode = Math.max(0, (WW - W) / 2);
-  const CX = WW / 2, AY = 660, ark = arkAt(CX, AY, 1100, 0), roof = AY - ark.h; fechaPorta(ark, false);
+  const CX = WW / 2, AY = 660 + Math.min(35, VT * .25), ark = arkAt(CX, AY, 1100, 0), roof = AY - ark.h; fechaPorta(ark, false); // no celular deitado (céu cortado) a arca fica um pouco mais funda na água, para os bichos caberem em cima dela (22/12/2026)
   ark.el.style.pointerEvents = 'auto'; ark.el.style.cursor = 'pointer';
-  const mar = div('mar', layer); mar.style.width = WW + 'px'; mar.style.zIndex = 700;
+  const mar = ondasNaFrente('ondas', 535, 700); mar.style.filter = 'brightness(1.25)'; // onda PINTADA (22/12/2026, pedido da equipe: o cenário agora é pintura; a faixa antiga era SVG). Fica em 700: na frente do casco
   const chuva = div('chuva', fxl); chuva.style.width = WW + 'px';
   const rs = chuvaSom(); CLEANUP.push(() => rs.stop(), () => { BGL.far.style.filter = ''; BGL.mid.style.filter = ''; BGL.near.style.filter = ''; });
   let raios = true, raio = performance.now() + 2500, fase = 'chuva';
+  // BALANÇO JUNTO (22/12/2026, equipe A17): quem está na arca (bicho espiando, Noé na janela, pomba pousada) usa a mesma conta do balanço dela
+  const naArca = new Set(); let sobe = 0, gira = 0;
+  const desloca = (x, y) => { const a = gira * Math.PI / 180, dx = x - CX, dy = y - (AY - ark.h / 2); return [dx * Math.cos(a) - dy * Math.sin(a) - dx, dx * Math.sin(a) + dy * Math.cos(a) - dy + sobe]; };
+  const balanca = it => { const [ox, oy] = desloca(it.x, it.y); Object.assign(it.el.style, { transformOrigin: '50% 100%', translate: `${ox.toFixed(1)}px ${oy.toFixed(1)}px`, rotate: gira.toFixed(2) + 'deg' }); };
+  const prende = it => { naArca.add(it); balanca(it); }, solta = it => { naArca.delete(it); const [ox, oy] = desloca(it.x, it.y); it.x += ox; it.y += oy; it.el.style.translate = it.el.style.rotate = ''; it.place(); };
   TICKERS.push(now => {
-    const t = now / 1000; ark.el.style.translate = `0 ${(Math.sin(t * 1.6) * 8).toFixed(1)}px`; ark.el.style.rotate = (Math.sin(t * 1.1) * 2.2).toFixed(2) + 'deg';
+    const t = now / 1000; sobe = Math.sin(t * 1.6) * 8; gira = Math.sin(t * 1.1) * 2.2;
+    camMode = Math.max(0, (WW - W) / 2); // girou o aparelho no meio da cena: a arca continua no centro (22/12/2026)
+    ark.el.style.translate = `0 ${sobe.toFixed(1)}px`; ark.el.style.rotate = gira.toFixed(2) + 'deg'; for (const it of naArca) balanca(it);
     if (raios && now > raio) { raio = now + 4500 + Math.random() * 5000; flash(); SFX.play('thunder'); }
   });
   // 1) espiar: um bicho aparece por cima do telhado
@@ -383,12 +451,12 @@ async function sceneDiluvio(tk) {
     const img = vez[espiadas % vez.length], B = BICHOS[img], S = sized(img, B.h * .8), x = CX - 220 + Math.random() * 440;
     const b = new Item(IMG + 'obj_' + img + '.webp', { x, y: roof + S.h + 30, ...S, drag: false, z: 0 }); b.el.style.pointerEvents = 'none'; b.z = 300 - Math.round(b.y); b.place(); b.B = B;
     if (Math.random() < .5) b.el.style.transform = 'scaleX(-1)';
-    SFX.play(B.som); const y0 = b.y, y1 = roof + S.h * .45;
+    prende(b); SFX.play(B.som); const y0 = b.y, y1 = Math.max(roof + S.h * .45, VT + 62 + S.h); // 22/12/2026 (equipe A18): conta o céu cortado (VT) e o balão com o nome; a cabeça da girafa saía da tela no celular
     for (let k = 0; k <= 1; k += .08) { b.y = lerp(y0, y1, ease(k)); b.z = 300 - Math.round(b.y); b.place(); await wait(16); }
     bubbleAt(b, B.nome + '!'); espiadas++; count(`${Math.min(espiadas, 5)}/5`);
     await wait(1100);
     for (let k = 0; k <= 1; k += .1) { b.y = lerp(y1, y0, ease(k)); b.z = 300 - Math.round(b.y); b.place(); await wait(16); }
-    b.remove(); espiando = false;
+    naArca.delete(b); b.remove(); espiando = false;
     if (espiadas === 5 && alive(tk)) nuvens();
   };
   // 2) arrastar as nuvens para longe
@@ -417,23 +485,42 @@ async function sceneDiluvio(tk) {
   // 3) a chuva parou: soltar a pomba
   async function parou() {
     fase = 'pomba'; raios = false; rs.stop(); chuva.remove(); count('');
-    for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.45) saturate(1.35) hue-rotate(-8deg)'; }
-    mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.35) saturate(1.3)'; const sol = div('sol', layer); sol.style.left = (CX + 430) + 'px'; SFX.play('win');
+    for (const k of ['far', 'mid', 'near']) { BGL[k].style.transition = 'filter 2.5s'; BGL[k].style.filter = 'brightness(1.22) saturate(1.2)'; }
+    mar.style.transition = 'filter 2.5s'; mar.style.filter = 'brightness(1.4) saturate(1.1)'; /* 22/12/2026: com a pintura, o clarão antigo (1.45) deixava o céu todo branco */ /* o sol já vem na pintura: tirado o de desenho, ficavam dois (22/12/2026) */ SFX.play('win');
+    for (const k in POMBA_VOO) preImg(IMG + POMBA_VOO[k][0]);
+    // NOÉ NA JANELA COM A POMBA NA MÃO (22/12/2026, equipe A17: o narrador dizia que ele abriu a janela e ninguém aparecia; a pomba esperava de asas
+    // abertas parada no ar). Janela na casinha da arca, a pomba pousada na palma dele; folha de voo só voando. Tudo acompanha o balanço.
+    // Sem as imagens (SIZES), a pomba espera no telhado com as asas recolhidas (quadro 1 da folha de voo).
+    let nj = null;
+    if (temObj('noejanela')) {
+      nj = new Item(IMG + 'obj_noejanela.webp', { x: CX + 10, y: roof + ark.h * .315, ...sized('noejanela', 122), drag: false, z: 0 }); nj.z = 698 - Math.round(nj.y); nj.place(); nj.el.style.pointerEvents = 'none';
+      nj.el.style.opacity = '0'; prende(nj); void nj.el.offsetWidth; nj.el.style.transition = 'opacity .6s'; nj.el.style.opacity = '1';
+    }
+    const FECHADA = temObj('pombapousada') && temObj('pombapousadaramo'), VOA = FECHADA ? 92 : 120;
+    const [PX, PY] = nj ? [nj.x + nj.w * .44, nj.y - nj.h * .43] : [CX + 170, roof + 5]; // onde ficam os pés dela: a palma da mão ou o telhado
+    const pousada = (it, ramo) => { // asas fechadas, virada para fora: assim o raminho aparece no telhado claro (virada para o Noé ele sumia na madeira escura da janela). O pé não fica no meio do desenho: desconta
+      it.el.style.transform = '';
+      if (FECHADA) { pousa(it, ramo ? 'pombapousadaramo' : 'pombapousada', ramo ? 72 : 60); it.x = PX - (ramo ? .03 : .13) * it.w; it.y = PY; }
+      else { asas(it, ramo ? 'ramo' : 'voo', VOA); it.batendo = false; clearInterval(it.asasT); it.el.style.backgroundPosition = '20% 0'; it.x = PX; it.y = PY + 9; }
+      it.place();
+    };
+    const pomba = new Item(IMG + 'obj_pomba.webp', { x: PX, y: PY, ...sized('pomba', 90), drag: false, z: 2400 }); pousada(pomba, false); prende(pomba);
+    pomba.onTap = () => SFX.play('coo'); // ainda falando: só arrulha
     await narrate('A chuva parou! Noé abriu a janela da arca e soltou uma pomba.'); if (!alive(tk)) return;
-    for (const k in POMBA_VOO) new Image().src = IMG + POMBA_VOO[k][0];
-    const PB = sized('pomba', 90), pomba = new Item(IMG + 'obj_pomba.webp', { x: CX + 140, y: roof + 10, ...PB, drag: false, z: 2400 });
     pomba.el.classList.add('glow'); sparkle(pomba.x, pomba.y - 40, 6); SFX.play('coo');
     let voou = false;
     pomba.onTap = async it => {
       if (voou) { SFX.play('coo'); return; } voou = true; it.el.classList.remove('glow'); SFX.play('coo'); $('#mission').classList.add('off');
-      asas(it, 'voo'); it.el.style.transform = ''; // abre as asas e sai voando para a direita, subindo
-      await it.flyTo(it.x + 160, it.y - 90, 600, 20); if (!alive(tk)) return;
-      await it.flyTo(camX + W + 180, 140, 1500, 60); if (!alive(tk)) return;
+      solta(it); asas(it, 'voo', VOA); it.el.style.transform = ''; // abre as asas e sai voando para a direita, subindo
+      await it.flyTo(it.x + 160, it.y - 60, 600, 20); if (!alive(tk)) return;
+      await it.flyTo(camX + W + 180, VT + 130, 1500, 40); if (!alive(tk)) return; // o ponto mais alto conta o céu cortado do celular
       await wait(1400); if (!alive(tk)) return;
-      asas(it, 'ramo'); it.el.style.transform = 'scaleX(-1)'; // volta da esquerda para a arca com o raminho, batendo as asas
-      await it.flyTo(CX + 300, roof - 80, 1500, 50); if (!alive(tk)) return;
-      await it.flyTo(CX + 140, roof + 10, 700, 10); if (!alive(tk)) return; // plana e pousa
-      pousa(it, 'pomba_ramo'); it.el.style.transform = 'scaleX(-1)';
+      asas(it, 'ramo', VOA); it.el.style.transform = 'scaleX(-1)'; // volta da direita para a arca com o raminho, batendo as asas
+      await it.flyTo(PX + 160, Math.max(VT + 130, roof - 60), 1500, 30); if (!alive(tk)) return;
+      const xa = it.x, ya = it.y, t0 = performance.now(); // plana e pousa: a arca está balançando, então o alvo anda com ela
+      while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 800), e = ease(k), [ox, oy] = desloca(PX, PY); it.x = lerp(xa, PX + ox, e); it.y = lerp(ya, PY + 9 + oy, e); it.place(); if (k >= 1) break; await new Promise(requestAnimationFrame); }
+      if (!alive(tk)) return;
+      pousada(it, true); prende(it);
       SFX.play('coo'); sparkle(it.x, it.y - 40, 8); SFX.play('win');
       await mission('A pomba voltou com um raminho de oliveira no bico! A terra estava secando.');
       if (alive(tk)) showNext(() => goScene(3));
@@ -452,42 +539,50 @@ async function sceneArcoiris(tk) {
   sfxArca(); ground = { top: 595, bottom: 698 };
   // tudo em escala menor (E) para sobrar bastante céu para o arco-íris
   const E = .58, AX = 520, AY = 690, ark = arkAt(AX, AY, 1280 * E), door = doorPt(ark); rampa(ark, 1, E);
-  const foot = door.x + 170, pt = fechaPorta(ark, false);
-  makeNoe(door.x, door.y + 4, NOE_H * E); davi.el.style.opacity = '0'; davi.el.style.transition = 'opacity .5s';
-  walkMax = () => WW - 60;
+  const pt = fechaPorta(ark, false), FIMARCA = ark.x + ark.w / 2;
+  makeNoe(door.x, door.y + 4, NOE_H * E); davi.el.style.opacity = '0'; davi.zAdd = 4; preparaPassos(FAMILIA.map(f => f[0]).concat(PARES.flat()));
+  walkMin = () => FIMARCA + 40; walkMax = () => WW - 60;
   const all = [];
   davi.onTap = () => { SFX.play('pop'); davi.say(['Obrigado, Senhor!', 'Que dia lindo!', 'Olha o arco-íris!'][Math.floor(Math.random() * 3)]); davi.agradece(1400); };
+  // FOTO DA FAMÍLIA (22/12/2026, equipe A19: animais amontoados, leões e zebras escondidos atrás dos elefantes): cada um tem o seu lugar dentro do
+  // que a tela mostra (W muda com o aparelho): grandes atrás, pequenos na frente, a família à esquerda; nenhum rosto tampado.
+  // PÉS NO CHÃO (16/12/2026, usuário: 'esse personagem está voando... todos precisam estar pisando no chão'): na frente do casco o chão
+  // fica ABAIXO da base da arca (AY); por isso ninguém para na frente dela: todos vão para o capim depois da ponta da arca.
+  const CAM = clamp(1400 - W / 2, 0, WW - W), ZE = Math.max(CAM + 45, FIMARCA + 60), Z = CAM + W - 45 - ZE, noChao = x => x < FIMARCA ? AY + 2 : 570;
+  const gente4 = j => [ZE + 20 + j * Z * .4 / 7.5, j % 2 ? 690 : 640]; // 0 = Noé, 1..7 = família, em duas fileiras desencontradas (Noé na de trás: na da frente o botão das cenas tampava ele no tablet)
+  const LUGAR = { leao: [[.74, 698], [.9, 692]], elefante: [[.17, 592], [.44, 602]], girafa: [[.72, 578], [.885, 586]], zebra: [[.5, 652], [.645, 660]], coelho: [[.55, 704], [.61, 700]] };
+  ground.top = 600; ground.topAt = x => x < FIMARCA + 10 ? AY + 4 : ground.top;
   await wait(500); if (!alive(tk)) return;
   pt.abre(); SFX.play('knock'); await wait(700); if (!alive(tk)) return;
-  davi.el.style.opacity = '1'; await davi.walkTo(foot, AY + 6); if (!alive(tk)) return;
-  // PÉS NO CHÃO (16/12/2026, usuário: 'esse personagem está voando... todos precisam estar pisando no chão'): na frente do casco o chão
-  // fica ABAIXO da base da arca (AY); por isso ninguém para na frente dela: Noé e a família vão para o capim depois da ponta da arca (FORA)
-  const FORA = ark.x + ark.w / 2 + 150;
-  davi.walkTo(FORA, 668);
+  await noePorta(ark, 1, tk); if (!alive(tk)) return;
+  { const [x, y] = gente4(0); davi.walkTo(FIMARCA + 20, 695).then(() => alive(tk) && !davi.held && davi.walkTo(x, y)); }
+  // sai pela porta, passa a ponta da arca e só então vai para o seu lugar (22/12/2026: no passo de quem anda; antes atravessavam a tela em 1 s)
+  const sai1 = async (it, x, y, v, anda) => {
+    all.push(it); it.going = true; it.drag = false; it.el.style.visibility = 'hidden'; await andaPorta(it, ark, 1, v, tk); if (!alive(tk)) return;
+    for (const [tx, ty] of [[FIMARCA + 10, AY + 4], [x, y]]) { await anda(it, tx, ty, Math.hypot(tx - it.x, ty - it.y) / v * 1000, tk); if (!alive(tk)) return; }
+    it.going = false; it.drag = true; it.el.style.translate = '';
+  };
   // a família sai logo depois do Noé
-  FAMILIA.forEach((f, k) => setTimeout(async () => { if (!alive(tk)) return; const it = parente(k, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; void it.el.offsetWidth; it.el.style.opacity = '1'; all.push(it); it.going = true; await andaPessoa(it, foot, AY + 2, 500, tk); await andaPessoa(it, FORA + 70 + k * 64, 652 + (k % 2) * 26, 1100, tk); it.going = false; }, 300 + k * 330));
-  await wait(2600); if (!alive(tk)) return;
-  const sai = narrate('A água secou, e a arca parou no alto de um monte. Deus disse: podem sair! E todos saíram felizes da arca.');
-  let i = 0;
-  for (const [a, b] of PARES) for (const img of [a, b]) {
+  FAMILIA.forEach((f, k) => setTimeout(() => { if (alive(tk)) sai1(parente(k, door.x, door.y + 2, E), ...gente4(k + 1), 220, andaPessoa); }, 200 + k * 360));
+  await wait(2900); if (!alive(tk)) return;
+  const sai = narrate('A água secou, e a arca parou no alto de um monte. Deus disse: podem sair! E todos saíram felizes da arca.'), chegam = [];
+  for (const par of PARES) for (const [k, img] of par.entries()) {
     if (!alive(tk)) return;
-    const it = bicho(img, door.x, door.y + 2, E); it.el.style.opacity = '0'; it.el.style.transition = 'opacity .3s'; all.push(it); void it.el.offsetWidth; it.el.style.opacity = '1';
-    const tx = FORA + 520 + (i % 5) * 80 + Math.random() * 20, ty = 640 + (i % 3) * 26 + Math.random() * 10, n = i++;
-    it.going = true; somBicho(it);
-    (async () => { await andaBicho(it, foot, AY + 2, 700, tk); await andaBicho(it, tx, ty, 900 + n * 60, tk); it.going = false; it.el.style.translate = ''; olha(it, Math.random() < .5 ? -1 : 1); })();
-    await wait(520);
+    const it = bicho(img, door.x, door.y + 2, E), [u, y] = LUGAR[par[0]][k]; somBicho(it);
+    chegam.push(sai1(it, ZE + u * Z, y, 330, andaBicho).then(() => { if (alive(tk)) olha(it, -1); })); // todos virados para a família e o arco
+    await wait(Math.max(420, it.w * .8 / 330 * 1000));
   }
-  await sai; if (!alive(tk)) return;
-  // passeio livre dos animais enquanto pinta
-  let nextW = performance.now() + 2000;
-  TICKERS.push(now => { if (now < nextW) return; nextW = now + 1500 + Math.random() * 1500; const s = all[Math.floor(Math.random() * all.length)]; if (!s || !s.B || s.dragging || s.going) return; const nx = clamp(s.x + (Math.random() * 180 - 90), FORA + 500, WW - 80); s.going = true; andaBicho(s, nx, s.y, 1000).then(() => { s.going = false; s.el.style.translate = ''; }); });
-  for (const s of all) s.onDrop = it => { it.y = clamp(it.y, ground.top, 706); it.place(); };
+  await Promise.all([sai, ...chegam]); if (!alive(tk)) return;
+  // 22/12/2026: tirado o passeio sorteado (parado é parado, sem ir e voltar); tocar em cada um continua respondendo
+  for (const s of all) s.onDrop = it => { it.y = clamp(it.y, noChao(it.x), 706); it.place(); };
   // arco-íris: 7 faixas desenhadas uma a cada toque no céu
-  const RX = 1400, RY = 600, R0 = 560, BW = 34, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
+  // 22/12/2026 (equipe A19): o raio sai da tela (no celular o topo do arco era cortado) e as pontas somem aos poucos no horizonte, sem corte reto
+  const RX = CAM + W / 2, RY = 600, R0 = Math.min(560, W * .46, RY - VT - 15), BW = 34 * R0 / 560, CORES = ['#ff5a5a', '#ff9f43', '#ffd93d', '#5ccf6a', '#4aa8ff', '#5b6cff', '#b06bff'];
   const arco = div('arco', layer); arco.style.left = (RX - R0 - 10) + 'px'; arco.style.top = (RY - R0 - 10) + 'px';
   arco.innerHTML = `<svg width="${2 * R0 + 20}" height="${R0 + 10}" viewBox="${RX - R0 - 10} ${RY - R0 - 10} ${2 * R0 + 20} ${R0 + 10}">` + CORES.map((c, k) => { const r = R0 - BW / 2 - k * BW; return `<path d="M${RX - r},${RY} A${r},${r} 0 0 1 ${RX + r},${RY}" stroke="${c}" stroke-width="${BW + 1}" fill="none" pathLength="100"/>`; }).join('') + '</svg>';
+  arco.style.webkitMaskImage = arco.style.maskImage = 'linear-gradient(#000 calc(100% - 150px), transparent calc(100% - 20px))';
   const bands = [...arco.querySelectorAll('path')]; let pintadas = 0, fim = false;
-  camMode = clamp(RX - W / 2, 0, WW - W);
+  camMode = CAM;
   onSky = p => {
     if (fim) return false; if (pintadas >= 7) return;
     bands[pintadas].classList.add('on'); SFX.play('c' + pintadas); sparkle(p.x, p.y, 6); pintadas++; count(`${pintadas}/7`);
@@ -496,7 +591,7 @@ async function sceneArcoiris(tk) {
   count('0/7'); await mission('Toque no céu para pintar o arco-íris!');
   async function final() {
     $('#mission').classList.add('off'); await wait(900); if (!alive(tk)) return;
-    camFollow(); SFX.play('win'); noeCheer(2200); davi.say('Obrigado, Senhor!', 2200); all.forEach((s, k) => setTimeout(() => { if (alive(tk)) { hop(s); if (k % 3 === 0 && s.B) somBicho(s); } }, k * 120));
+    SFX.play('win'); noeCheer(2200); /* a câmera fica no arco-íris inteiro (22/12/2026: voltava para o Noé e cortava o arco e os bichos) */ davi.say('Obrigado, Senhor!', 2200); all.forEach((s, k) => setTimeout(() => { if (alive(tk)) { hop(s); if (k % 3 === 0 && s.B) somBicho(s); } }, k * 120));
     await narrate('Deus colocou o arco-íris no céu e fez uma promessa: nunca mais a água vai cobrir toda a terra. Sempre que você vir um arco-íris, lembre: Deus cumpre o que promete!');
     if (!alive(tk)) return; await wait(500); if (alive(tk)) theEnd();
   }
