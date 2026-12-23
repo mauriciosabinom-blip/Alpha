@@ -105,7 +105,7 @@ const I18N = (() => {
     varre(document.body); if (document.title.startsWith('World Bible: ')) document.title = 'World Bible: ' + T(document.title.slice(13));
     document.documentElement.lang = LANGS[LANG];
   }
-  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=5`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
+  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=6`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
   async function set(l) { if (!LANGS[l]) return; LANG = l; localStorage.setItem('brincar.lang', l); if (l !== 'pt') await carrega(l); if (LANG !== l) return; refaz(); try { VOICE.setLang(l); } catch { } marca(); }
   const marca = () => document.querySelectorAll('#langs button, .langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
   function inicia() {
@@ -199,7 +199,8 @@ const VOICE = (() => {
   // gravação da frase NO IDIOMA ESCOLHIDO (nunca toca português no modo inglês/espanhol; sem gravação = voz do aparelho no idioma)
   const arq = text => { const k = key(text); if (LANG === 'pt') return falas[k] ? 'audio/' + falas[k] : null; const f = (falasL[LANG] || {})[k]; return f ? `audio/${LANG}/${f}` : null; };
   const key = t => String(t).replace(/♪/g, '').trim();
-  const pick = () => { const vs = speechSynthesis.getVoices(), L = LANGS[LANG], re = new RegExp(L, 'i'), base = new RegExp('^' + L.slice(0, 2), 'i'); v = vs.find(x => re.test(x.lang) && /Google|Francisca|Luciana|Natural|Aria|Jenny|Elvira|Helena/i.test(x.name)) || vs.find(x => re.test(x.lang)) || vs.find(x => base.test(x.lang)) || null; };
+  addEventListener('online', () => pick()); addEventListener('offline', () => pick());
+  const pick = () => { let vs = speechSynthesis.getVoices(); if (!navigator.onLine && vs.some(x => x.localService)) vs = vs.filter(x => x.localService); /* sem internet só serve a voz que mora no aparelho (23/12/2026) */ const L = LANGS[LANG], re = new RegExp(L, 'i'), base = new RegExp('^' + L.slice(0, 2), 'i'); v = vs.find(x => re.test(x.lang) && /Google|Francisca|Luciana|Natural|Aria|Jenny|Elvira|Helena/i.test(x.name)) || vs.find(x => re.test(x.lang)) || vs.find(x => base.test(x.lang)) || null; };
   if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   /* FILA ÚNICA DE VOZ (22/12/2026, usuário: "nenhuma fala corta a outra, é uma regra de todo o jogo"): narrador, personagens e a voz do
      aparelho passam todos por aqui, um de cada vez. NUNCA tocar voz fora da fila nem dar pause()/cancel() para começar outra; só stop()
@@ -1330,7 +1331,7 @@ async function sceneVale(tk) {
   // AJUSTES (16/12/2026, usuário: 'botão de configuração na visão do mapa... principalmente a opção de mudar de idioma'):
   // um pergaminho 📜 no canto do mapa abre o painel (idioma, voz ligada/mudo, tela cheia)
   const aj = $('#ajustes'), marcaAj = () => { $('#ajsom').classList.toggle('on', !VOICE.mudo); $('#ajmudo').classList.toggle('on', VOICE.mudo); $('#ajtela').classList.toggle('on', !!document.fullscreenElement); };
-  $('#ajustesbt').onclick = e => { e.stopPropagation(); SFX.unlock(); SFX.play('pop'); aj.hidden = false; marcaAj(); };
+  $('#ajustesbt').onclick = e => { e.stopPropagation(); SFX.unlock(); SFX.play('pop'); aj.hidden = false; marcaAj(); try { OFFLINE.estado(); } catch { } };
   $('#ajfecha').onclick = e => { e.stopPropagation(); SFX.play('pop'); aj.hidden = true; };
   aj.onclick = e => { if (e.target === aj) aj.hidden = true; };
   for (const [id, m] of [['#ajsom', false], ['#ajmudo', true]]) $(id).onclick = e => { e.stopPropagation(); VOICE.setMudo(m); mudoUI(); SFX.play('pop'); marcaAj(); };
