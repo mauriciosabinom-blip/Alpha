@@ -161,7 +161,7 @@ function lampada(hx, acesa, tk, hy = 104, h = 150) {
 function viraDentro(m) { m.olhaEsq = true; m.el.style.transform = 'scaleX(-1)'; }
 function portaEstabulo(tk) {
   const mk = f => { const p = new Item(IMG + f, { x: 1680, y: 626, w: 271, h: 461, drag: false, z: -600 }); Object.assign(p.el.style, { pointerEvents: 'none', opacity: 0, transition: 'opacity .14s' }); return p; };
-  const meia = mk('obj_porta_meia.webp'), aberta = mk('obj_porta_aberta.webp'), VAO = { x: 1685, y: 560 };
+  const meia = mk('obj_porta_meia.webp'), aberta = mk('obj_porta_aberta_noite.webp') /* sem a estrela pintada: a dos magos é a obj_porta_aberta (23/12/2026) */, VAO = { x: 1685, y: 560 };
   const abre = async () => { SFX.play('range'); meia.el.style.opacity = 1; await wait(220); aberta.el.style.opacity = 1; await wait(160); meia.el.style.opacity = 0; await wait(200); };
   const fecha = async () => { meia.el.style.opacity = 1; await wait(60); aberta.el.style.opacity = 0; await wait(240); meia.el.style.opacity = 0; await wait(160); SFX.play('fecha'); };
   // pessoa (já com folha de passos) aparece no vão e entra até (x, y)
@@ -471,7 +471,7 @@ async function sceneBelem(tk) {
   async function tira(it) {
     if (fase !== 'andar' || it.fora) return;
     if (Math.abs(davi.x - it.x) > 260) { davi.say('Vou até lá!', 1000); davi.walkTo(it.x - 150, 655); return; }
-    it.fora = true; apaga(it); tiradas++; count(`${tiradas}/3`); SFX.play('c' + (tiradas + 1));
+    it.fora = true; apaga(it); tiradas++; count(`${tiradas}/3`); SFX.play('c' + (tiradas + 1)); if (tiradas === 3) AJUDA.nova('Leve o José e o burrinho com a Maria até Belém. Toque nas pedras do caminho para tirar!', PORTAO); // a contagem encheu, mas ainda falta chegar
     davi.say(['Sai, pedrinha!', 'Caminho livre!', 'Pronto, Maria!'][tiradas - 1], 1200);
     await it.flyTo(it.x + 40, 560, 500, 90); dust(it.x, 600, 4); it.remove();
   }
@@ -486,7 +486,7 @@ async function sceneBelem(tk) {
   }
   await wait(400); if (!alive(tk)) return;
   davi.tchau(1600);
-  await narrate('Maria ia ter um bebê muito especial: o filho de Deus! Mas o rei mandou todo mundo ir para a sua cidade, e José e Maria tiveram que viajar até Belém.');
+  await narrate(gravada('Maria ia ter um bebê muito especial: o filho de Deus! Mas o imperador mandou todo mundo ir para a sua cidade, e José e Maria tiveram que viajar até Belém.', 'Maria ia ter um bebê muito especial: o filho de Deus! Mas o rei mandou todo mundo ir para a sua cidade, e José e Maria tiveram que viajar até Belém.')); // Lucas 2:1: foi o imperador
   if (!alive(tk)) return; fase = 'andar'; count('0/3');
   await mission('Leve o José e o burrinho com a Maria até Belém. Toque nas pedras do caminho para tirar!');
 }
@@ -706,7 +706,29 @@ async function sceneEstabulo(tk) {
   await mission('Arraste a palha até a manjedoura, toque na lamparina para acender e chame o boi e as ovelhas!');
 }
 
-/* ---------- 4. OS PASTORES (o anjo avisa; a estrela leva os pastores até Jesus) ---------- */
+/* HERÓI FEITO DE FIGURA (23/12/2026): dá a uma pessoa comum (Item com folha de passos) o MESMO controle dos heróis: tocar no chão, arrastar, câmera, seta e AJUDA.
+   Serve para cena em que a criança leva alguém que não tem boneco articulado. Não tem gestos (tchau, festa, setPose). */
+function heroiItem(it, v = 220) {
+  Object.assign(it, { walk: null, held: false, action: null, walkSpeed: v, drag: false, say: t => fala(it, t), play: () => Promise.resolve(),
+    walkTo(x, y = it.y) { [x, y] = foraDosObstaculos(x, y, it); return new Promise(res => { if (it.walk) it.walk.res(); it.walk = { x, y, res }; }); } });
+  const h = it.hitEl = div('', it.el); Object.assign(h.style, { position: 'absolute', inset: 0 });
+  h.addEventListener('pointerdown', e => { e.stopPropagation(); SFX.unlock(); if (!it.preso) grabDavi(e, toStage(e.clientX, e.clientY)); }); // senão o Item engole o toque e o arraste não funciona
+  let ux = it.x;
+  TICKERS.push((now, dt) => {
+    if (!it.el.isConnected) return; const w = it.walk;
+    if (w && !it.held) {
+      const dx = w.x - it.x, dy = w.y - it.y, d = Math.hypot(dx, dy), p = v * dt;
+      if (d <= p) { it.x = w.x; it.y = w.y; it.walk = null; w.res(); } else { const [nx, ny] = desvia(it.x, it.y, it.x + dx / d * p, it.y + dy / d * p, it, [w.x, w.y]); it.x = nx; it.y = ny; }
+      const m = it.x - ux; andaVisual(it, Math.abs(dx) < 6 ? p * (it.olhaEsq ? -1 : 1) : m, now, !!it.walk);
+    } else andaVisual(it, it.x - ux, now, it.held && Math.abs(it.x - ux) > .3);
+    ux = it.x; it.place();
+  });
+  return it;
+}
+
+/* ---------- 4. OS PASTORES (Lucas 2:8-20: o anjo avisa e os pastores vão depressa a Belém) ----------
+   23/12/2026: SEM ESTRELA. Ela é dos magos (Mateus 2); o sinal dos pastores é o bebê na manjedoura. Era também o botão da cena; no lugar dela, o pastor
+   jovem vira o personagem da criança: a câmera mostra a janela acesa do estábulo, ele dá os primeiros passos sozinho e a criança continua. */
 async function scenePastores(tk) {
   sfxJesus(); ground = { top: 600, bottom: 695 }; camMode = 0;
   const noite = tinta(NOITE); requestAnimationFrame(() => noite.style.opacity = .15);
@@ -717,18 +739,30 @@ async function scenePastores(tk) {
   const EF = { x: 1749, porta: 1754, topo: 1898 };
   const abrigo = gente('estabulofora', 620, EF.x, 628, { z: -400 }); // 14/12/2026: o MESMO estábulo da cena de dentro (pedra, vigas, porta de tábuas, janelinha acesa), desenhado no Gemini a partir do bg_estabulo
   abrigo.el.style.pointerEvents = 'none';
-  const turma = [gente('pastor1j', PASTOR1_H, 330, 640, { z: 4400 }), gente('pastor2', PASTOR2_H, 470, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha'), bichoComPatas(gente('ovelha', 88, 590, 690, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
+  const turma = [gente('pastor1j', PASTOR1_H, 490, 640, { z: 4400 }), gente('pastor2', PASTOR2_H, 325, 668, { z: 4400 }), bichoComPatas(gente('ovelha', 96, 190, 688, { z: 4400 }), 'ovelha')]; // ovelhas com passos de verdade
   turma[0].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Eu cuido das ovelhas!', 'Que noite bonita!', 'Vamos ver o bebê!'])); };
   turma[1].onTap = it => { SFX.play('pop'); hop(it); fala(it, sorteia(['Glória a Deus!', 'Que alegria!', 'Vamos depressa!'])); };
-  turma[2].onTap = turma[3].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
-  let fase = 'intro', passos = 0, andando = false;
-  const PARADAS = [800, 1250, 1620];
-  const estrela = brilhoEstrela(gente('estrela', 210, 420, noCeu(300, 210), { z: 4600 })); estrela.el.style.opacity = 0;
-  // câmera acompanha a turma
-  TICKERS.push(() => { if (typeof camMode === 'number' && fase !== 'intro' && fase !== 'anjo') camMode = clamp(turma[0].x - W * .3, 0, WW - W); });
+  turma[2].onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); };
+  let fase = 'intro', F = null;
+  // ovelhinhas no caminho: passou perto, elas entram na fila (mimo, sem contagem: a missão é chegar)
+  const soltas = [[860, 662], [1130, 688], [1390, 650]].map(([x, y], i) => { const o = bichoComPatas(gente('ovelha', 88 + i * 4, x, y, { z: 4400 }), 'ovelha', true); o.onTap = it => { SFX.bleat(1.1); hop(it); bubbleAt(it, 'Béééé!'); if (F && !F.fila.includes(it)) vaiPerto(it, 60, false); }; return o; });
   const anjo = gente('anjo', 290, 680, 500, { z: 4600 }); anjo.el.style.opacity = 0; anjo.el.style.pointerEvents = 'none';
   const luzCeu = div('', fxl); Object.assign(luzCeu.style, { position: 'absolute', left: '160px', top: '0', width: '900px', height: '700px', background: 'radial-gradient(closest-side, #fff6c8cc, #fff6c800)', opacity: 0, transition: 'opacity 1.2s', pointerEvents: 'none', zIndex: 4700 }); CLEANUP.push(() => luzCeu.remove());
   onSky = p => { if (fase !== 'ceu') return false; fase = 'anjo'; anjoVem(); };
+  // tocar em QUALQUER lugar chama o anjo (antes, tocar no chão não fazia nada); e parada há 20 s, a turma anda um pouco sozinha: ninguém fica travado
+  let ultimo = performance.now();
+  const toquei = e => { ultimo = performance.now(); if (fase === 'ceu' && !e.target.closest('.item')) { fase = 'anjo'; anjoVem(); } };
+  stage.addEventListener('pointerdown', toquei, true); CLEANUP.push(() => stage.removeEventListener('pointerdown', toquei, true));
+  const janela = clarao(EF.x + 300, 375, 460, 400, '#ffdf8add, #ffdf8a00'); janela.style.transition = 'opacity .7s';
+  const FIM = 1650, falta = () => F && soltas.find(o => !F.fila.includes(o) && o.x > davi.x - 60);
+  const destino = () => { const o = falta(); return o ? o.x : EF.porta; };
+  TICKERS.push(now => {
+    if (fase !== 'seguir') return;
+    const voz = VOICE.agora && !(AJUDA.vezes && VOICE.agora === AJUDA.frase); // a repetição da missão não zera a espera
+    if (voz || davi.walk || davi.held) ultimo = Math.max(ultimo, now - (voz ? 0 : 8000));
+    if (now - ultimo > 20000) { ultimo = now - 8000; davi.walkTo(Math.min(davi.x + 320, FIM), 645); }
+    if (!davi.held && davi.x >= FIM - 90) chegou();
+  });
   async function anjoVem() {
     arrowTo = null; SFX.play('anjo'); luzCeu.style.opacity = 1; noite.style.opacity = 0; anjo.el.style.pointerEvents = '';
     await aparece(anjo, 900); if (!alive(tk)) return;
@@ -743,27 +777,27 @@ async function scenePastores(tk) {
     if (!alive(tk)) return;
     for (const a of [anjo, ...coro]) some(a, 800); luzCeu.style.opacity = 0; noite.style.opacity = .15;
     await wait(900); if (!alive(tk)) return;
-    fala(turma[1], 'Vamos a Belém ver o bebê!');
-    estrela.el.style.transition = 'opacity .8s'; estrela.el.style.opacity = 1; brilha(estrela); SFX.play('brilho');
-    fase = 'seguir'; count('0/3'); estrela.onTap = guia;
-    if (PASTORES_NOVOS && PASTORES_FOLHA) { usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); } else if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', PASTOR1_H); troca(turma[1], 'pastor2', PASTOR2_H); }
-    await mission('Toque na estrela para ela mostrar o caminho, e os pastores vão atrás!');
-  }
-  async function guia() {
-    if (fase !== 'seguir' || andando) { SFX.play('brilho'); return; }
-    andando = true; apaga(estrela); SFX.play('brilho'); const alvo = PARADAS[passos];
-    const vai = estrela.flyTo(alvo + 300, noCeu(285, 210), 1600, 30);
-    await Promise.all([vai, ...turma.map((t, i) => trota(t, alvo - i * 165 + (i > 1 ? 90 : 0), t.y, 1900, tk))]); if (!alive(tk)) return;
-    passos++; count(`${passos}/3`); SFX.play('c' + (passos + 1));
-    if (passos === 3) return chegou();
-    brilha(estrela); andando = false;
+    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', PASTOR1_H); troca(turma[1], 'pastor2', PASTOR2_H); }
+    bubbleAt(turma[1], 'Vamos a Belém ver o bebê!', 2400); hop(turma[1]); await VOICE.lineWait('Vamos a Belém ver o bebê!'); if (!alive(tk)) return;
+    // mostra PARA ONDE ir: a câmera vai até o estábulo, a janela brilha, e volta
+    camMode = WW - W; await wait(1300); if (!alive(tk)) return;
+    SFX.play('brilho'); for (const o of [1, .35, 1]) { janela.style.opacity = o; await wait(650); if (!alive(tk)) return; } janela.style.opacity = .55;
+    usaFolha(turma[0], 'pastor1'); usaFolha(turma[1], 'pastor2'); davi = heroiItem(turma[0]); davi.preso = true; walkMin = () => 120; walkMax = () => FIM;
+    davi.onTap = () => { SFX.play('pop'); davi.say('Vamos ver o bebê!'); if (fase === 'seguir') davi.walkTo(Math.min(davi.x + 300, FIM), davi.y); }; // tocou no pastor: ele também vai
+    F = filaPovo(tk, [turma[1], turma[2], ...soltas], { onJoin: o => { SFX.bleat(1.15); apaga(o); } }); F.fila.push(turma[1], turma[2]); turma[1].drag = false;
+    camFollow(); await wait(1500); if (!alive(tk)) return;
+    // mostra COMO: ele dá os primeiros passos sozinho, e a turma vai atrás
+    await davi.walkTo(davi.x + 150, 645); if (!alive(tk)) return;
+    for (const o of soltas) if (!F.fila.includes(o)) brilha(o);
+    davi.preso = false; fase = 'seguir'; ultimo = performance.now(); arrowTo = destino;
+    await mission('Leve os pastores até o bebê Jesus! Toque no chão para eles andarem.', destino);
   }
   async function chegou() {
-    fase = 'fim'; count(''); await estrela.flyTo(EF.topo, noCeu(175, 210), 900, 20); if (!alive(tk)) return; sparkle(EF.topo, estrela.y - 105, 10); // noCeu (22/12/2026, B6): no celular deitado ela parava fora da tela
-    if (PASTORES_NOVOS) { troca(turma[0], 'pastor1j', PASTOR1_H); troca(turma[1], 'pastor2', PASTOR2_H); }
-    SFX.play('win'); for (const t of turma) hop(t);
-    fala(turma[0], 'A estrela parou em cima daquele estábulo!');
-    await narrate('A estrela parou bem em cima de um estábulo, em Belém. Os pastores foram depressa até lá!');
+    fase = 'fim'; arrowTo = null; AJUDA.feita(); davi.preso = true; if (davi.x < FIM - 4) await Promise.race([davi.walkTo(FIM, 645), wait(2500)]); /* com limite: um dedo já pousado nele podia interromper a caminhada e a cena travava */ if (!alive(tk)) return;
+    camMode = clamp(EF.porta - W * .52, 0, WW - W); janela.style.opacity = 1;
+    SFX.play('win'); for (const t of [turma[0], ...F.fila]) hop(t);
+    bubbleAt(turma[1], 'Vamos depressa!', 1800); await VOICE.lineWait('Vamos depressa!'); if (!alive(tk)) return;
+    await narrate('Os pastores foram depressa e chegaram ao estábulo!');
     if (!alive(tk)) return;
     await mission('Vamos entrar no estábulo!');
     if (alive(tk)) showNext(() => goScene(7));
@@ -820,7 +854,7 @@ async function sceneMagos(tk) {
     fase = 'porta'; SFX.play('bate'); tremePorta(); bubbleAt({ x: PORTA.x, y: PORTA.y - 40, h: PORTA.h - 60 }, 'Toc, toc, toc!');
     alvo.el.style.opacity = 1; brilha(alvo); arrowTo = () => fase === 'porta' ? PORTA.x : null;
     if (vez === 0) await mission('Alguém bateu na porta! Toque na porta para o José abrir.');
-    else davi.say('Bateram de novo! Vou abrir!', 1500);
+    else { davi.say('Bateram de novo! Vou abrir!', 1500); AJUDA.nova('Alguém bateu na porta! Toque na porta para o José abrir.', PORTA.x); }
   }
   async function abre() {
     if (fase !== 'porta') { SFX.play('pop'); return; }
@@ -855,7 +889,7 @@ async function sceneMagos(tk) {
       } else { q.y = clamp(q.y, 600, 690); q.place(); }
     };
     fase = 'dar';
-    if (i === 0) await mission('Arraste o presente até o menino Jesus!');
+    if (i === 0) await mission('Arraste o presente até o menino Jesus!'); else AJUDA.nova('Arraste o presente até o menino Jesus!');
   }
   async function fim() {
     fase = 'fim'; count(''); await wait(400); if (!alive(tk)) return;

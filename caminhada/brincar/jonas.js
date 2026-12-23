@@ -380,7 +380,7 @@ async function sceneJogado(tk) {
     while (alive(tk)) { const k = Math.min(1, (performance.now() - t1) / 650); poe(x1 + vx * k * (SW + 80), y1 + vy * k * (SW + 80), dx, dy); if (k >= 1) break; await new Promise(requestAnimationFrame); }
     splashAt(LX, MAR); aq.remove(); await wait(500);
   }
-  await mission('Toque no grande peixe!');
+  await mission('Toque no grande peixe!', sombra);
 }
 
 /* ---------- 3. DENTRO DO PEIXE (escuro; Jonas ora e a barriga do peixe vai clareando) ---------- */
@@ -449,8 +449,9 @@ async function scenePeixe(tk) {
   function bolhas(x, y, n = 5) { for (let i = 0; i < n; i++) { const e = div('bolha', fxl); e.style.left = x + (Math.random() - .5) * 60 + 'px'; e.style.top = y + 'px'; e.style.animationDelay = (i * .12) + 's'; setTimeout(() => e.remove(), 2200); } }
   const bolhaId = setInterval(() => bolhas(peixe.x + PX.w * .4, peixe.y - PX.h * .7, 2), 1600); CLEANUP.push(() => clearInterval(bolhaId));
   peixe.onTap = () => { SFX.play('bolha'); bolhas(peixe.x, peixe.y - 80, 4); };
-  function toque(e) { if (!nadando) return; const it = e.target.closest('.item'); if (it && it !== peixe.el) return; const p = toStage(e.clientX, e.clientY); alvo.x = clamp(p.x, 200, PRAIA + 40); alvo.y = clamp(p.y, 230, 600); }
-  stage.addEventListener('pointerdown', toque); CLEANUP.push(() => stage.removeEventListener('pointerdown', toque));
+  function toque(e) { if (!nadando || chegou) return; const it = e.target.closest('.item'); if (it && it !== peixe.el) return; const p = toStage(e.clientX, e.clientY); alvo.x = clamp(p.x, 200, PRAIA + 40); alvo.y = clamp(p.y, 230, 600); }
+  const segueDedo = e => { if (e.buttons) toque(e); }; // arrastar o dedo também leva o peixe (23/12/2026)
+  stage.addEventListener('pointerdown', toque); stage.addEventListener('pointermove', segueDedo); CLEANUP.push(() => { stage.removeEventListener('pointerdown', toque); stage.removeEventListener('pointermove', segueDedo); });
   async function praia() { // no fim do fundo do mar o peixe vai subindo, subindo... até a superfície (próxima cena: a praia vista de cima d'água)
     arrowTo = null; count(''); segue = true; alvo.x = peixe.x + 260; alvo.y = -320; bolhas(peixe.x, peixe.y - 60, 8); SFX.play('bolha');
     await wait(1700); if (!alive(tk)) return;
@@ -482,10 +483,10 @@ async function scenePraiaJonas(tk) {
   CLEANUP.push(() => alvo.remove());
   // o peixe chega à superfície
   { const t0 = performance.now(), y0 = py; while (alive(tk)) { const k = Math.min(1, (performance.now() - t0) / 1200), e = 1 - (1 - k) * (1 - k); py = y0 + (PY - y0) * e; if (k >= 1) break; await new Promise(requestAnimationFrame); } }
-  if (!alive(tk)) return; splashAt(FX + 200, AGUA); splashAt(FX + 340, AGUA + 6); pe.classList.add('glow');
+  if (!alive(tk)) return; splashAt(FX + 200, AGUA); splashAt(FX + 340, AGUA + 6); pe.style.animation = 'glow 1.4s infinite';
   let cuspiu = false;
   alvo.onclick = alvo.onpointerdown = async () => {
-    if (cuspiu) return; cuspiu = true; pe.classList.remove('glow'); count('');
+    if (cuspiu) return; cuspiu = true; pe.style.animation = ''; count('');
     // abre a boca virando para cima e PTUI! o Jonas voa e cai na areia
     pe.style.rotate = '-18deg'; pe.style.backgroundImage = `url(${IMG}obj_tubarao_boca.webp)`; SFX.play('bolha'); await wait(380); if (!alive(tk)) return;
     // BOCA: no desenho fica em (9%, 71%); com o peixe espelhado e girado -18° em torno de (50%, 60%) ela vai para (bx, by)
@@ -513,7 +514,7 @@ async function scenePraiaJonas(tk) {
     await mission('O peixe colocou o Jonas na praia, sãozinho! Deus deu a Jonas uma nova chance.');
     if (alive(tk)) showNext(() => goScene(7));
   };
-  await mission('Toque no grande peixe para ele levar o Jonas até a praia!');
+  await mission('Toque no grande peixe para ele levar o Jonas até a praia!', { el: pe, x: 300, y: 370, h: 0 });
 }
 
 /* ---------- 5. NÍNIVE (Jonas fala com o povo; o povo volta para Deus) ---------- */
@@ -532,7 +533,7 @@ async function sceneNinive(tk) {
     ouviram++; count(`${ouviram}/4`);
     if (ouviram === 4 && alive(tk)) fim();
   }
-  for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) fala(it); else { SFX.play('pop'); hop(it); } };
+  for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) fala(it); else if (!it.ouviu) vaiPerto(it, 110); else { SFX.play("pop"); hop(it); } };
   TICKERS.push(() => { if (!davi || davi.held) return; for (const p of povo) if (!p.ouviu && Math.abs(p.x - davi.x) < 130) fala(p); });
   arrowTo = () => { const p = povo.find(p => !p.ouviu); return p ? p.x : null; };
   davi.onTap = () => { SFX.play('pop'); davi.say(['Eu sou o Jonas!', 'Deus me mandou aqui!', 'Agora eu obedeço!'][Math.floor(Math.random() * 3)]); };

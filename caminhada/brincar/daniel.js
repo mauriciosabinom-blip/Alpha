@@ -391,7 +391,7 @@ async function sceneDecreto(tk) {
     ouviram++; count(`${ouviram}/4`); conversando = false;
     if (ouviram === 4 && alive(tk)) fim();
   }
-  for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) conta(it); else { SFX.play('pop'); hop(it); } };
+  for (const p of povo) p.onTap = it => { if (Math.abs(it.x - davi.x) < 260) conta(it); else if (!it.ouviu) vaiPerto(it, 110); else { SFX.play("pop"); hop(it); } };
   TICKERS.push(() => { if (!davi || davi.held || conversando) return; for (const p of povo) if (!p.ouviu && Math.abs(p.x - davi.x) < 130) conta(p); });
   arrowTo = () => { const p = povo.find(p => !p.ouviu); return p ? p.x : null; };
   async function fim() {

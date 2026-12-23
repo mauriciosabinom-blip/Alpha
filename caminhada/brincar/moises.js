@@ -172,8 +172,9 @@ async function sceneEgito(tk) {
   makeMoises(640, 655); cajadoMoises(); walkMax = () => WW - 200; davi.onTap = moisesDiz;
   const POS = [[1050, 640], [1400, 670], [1760, 630], [2050, 665]];
   const povo = POVO_M.map(([img, h], i) => { const p = comPasso(img, h, POS[i][0], POS[i][1]); p.onTap = povoDiz; return p; });
+  for (const p of povo) p.onTap = it => { povoDiz(it); if (fase === 'levar' && !F.fila.includes(it)) vaiPerto(it, 100, false); };
   let fase = 'intro', feito = false;
-  const F = filaPovo(tk, povo, { parado: () => fase === 'intro', onJoin: (it, n) => { count(`${n}/4`); davi.say(['Venham todos comigo!', 'Vamos sair do Egito!', 'Deus vai na frente!', 'Todos juntos!'][n - 1], 1300); } });
+  const F = filaPovo(tk, povo, { parado: () => fase === 'intro', onJoin: (it, n) => { count(`${n}/4`); if (n === 4) AJUDA.nova('Passe com o Moisés perto das famílias para elas irem atrás dele, e leve todos para fora do Egito!', WW - 220); /* contagem cheia, mas ainda falta sair */ davi.say(['Venham todos comigo!', 'Vamos sair do Egito!', 'Deus vai na frente!', 'Todos juntos!'][n - 1], 1300); } });
   arrowTo = () => { const p = povo.find(p => !F.fila.includes(p)); return p ? p.x : (fase === 'levar' ? WW - 220 : null); };
   TICKERS.push(() => { if (!feito && fase === 'levar' && F.fila.length === 4 && davi.x >= walkMax() - 50) fim(); });
   async function fim() {
@@ -202,7 +203,7 @@ async function sceneDeserto(tk) {
   let passo = 0, fase = 'intro', andando = false;
   col = gente('colunanuvem', 380, PARADAS[0], 560, { z: -300 }); col.el.classList.add('glow');
   TICKERS.push(now => { col.el.style.translate = `0 ${(Math.sin(now / 600) * 10).toFixed(1)}px`; });
-  col.onTap = it => { SFX.play('anjo'); sparkle(it.x, it.y - 200, 5); };
+  col.onTap = it => { SFX.play('anjo'); sparkle(it.x, it.y - 200, 5); if (fase === 'seguir' && !andando) vaiPerto(it, 185, false); };
   const noite = tinta('#1d2a66');
   arrowTo = () => fase === 'seguir' && !andando ? col.x : null;
   TICKERS.push(() => { if (fase === 'seguir' && !andando && Math.abs(davi.x - col.x) < 200) chegou(); });

@@ -152,6 +152,8 @@ Object.assign(ELENCO, {
   jonas2: { voz: 'Achird', estilo: ELENCO.jonas.estilo, falas: ["Eu fugi de Deus.","Joguem-me no mar, e vocês ficarão a salvo!"] },
   capitao: { voz: 'Gacrux', estilo: 'Você é o capitão de um navio antigo num desenho animado infantil, em português do Brasil. Senhor de bigode grisalho, voz grave, bondosa e aflita no meio da tempestade, sem gritar. Falando com crianças pequenas.', falas: ["Vou falar com o Jonas, que está dormindo!","Jonas, acorda! Como você consegue dormir?","Levante e clame ao seu Deus! O barco está afundando!"] },
   marujo: { voz: 'Orus', estilo: 'Você é um marinheiro ruivo e alegre num desenho animado infantil, em português do Brasil. Voz grave, animada e simpática. Falando com crianças pequenas.', falas: ["Vamos zarpar!"] },
+  // Pastores sem estrela e o imperador (23/12/2026)
+  jesusnarra4: { voz: 'Sulafat', estilo: ELENCO.jesusnarra.estilo, falas: ["Leve os pastores até o bebê Jesus! Toque no chão para eles andarem.","Os pastores foram depressa e chegaram ao estábulo!","Maria ia ter um bebê muito especial: o filho de Deus! Mas o imperador mandou todo mundo ir para a sua cidade, e José e Maria tiveram que viajar até Belém."] },
 });
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));

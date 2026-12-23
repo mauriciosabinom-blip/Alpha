@@ -237,7 +237,7 @@ async function sceneObra(tk) {
     const N = F.spots.length; built = 0; fase = F;
     planks = F.spots.map(([x, y], i) => {
       const p = new Item(IMG + 'obj_' + F.img + '.webp', { x, y, ...sized(F.img, F.h) }); p.el.style.rotate = (i % 2 ? 6 : -5) + 'deg'; p.el.classList.add('glow');
-      p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else { SFX.play('pop'); hop(it); } };
+      p.onTap = it => { if (Math.abs(it.x - davi.x) < 220) pick(it); else if (!carrying && !putting) vaiPerto(it, 40); else { SFX.play('pop'); hop(it); } };
       p.onDrop = (it, pt) => { if (it.got) return; if (overPup(davi, pt, 30)) pick(it); else if (pt.x > A0 - 60 && pt.y > AY - AH && !carrying && !putting) { it.x = clamp(it.x, 400, PE - 40); it.y = 690; it.place(); pick(it); davi.walkTo(PE, 690); } else { it.y = clamp(it.y, 595, 705); it.place(); } };
       sparkle(x, y - 20, 4); return p;
     });
@@ -323,6 +323,7 @@ async function sceneBichos(tk) {
   // DE DOIS EM DOIS (pedido 11/12/2026): chamou um bicho, o par dele vem junto
   function segue(it, soPar) { if (it.in || fila.includes(it)) return; fila.push(it); if (!soPar) { const p = parDe(it); if (p && !p.in && !p.dragging && !fila.includes(p)) segue(p, true); } if (soPar) { hop(it); return; } somBicho(it); hop(it); davi.say(['Venham comigo!', 'Vamos para a arca!', 'Isso, me sigam!'][fila.length % 3], 1300); }
   for (const it of all) {
+    it.onTap = o => { somBicho(o); hop(o); bubbleAt(o, o.B.nome + '!'); if (!o.in && !entrando && !fila.includes(o)) vaiPerto(o, 60, false); }; // tocou no bicho longe: o Noé vai buscar (23/12/2026)
     it.onPick = () => { somBicho(it); const i = fila.indexOf(it); if (i >= 0) fila.splice(i, 1); it.el.style.translate = ''; };
     it.onDrop = (o, pt) => { if (o.in) return; if (pt.x > AX - 800 && pt.y > AY - 540) entra(o); else { o.y = chao(o.x, o.y); o.place(); if (overPup(davi, pt, 40)) segue(o); } };
   }

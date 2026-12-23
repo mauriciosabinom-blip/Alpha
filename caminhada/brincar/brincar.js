@@ -105,7 +105,7 @@ const I18N = (() => {
     varre(document.body); if (document.title.startsWith('World Bible: ')) document.title = 'World Bible: ' + T(document.title.slice(13));
     document.documentElement.lang = LANGS[LANG];
   }
-  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=6`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
+  const carrega = l => DIC[l] ? Promise.resolve() : fetch(`i18n/${l}.json?v=7`).then(r => r.json()).then(j => { DIC[l] = j; }).catch(() => { DIC[l] = {}; });
   async function set(l) { if (!LANGS[l]) return; LANG = l; localStorage.setItem('brincar.lang', l); if (l !== 'pt') await carrega(l); if (LANG !== l) return; refaz(); try { VOICE.setLang(l); } catch { } marca(); }
   const marca = () => document.querySelectorAll('#langs button, .langs button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
   function inicia() {
@@ -761,13 +761,18 @@ function flash() { const e = div('flash', hud); setTimeout(() => e.remove(), 500
 function shake() { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
 // setinha "vá para lá" na borda da tela quando o objetivo está fora de vista
 const arrow = $('#arrow'); let arrowTo = null;
-TICKERS.push(() => { if ((arrowTo == null && AJUDA.fora == null) || !davi) { arrow.hidden = true; return; } const x = (typeof arrowTo === 'function' ? arrowTo() : arrowTo) ?? AJUDA.fora; /* AJUDA.fora: criança parada e o que brilha está fora da tela */ if (x == null) { arrow.hidden = true; return; } const off = x > camX + W - 60 ? 1 : x < camX + 60 ? -1 : 0; arrow.hidden = !off; arrow.className = off < 0 ? 'left' : 'right'; });
+TICKERS.push(() => { if (arrowTo == null && AJUDA.fora == null) { /* vale também em cena sem herói, como o fundo do mar (23/12/2026) */ arrow.hidden = true; return; } const x = (typeof arrowTo === 'function' ? arrowTo() : arrowTo) ?? AJUDA.fora; /* AJUDA.fora: criança parada e o que brilha está fora da tela */ if (x == null) { arrow.hidden = true; return; } const off = x > camX + W - 60 ? 1 : x < camX + 60 ? -1 : 0; arrow.hidden = !off; arrow.className = off < 0 ? 'left' : 'right'; });
 
 /* =========================================================
    MISSÕES / HUD
    ========================================================= */
 let speaking = '';
 // frase melhorada que ainda não foi gravada no idioma da criança: usa a antiga (com a voz de sempre) até a gravação chegar
+/* TOCOU EM ALGO LONGE, O HERÓI VAI ATÉ LÁ (23/12/2026): antes o objeto só pulava e a criança achava que não funcionava. d = a que distância ele para. */
+function vaiPerto(it, d = 100, pula = true) {
+  if (pula) { SFX.play('pop'); hop(it); } if (!davi || davi.preso || davi.held || davi.pegando || davi.walkSpeed === 0) return;
+  const x = clamp(it.x - Math.sign(it.x - davi.x) * d, walkMin(), walkMax()); davi.walkTo(x, clamp(it.y, ground.topAt ? ground.topAt(x) : ground.top, ground.bottom));
+}
 const gravada = (nova, antiga) => VOICE.tem(nova) ? nova : antiga;
 /* AJUDA QUANDO A CRIANÇA PARA (22/12/2026, defeito A8 e pesquisa nº 1; nasceu na barriga do peixe, jonas.js, 15/12): quem não lê só ouvia a missão uma vez.
    mission() guarda a frase. Depois de 8 s sem toque, sem voz e sem nada andando, uma seta pula sobre o alvo; aos 15 s a missão é repetida pela fila
@@ -919,7 +924,7 @@ stage.addEventListener('pointerdown', e => {
 function grabDavi(e, p) {
   let moved = false; const sx = p.x, sy = p.y, id = e.pointerId; let ox = davi.x - p.x, oy = davi.y - p.y;
   stage.setPointerCapture(id);
-  const mv = ev => { if (ev.pointerId !== id || davi.pegando) return; /* agachado pegando algo: o dedo espera */ const q = toStage(ev.clientX, ev.clientY); if (moved && !davi.held) { davi.held = true; ox = davi.x - q.x; oy = davi.y - q.y; } /* terminou de pegar com o dedo ainda na tela: continua o arraste */ if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; if (davi.posing === 'gestos') { davi.gestoTok++; davi.setPose(null); if (davi.action) { const ac = davi.action; davi.action = null; ac.res(); } } } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; const px0 = davi.x, py0 = davi.y; davi.x = nx; davi.y = clamp(q.y + oy, ground.topAt ? ground.topAt(nx) : ground.top, ground.bottom); [davi.x, davi.y] = desvia(px0, py0, davi.x, davi.y, davi); } }; // arrastado anda pelo chão, não voa
+  const mv = ev => { if (ev.pointerId !== id || davi.pegando || davi.preso) return; /* agachado pegando algo: o dedo espera */ const q = toStage(ev.clientX, ev.clientY); if (moved && !davi.held) { davi.held = true; ox = davi.x - q.x; oy = davi.y - q.y; } /* terminou de pegar com o dedo ainda na tela: continua o arraste */ if (!moved && Math.hypot(q.x - sx, q.y - sy) > 10) { moved = true; davi.held = true; davi.walk = null; if (davi.posing === 'gestos') { davi.gestoTok++; davi.setPose(null); if (davi.action) { const ac = davi.action; davi.action = null; ac.res(); } } } if (moved) { const nx = clamp(q.x + ox, walkMin(), walkMax()), tn = performance.now(), dtm = Math.max(8, tn - (davi.heldT || tn - 16)); davi.heldVX = (davi.heldVX || 0) * .7 + ((nx - davi.x) / dtm * 1000) * .3; davi.heldT = tn; const px0 = davi.x, py0 = davi.y; davi.x = nx; davi.y = clamp(q.y + oy, ground.topAt ? ground.topAt(nx) : ground.top, ground.bottom); [davi.x, davi.y] = desvia(px0, py0, davi.x, davi.y, davi); } }; // arrastado anda pelo chão, não voa
   const up = async ev => {
     if (ev.pointerId !== id) return; stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
     if (!moved) { davi.onTap && davi.onTap(); return; }
@@ -955,7 +960,7 @@ async function scenePasto(tk) {
   const sheepAt = [[620, 660], [1150, 690], [1600, 640]];
   const SH = sized('ovelha', 104);
   const sheep = sheepAt.map(([x, y], i) => {
-    const s = new Item(IMG + 'obj_ovelha.webp', { x, y, ...SH, cls: 'sheep', onTap: it => { SFX.bleat(1 + i * .08); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); bubbleAt(it, ['Béééé!', 'Mééé!', 'Bééé!'][i]); } });
+    const s = new Item(IMG + 'obj_ovelha.webp', { x, y, ...SH, cls: 'sheep', onTap: it => { SFX.bleat(1 + i * .08); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); bubbleAt(it, ['Béééé!', 'Mééé!', 'Bééé!'][i]); if (!it.inPen && !carrying && !putting) vaiPerto(it, 40, false); } });
     bichoComPatas(s, 'ovelha', false); s.el.classList.remove('sheep'); // passos de verdade (sem o balanço de pastar, que girava a folha)
     s.onPick = () => SFX.bleat(1.1 + i * .08);
     s.onDrop = it => {
@@ -1119,11 +1124,12 @@ async function sceneTenda(tk) {
     it.onPick = () => { it.el.style.transform = ''; };
     it.onDrop = (x, p) => {
       if (phase === 'wear' && overPup(davi, p)) {
-        wear[n](it); it.drag = false; worn.add(n); armaPose(); SFX.play('clank'); davi.say(['Uau, que grande!', 'Ufa... pesado!', 'Ih, arrasta no chão!'][worn.size - 1]);
+        it.el.classList.remove('glow'); wear[n](it); it.drag = false; worn.add(n); armaPose(); SFX.play('clank'); davi.say(['Uau, que grande!', 'Ufa... pesado!', 'Ih, arrasta no chão!'][worn.size - 1]);
         count(`${worn.size}/3`); if (worn.size === 3) heavy();
       } else { it.y = clamp(it.y, 620, 708); it.place(); }
     };
     it.onTap = async () => {
+      if (phase === 'wear' && !it.home) { SFX.play('clank'); hop(it); return; }
       if (phase !== 'remove' || !it.home) return;
       
       it.detach(); it.el.style.opacity = ''; if (n !== 'espada') it.el.style.backgroundImage = 'url(' + IMG + 'obj_' + n + '.webp)'; if (n === 'capacete') { davi.parts.head.style.backgroundImage = 'url(' + IMG + RIGS.davi.parts.head.src + '?v=4)'; davi.capacete = false; if (davi.posing) davi.setPose(davi.posing, true); } it.el.classList.remove('glow'); SFX.play('clank'); if (n === 'couraca') { davi.mods.upperL = null; davi.mods.upperR = null; } worn.delete(n); armaPose(); const lado = davi.x < 480 ? 1 : -1; /* A26 (22/12/2026): a espada caía em cima do capacete; agora deita para fora, com a ponta longe dele */ it.x = clamp(davi.x + { capacete: -135, couraca: 190, espada: lado < 0 ? -225 : 300 }[n], 60, WW - 60); it.y -= 60; it.place(); await it.fallTo(clamp(davi.y + 12, 640, 708), 420); if (n === 'espada') { it.el.style.transformOrigin = '50% 100%'; it.el.style.transform = `rotate(${62 * lado}deg)`; } it.drag = false; count(`${3 - worn.size}/3`);
@@ -1155,7 +1161,7 @@ async function sceneTenda(tk) {
   await walkP; if (!alive(tk)) return; arrowTo = null;
   // A26 (22/12/2026): a espada ficou mais à direita; a câmera enquadra o Davi, o Saul e as três peças em qualquer tela (de W 760 para cima)
   TICKERS.push(() => { if (!davi || !alive(tk)) return; camMode = phase === 'wear' && davi.x > 760 && davi.x < 1500 ? clamp(Math.min(davi.x - 110, 1230 - W / 2), 0, WW - W) : 'davi'; });
-  phase = 'wear'; Object.values(pieces).forEach(p => p.drag = true); count(worn.size + '/3');
+  phase = 'wear'; Object.values(pieces).forEach(p => { p.drag = true; if (!p.home) p.el.classList.add('glow'); }); count(worn.size + '/3');
   await mission('O rei quis emprestar a armadura dele. Arraste o capacete, a armadura e a espada até o Davi.', () => Object.values(pieces).find(p => !p.home));
 }
 
@@ -1176,7 +1182,7 @@ async function sceneRiacho(tk) {
       if (done) return;
       if (overPup(davi, p, 40)) collect(it); else { it.y = clamp(it.y, 620, 710); it.place(); }
     };
-    st.onTap = it => { if (Math.abs(it.x - davi.x) < 140) return collect(it); SFX.play('pop'); it.el.classList.remove('hop'); void it.el.offsetWidth; it.el.classList.add('hop'); };
+    st.onTap = it => { if (Math.abs(it.x - davi.x) < 140) return collect(it); vaiPerto(it, 30); };
     return st;
   });
   async function collect(it) {

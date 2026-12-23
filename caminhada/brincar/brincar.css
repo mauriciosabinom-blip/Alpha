@@ -33,6 +33,7 @@ html, body { margin: 0; height: 100%; background: #16233f; overflow: hidden; fon
 .item.glow { animation: glow 1.4s infinite; }
 @keyframes glow { 0%,100% { filter: drop-shadow(0 0 0 rgba(255,230,120,0)) } 50% { filter: drop-shadow(0 0 12px rgba(255,236,140,1)) } }
 .item.hop { animation: hop .45s; }
+.item.glow.hop { animation: hop .45s, glow 1.4s infinite; } /* tocou: pula e continua brilhando (23/12/2026) */
 @keyframes hop { 0%,100% { translate: 0 0 } 40% { translate: 0 -26px } }
 .sheep { animation: graze 3.2s ease-in-out infinite; }
 @keyframes graze { 0%,100% { rotate: 0deg } 50% { rotate: -2deg } }
