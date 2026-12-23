@@ -1,90 +1,21 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#16233f">
-<title>World Bible</title>
-<link rel="icon" type="image/png" sizes="192x192" href="img/icone_192.png?v=1">
-<link rel="apple-touch-icon" href="img/icone_180.png?v=1">
-<link rel="manifest" href="manifest.json?v=1">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="World Bible">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<!-- a fonte não segura mais o jogo: com internet ruim ela travava a tela inteira (23/12/2026) -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="brincar.css?v=19">
-</head>
-<body>
-<div id="wrap">
-  <div id="stage">
-    <div id="bgfar" class="bgl"></div>
-    <div id="bgmid" class="bgl"></div>
-    <div id="world">
-      <div id="bgnear" class="bgl"></div>
-      <div id="layer"></div>
-      <div id="fx"></div>
-    </div>
-  </div>
-  <div id="hud">
-    <button id="sair" aria-label="Voltar ao mapa">🗺️ <span>Mapa</span></button>
-    <div id="mission"><button id="say" aria-label="Ouvir de novo">🔊</button><span id="mtext"></span><b id="count"></b></div>
-    <div id="dots"></div>
-    <button id="next" hidden>Seguir ➜</button>
-    <div id="arrow" hidden>➜</div>
-  </div>
-  <div id="start" class="cover">
-    <div class="card entrada">
-      <img class="logo" src="img/icone_512.png?v=1" alt="">
-      <div class="txt">
-        <h1>World Bible</h1>
-        <h2>Histórias da Bíblia para brincar</h2>
-        <p>Escolha uma história no mapa! Arraste as coisas, toque nos personagens e ajude em cada missão.</p>
-        <div id="langs" translate="no"><button data-l="pt">🇧🇷 Português</button><button data-l="en">🇺🇸 English</button><button data-l="es">🇪🇸 Español</button></div>
-        <button id="go">▶ Jogar</button>
-        <small>Toque no chão para andar · jogue com a tela deitada</small>
-      </div>
-    </div>
-  </div>
-  <div id="rotate" class="cover"><div class="card"><div class="rot">📱</div><h1>Gire a tela</h1><p>Deite o celular ou o tablet para brincar.</p></div></div>
-  <div id="end" class="cover" hidden>
-    <div class="card">
-      <h1>Com Deus, a coragem não depende do tamanho.</h1>
-      <p class="verse">"Eu vou contra você em nome do Senhor."<br><small>1 Samuel 17:45</small></p>
-      <h2>Para conversar em família</h2>
-      <ul><li>Qual é um "gigante" (um medo) que você tem?</li><li>Como Deus pode te ajudar a ter coragem?</li></ul>
-      <button id="again">↺ Brincar de novo</button> <button id="tomap">🗺️ Mapa</button>
-    </div>
-  </div>
-</div>
-<div id="mapa" hidden><div id="mapimg"></div><div id="maptit">🌍 Escolha uma história</div>
-  <button id="ajustesbt" aria-label="Ajustes">📜</button>
-  <div id="ajustes" hidden><div class="perg">
-    <button id="ajfecha" aria-label="Fechar">✕</button>
-    <h2>📜 Ajustes</h2>
-    <h3>🌍 Idioma</h3>
-    <div class="langs" translate="no"><button data-l="pt">🇧🇷 Português</button><button data-l="en">🇺🇸 English</button><button data-l="es">🇪🇸 Español</button></div>
-    <h3>🔊 Voz e narração</h3>
-    <div class="opts"><button id="ajsom">🔊 Ligada</button><button id="ajmudo">🔇 Mudo (só texto)</button></div>
-    <h3>📺 Tela</h3>
-    <div class="opts"><button id="ajtela">⛶ Tela cheia</button></div>
-    <div id="offbox"><h3>✈️ Jogar sem internet</h3>
-      <p id="offmsg"></p><div id="offbarra" hidden><i></i></div><b id="offpct" translate="no" hidden></b>
-      <div class="opts"><button id="offbaixa">⬇️ Baixar o jogo</button><button id="offapaga" hidden>🗑️ Apagar o que baixou</button></div></div>
-  </div></div>
-</div>
-<script src="bg.js?v=10"></script>
-<script src="arca.js?v=26"></script>
-<script src="jonas.js?v=27"></script>
-<script src="daniel.js?v=17"></script>
-<script src="moises.js?v=15"></script>
-<script src="jesus.js?v=45"></script>
-<script src="brincar.js?v=127"></script>
-<script src="offline.js?v=1"></script>
-<script src="minha_comodo.js?v=1"></script>
-<script src="minha_boneco.js?v=17"></script>
-<script src="globo.js?v=2"></script>
-<script src="minha.js?v=20"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>World Bible mudou de endereço</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#9fdcee;font-family:'Trebuchet MS',sans-serif;color:#5a3b1a;text-align:center}
+main{background:#fff6df;border:4px solid #b98a4a;border-radius:24px;padding:26px 30px;margin:16px;max-width:460px;font-size:19px;line-height:1.4}h1{color:#a0521c;font-size:28px;margin:0 0 8px}
+a{display:inline-block;margin:14px 0 8px;padding:14px 26px;border-radius:18px;background:#ffd35c;border:3px solid #c98a12;color:#5a3b1a;font-weight:700;text-decoration:none;font-size:21px}small{font-size:16px}</style></head>
+<body><main><h1>O World Bible mudou de endereço</h1><p id="leva" hidden>As criações da Minha História vão junto.</p>
+<a id="ir" href="https://world-bible.pages.dev/">▶ Jogar no endereço novo</a><br>
+<small lang="en">World Bible has moved. Tap to play.</small><br><small lang="es">World Bible cambió de dirección. Toca para jugar.</small></main>
+<script>
+const NOVO = 'https://world-bible.pages.dev';
+let mh = localStorage.getItem('mh_v2'); try { if (!JSON.parse(mh).familia.length) mh = null; } catch { mh = null; }
+// tira a cópia do jogo antigo deste aparelho (só a deste jogo; a Caminhada e o Refrão têm as deles)
+const limpa = Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(l => Promise.all(l.filter(r => new URL(r.scope).pathname === new URL('./', location.href).pathname).map(r => r.unregister()))) : 0, window.caches ? Promise.all(['brincar-jogo', 'brincar-fontes'].map(c => caches.delete(c))) : 0]).catch(() => {});
+if (!mh) Promise.race([limpa, new Promise(r => setTimeout(r, 1500))]).then(() => location.replace(NOVO + '/'));
+else {
+  document.querySelector('#leva').hidden = false; let w;
+  document.querySelector('#ir').onclick = e => { w = window.open(NOVO + '/#mudanca', '_blank'); if (w) e.preventDefault(); }; // sem janela nova, o link comum abre o site
+  addEventListener('message', e => { if (e.origin === NOVO && e.source === w && e.data === 'pronto') w.postMessage({ mh }, NOVO); });
+}
+</script></body></html>
